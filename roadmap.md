@@ -1,0 +1,119 @@
+# Farm Buddy — roadmap and decisions
+
+BOPware · working title **Farm Buddy** · vanilla HTML/CSS/JS, one file, JSON-style data, Three.js r128 · deploys to GitHub Pages.
+Repo files: `dist/index.html` (the build), `src/` (data.js, sim.js, house.js, life.js, render.js, services.js, ui.js, career.js, kitchen.js, style.css, shell.html), `build.py`, `test/tests.js` (node, sim + data), `test/smoke.js` (headless browser), `roadmap.md`.
+
+## What it is
+One engine, two modes, one save format:
+- **Tool (Planner):** draw your real lot, place what you'd build, get honest ranges for cost, harvest, hours and savings. No clock.
+- **Career (Game):** the same plan with time running. Weather, events, preserving, skills, automation, business growth.
+A plan made in the tool can go into Career **as built** (start with it) or **as a goal** (start bare, plan shows as ghosts).
+
+## Locked decisions (Mat)
+- Tone: **cozy**. Difficulty is set by the player through scenario dials, never forced harshness.
+- Art: **Option B, storybook** — cel shading, ink outlines, real proportions, horizon with hills. Recipe kit of ~6 shapes; every object has a "tell"; variety from seeded parameters, not new models.
+- Views: **Blueprint** (flat, measured), **Diorama** (angled), **First person** — one scene, three cameras.
+- **Landscape only** for the game; the blueprint tool may be used in portrait.
+- Units: **imperial default, metric toggle** (weight, volume, length, area, temperature).
+- Labor valued at **$20/hr by default**, user-editable.
+- Career start date: **today by default**, player can pick.
+- **Time does not pass while the game is closed.** (Catch-up button later.)
+- Saves: **IndexedDB** with 4 slots + autosave, versioned, export/import. localStorage only as fallback.
+- Admin panel, password **Noodles77** (Settings → tap the version line 5 times).
+- Audio: fully synthesized now; every sound has an id a file can replace in the Builder.
+- Toasts (merged, colour-coded, tappable) + a filterable log. Decisions go to an inbox (Career), never a toast.
+- Teaching "why" tips with a setting: always / new things only / off. "Why?" buttons stay when tips are off.
+- Alcohol and cannabis **in from the start**. Home brewing/wine: yes. Home distilling: no (licensed business tier later). Cannabis: personal grow first, plant limit is a per-state setting the user enters; commercial is its own licence track later.
+- Kids: age-gated tasks; no alcohol, cannabis, tobacco, machinery, processing (probably pressure canner too).
+- Processing animals: **real effort, implied visuals** — shed, silhouettes, packaged cuts out. Pay-a-processor option is a van that drives off with them and returns cuts. Chilling capacity caps batch size.
+- Household members: traits (+/−), diet as a demand profile (not a negative), farm-hours toggle, jobs, simple look editor.
+- Skills: **24 skills, six families**, learn-by-doing XP for everyone (player, household, employees). Skills never drop; **reputation** with buyers can. Every skill must lower a real expense or make something sellable.
+- Automation: one task engine, three control layers that unlock with scale — **chore board** → **priority grid** (RimWorld-style) → **stations and routes** (Schedule I-style clipboard). **Managers** with standing orders on top; the manager is a role anyone can hold (employee paid more, family costs hours, or you). Track **manager fill-in hours** as the bottleneck signal. The player character can be on autopilot or taken over at any time.
+- Careers in Career mode: abstract job ladders with promotions, school/certs, part-time and remote, layoffs; farm skills can open jobs. No job minigames.
+- Business ladder: friends/farm stand → farmers market → CSA → restaurants and small grocers → regional → national. One scaling licence now; real per-state rules slot in later as data.
+- Kitchen/preserving is a **main pillar**: per-crop method recipes as real steps with equipment, consumables (lids single-use, jars reused), capacity, power, quality and shelf life. Do-it-yourself vs outsource (neighbour, rented commercial kitchen, co-packer) at every scale.
+- Every scenario starts with a **normal kitchen** (fridge-freezer, 4-burner range, double sink, basic knives, two pots, sheet pans, ~20 sq ft counter).
+
+## More locked decisions (after Build 1 testing)
+- **Accessibility is a standing rule for every BOPware game.** Every build must keep passing the accessibility checks in the test circuit.
+- **Disclaimer:** "made for fun, not advice" on first launch, in Settings → About, and at the foot of the Ledger.
+- **Day model:** time runs continuously; sleeping in a bed skips to morning (Valheim); working late costs tiredness; optional setting "Hold at 4 AM until I sleep" for Schedule I-style play.
+- **Morning almanac** every game day (yesterday's harvest, meals, spending, spoilage; today's weather and jobs; one real-almanac tip). Alerts in three levels: toasts, inbox (decisions), and a "Needs attention" panel with suggested next jobs, each tappable.
+- **Real almanac (tool side):** "this week" planting/starting/harvest/preserve guidance from frost dates and crop timing, plus local climate history (statewide first, ZIP later).
+- **Needs:** four per person — Fed, Rested, Comfort, Morale. Fun and time off feed Morale (no separate Fun need). Home quality (space per person, beds, temperature, cleanliness, decor) feeds Comfort. Moodlets, light and funny. Employees: Morale only. Cozy default never punishes hard; hardcore makes needs strict. No thirst meter.
+- **Eating:** meals come from the pantry automatically; groceries are auto-bought at store prices when stores run short. In first person you can pick what you eat from the fridge. **Players set eating preferences / designate stores** (what gets eaten first, what's off-limits, e.g. "save the jam for winter").
+- **Time controls:** pause, 1×, 2×, 4×, 16× (1× ≈ 1 real second per game minute), auto-pause on important events.
+- **NPC portrait strip** with activity icons; tap to select, Follow camera, Take control / Release.
+- **House:** template floor plan from house size; drag walls to resize (costs money per sq ft; existing house free in the tool, additions priced); wall-mounted things move with walls.
+- **Freezers / powered items:** for now the whole lot has power; anything can go anywhere. Without a roof over it, a freezer warns, wears faster and can break. Carport / lean-to roof item. Power lines and a real grid → roadmap.
+- **Backups:** GitHub repo (Mat links GitHub at claude.ai → Settings → Connectors, starting with this project) so every build is pushed with history.
+
+## Decisions for Build 3.2 / 3.5 (Mat)
+- Walls are fully editable; **windows are placed by the player**. Start with a small functional set of building pieces, then **expand the building catalog** so people can make their place fancy or match their real house (more window/door styles, flooring, paint, trim, stairs, porches, decks, fireplaces, second floors).
+- **Canning safety — game vs tool.** In the game you're allowed to make unsafe food (wrong method, not enough time, skipped headspace), but you get a clear warning before you do it, and the jar is marked plainly as questionable/bad, Zomboid-style — nothing hidden for you to "discover" by getting sick. In the planning tool, only methods and times from tested sources are offered.
+- **Altitude:** the player types it in for now (with a hint on how to look it up, since most people don't know theirs). Automate from ZIP/GPS later.
+
+## Build 3.2 — done (House polish)
+Inside walls are no longer locked to the template: **Edit inside walls, doors and windows** (house inspector) opens a tool bar — Draw wall (drag across the floor; ends snap to a nearby wall so a quick drag splits a room, live ✓/✗ preview with length and price), Remove (inside walls, doorways, windows, extra outside doors — you always keep one way in), Doorway (on any wall; outside walls get a real door), Window (outside walls), Name rooms (pick a kind and a name; rooms are found automatically from the walls), Done/Esc · prices: inside wall about $30/ft, doorway $150, window $300 — charged in Career, shown in the tool · walls can't go through furniture · room names float in the Inside view · the front door sits in the middle of the longest clear front wall, with a porch · **first person collision**: you can't walk through house walls, furniture, trees or fences; doorways and the fence gate are open; sprinting can't tunnel through · **a furnished house can turn** (Rotate on the house turns everything inside with it, if it fits on the lot) · resizing the house reshapes the walls · saves v4 (older saves get walls built from their rooms).
+
+## Build 3 — done (Interior and kitchen)
+House interior from a template (living room and kitchen at the front, bedrooms and bath at the back, bedroom count adjustable) with walls, doorways, a wood floor and a lamp · Inside view (roof off, walls cut low) from the view bar; first person walks in the front door · drag the outside walls to resize the house (things against that wall slide with it; additions priced at about $150/sq ft — charged in Career, priced in the tool); number-box resizing scales everything with the house; a furnished house can move but not turn yet · 18 inside items (fridge, range, sinks, utility sink, counters, island, dishwasher, dehydrator, vacuum sealer, pantry shelving, beds, bunks, sofa, table, bookshelf, rug, plant, TV) with wall-mounted items snapping to the nearest wall · every plan starts with a furnished normal house: fridge with top freezer, range, double sink, counter, table, sofa, rug and a bed for everyone · storage limits: fridge, freezer and dry storage in cubic feet; food goes to the right place and overflows to the counter (spoils faster) with a warning · Kitchen panel: storage bars, stations (basins, burners, oven, counter space, dishwasher, sealer, dehydrators), a step-by-step batch planner (wash, trim, boil, blanch in pot-sized batches, ice bath, dry, tray-freeze, pack and label; or toss it in raw; or dry in the oven or dehydrator; or cure), with hands-on minutes, waiting time, supplies, power, output label, quality, shelf life and space · equipment (pots, stockpot, blancher, sheet pans, spinner, mandoline, food processor, chef's knife) and supplies (zipper bags, freezer bags, tubs, silicone bags, freezer-safe jars, vacuum bags; reusables come back when the food is eaten) to buy · Career: batches go on the chore list for whoever you pick, skill "Preserving" grows, quality depends on method, container and skill; drying and curing wait out their hours; outsourcing to a neighbor (keeps a third), hired help, a community kitchen (your time, faster, plus the drive) or a co-packer (100 lb minimum, two weeks) · funny-but-true labels ("Freezer-burn-in-waiting green bean brick") · freezers without a roof wear out and can break (red tag, fix for $120, overflow thaws); carport item covers them; garages and sheds count too · power cost for everything you add · home score (room per person, beds, seats, table, decor, a TV) drives Comfort · Ledger preserving plan: best method per crop, hours per 10 lb, freezer space needed, and an optional "count preserving my extra food" that values preserved surplus near full price, limited by your storage · saves v3 (older saves get a furnished house).
+
+## Build 2 — done (Time and people)
+Career mode from the title (sample farm, your saved plan, or a bare quarter acre; comfortable/normal/tight money; start today, at spring, or any date) · clock with pause/1×/2×/4×/16× (1 game minute per real second at 1×), P and [ ] keys · day and night lighting from real day length, glowing windows, rain and snow · daily weather and frost from your climate · crops: planting windows (tender vs hardy), growth stages you can see, one-time vs keep-picking harvests, frost kills tender crops, perennials and trees bear in their season and only after their establishment years · animals: daily feeding, eggs that slow in short winter days, milk, honey in late summer, shearing in spring, batch meat birds that ask to be processed (pay the van / do it yourselves / wait a week) · people: four needs (Fed, Rested, Comfort, Morale), moodlets, sleep schedules, jobs with commutes and paychecks, school for kids, three meals a day from the pantry (packed lunch at work/school), groceries bought automatically when short · chores generated each day, done by whoever is free (or assigned per job type), with farm minutes per person, age and trait limits, and skill XP that levels people up · pantry with shelf life, spoilage, eating order and per-item Eat first / Normal / Save · morning almanac with yesterday's numbers, weather, overdue jobs and a seasonal tip · Needs attention panel and decisions inbox · portrait strip with activity, tap for the person panel (needs bars, moods, skills, Follow, Walk as them, Autopilot, give them a job next) · first person in Career = you are that person; "Do job" works on the nearest job · sleep until 6 AM, optional Hold at 4 AM · career money: living costs, feed, fees, paychecks; buying things costs money, selling gives half back · saves v2 (v1 tool saves still load).
+Balancing notes: hunger was too fast in the first pass (people hit 0 overnight); now about 100 points a day against three 40-point meals. Chore minutes are derived from the same labour estimates the Ledger uses, so the game and the plan agree.
+
+## Build 1.5 — done
+Disclaimer · accessibility settings (text and button size to 200%, high contrast, reduce motion, thicker ink outlines, sound captions, simplified numbers, on-screen camera buttons, mirrored one-handed layout, first-person field of view, rebindable keys) · Farm list (text version of the whole farm, select anything) · Exact spot placement by typing feet · keyboard play for everything (arrows nudge items, pan the view or walk) · focus management, modal focus trap, skip link, announced messages, ✓/✗ and icons so nothing relies on colour · touch: one finger pans, two fingers pinch-zoom and twist-rotate; mouse: left-drag pans, right/Ctrl-drag rotates, wheel zooms at the cursor · double-tap to fly to anything · panels expand to full screen and sections collapse (both remembered) · joystick hides when a panel is open · walk/jog by stick distance, sprint, jump, snap turns · accessibility checks added to the test circuit (every control named, every field labelled).
+
+## Build 1 — done
+Lot drawing (rectangle, draggable corners, add/remove corners, edge lengths, north arrow) · ZIP → state climate with overrides · 36 placeable items with storybook recipes · 57 crops, 23 animals · beds/trees/bushes/trellises take crops, houses take animals with capacity and batches · drip toggle · household with jobs, take-home pay, traits, looks, diets, cannabis limit, living budget · Ledger (rough/typical/great year, Year 1 vs established, food vs need with surplus at 25%, costs, water and rain catch, power and solar, pantry runway, five-year table, "what if I worked less") · Journal (track real results vs plan) · saves (IndexedDB, 4 slots + autosave, copy/download/import/paste, storage meter, persist request) · settings · log · admin (tests, sample farm, fills, data editor, toasts, sounds and file replacement, save dump/wipe, cheats flag) · synthesized audio · toasts and tips · landscape HUD, portrait blueprint mode · in-page test circuit.
+
+## Next builds (re-ordered after testing)
+- **Next: Build 3.5 — Fermenting and canning** (water bath and pressure canning with tested-recipe safety rules), then freeze-drying. House interior (kitchen, pantry, cellar, garage as working rooms), station recipes for every crop × method with real steps from tested sources (USDA home canning guide / NCHFP), equipment tiers and capacity, consumables, freezer and shelf space limits, spoilage clocks, outsourcing options. Surplus value comes from what you actually preserve.
+- **Career layer** (folded into the builds above and after): seasons, weather from the climate, events, skill XP, scenarios and difficulty dials, career ladders, "as built / as a goal" import from the tool.
+- **Build 4 — Animals deep.** Daily care, laying seasonality (shorter days, coop lights), processing flow, predators by region, feed grown vs bought.
+- **Build 5 — Automation layers 2 and 3.** Priority grid, stations and routes, managers, employees and hiring pool.
+- **Build 6 — Business.** Selling ladder, wholesale vs retail, licence tiers, reputation, insurance.
+- **Build 7 — First person hands-on.** Picking, shucking, canning by hand, Schedule I-style.
+
+## Known limits (next to address)
+- Walls are straight and on a 1 ft grid, one storey, one wall style. Changing the bedroom count resets the inside walls to a fresh layout.
+- New rooms you draw don't get a doorway automatically (a tip reminds you).
+- People in Career walk in straight lines, so they can still cut through walls; only first person collides (pathfinding comes with automation).
+- Blanch times, prep minutes and freezer life are from common home-freezing guidance and need checking against the USDA/NCHFP tables in the data pass.
+- Weather is daily rain/frost/temperature from statewide averages; no storms, heat waves or droughts yet.
+- Animal health, predators, and breeding are not simulated yet (Build 4).
+- Employees, managers and the priority grid come with automation (Build 5).
+
+## Roadmap ideas (agreed, not scheduled)
+- **Fishing:** a proper fishing mechanic. For now a pond is farmed like a crop.
+- **GPS lot measuring:** walk your yard's corners with your phone.
+- **ZIP-level climate** (not statewide), regional prices, utility rates by ZIP.
+- **Shade map** from house, trees and fences through the seasons.
+- "This week" almanac for real users; push reminders.
+- Soil health per bed (rotation, compost); seed saving with plants adapting to your yard.
+- Pests and predators by region; fencing answers.
+- Plan A vs Plan B side by side; undo history.
+- Real regulations by ZIP: zoning, rooster bans, HOA, cottage food, meat sales, cannabis, business licences.
+- Builder app: edit all data, recipes, sounds and music.
+- **Fun and morale things:** a **radio** object with a station list to pick music (helps Morale, maybe chores go faster with music); expand fun items in general (games, books, instruments, porch swing, fire pit, hammock, pets) that feed Morale and other stats.
+- **Bigger building catalog:** fancy and real-life options (see Build 3.2 decisions).
+- **Altitude from ZIP/GPS** instead of typing it.
+
+## Data honesty — what needs a sourced pass
+Every number in Build 1 is marked `conf: est` or `low`. Before anyone trusts the tool for real money, replace with sourced ranges:
+1. **Crop yields and labour hours** per sq ft — labour estimates vary widely between sources; verify first.
+2. Grocery prices (BLS average price data), feed prices, regional variation.
+3. State climate table (zone, frost dates, rain, power, solar) → move to ZIP level.
+4. Household budget defaults (BLS Consumer Expenditure Survey).
+5. Animal production, feed and labour figures (extension services).
+6. Federal home-brewing limits and state cannabis home-grow rules.
+
+## Engineering rules (carried from other BOPware games)
+- One function owns each shared truth (footprints come from `Sim.dims` everywhere: ghost, placement, labels, frames).
+- Every command a player needs has a button; the test circuit checks both directions.
+- No double-firing taps: one delegated click handler, never touchstart + click.
+- Continuous input is latched and cleared on window blur.
+- Prompts explain the action, not the vocabulary.
+- Every save is version-stamped; old saves migrate or are refused with a reason.

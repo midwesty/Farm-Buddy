@@ -1,0 +1,273 @@
+// ================= FARM BUDDY CAREER UI (clock, people, chores, pantry, almanac, inbox) =================
+(function () {
+  var D = FB_DATA, F = Sim.fmt, $ = function (s) { return document.querySelector(s); };
+  var C = App.Career = {};
+  var acc = 0, lastMin = -1, peopleT = 0;
+  function st() { return App.st; }
+  function esc(s) { return App.esc(s); }
+  function money(v) { return F.money(v); }
+  function isCareer() { return App.st && App.st.mode === "career"; }
+  C.isCareer = isCareer;
+  var SPEEDS = [0, 1, 2, 4, 16];
+  var ACT = { sleep: "Zz", job: "Work", school: "School", meal: "Eat", farm: "Farm", free: "Free", manual: "You" };
+  var ACT_LONG = { sleep: "sleeping", job: "at work", school: "at school", meal: "eating", farm: "doing chores", free: "having some free time", manual: "under your control" };
+
+  // ---------- clock ----------
+  C.renderClock = function () {
+    var el = $("#clock"); if (!isCareer()) { el.style.display = "none"; return; }
+    el.style.display = "flex";
+    var s = st(), w = s.weather || {}, held = s.time.held;
+    el.innerHTML = SPEEDS.map(function (sp) { var on = s.time.speed === sp; return '<button class="btn sp" data-cmd="speed" data-arg="' + sp + '" aria-pressed="' + on + '" aria-label="' + (sp ? "Speed " + sp + " times" : "Pause") + '">' + (sp ? sp + "×" : "❚❚") + "</button>"; }).join("") +
+      '<div class="when ' + (held ? "held" : "") + '" aria-live="off"><b id="clkTime">' + Life.clock(s.time.min) + '</b><small id="clkDate">' + Life.dateLabel(s) + " · " + (held ? "held at 4 AM" : esc(w.label || "") + " " + (w.high != null ? w.high + "°/" + w.low + "°" : "")) + "</small></div>" +
+      '<button class="btn sp" data-cmd="sleep" aria-label="Sleep until morning">Sleep</button>';
+  };
+  function tickClockText() {
+    var s = st(); if (!s || !s.time) return;
+    var t = $("#clkTime"); if (t) t.textContent = Life.clock(s.time.min);
+  }
+
+  // ---------- portraits ----------
+  C.renderPeople = function () {
+    var el = $("#people"); if (!isCareer()) { el.innerHTML = ""; return; }
+    var s = st(), L2 = D.looks;
+    el.innerHTML = s.household.members.map(function (m) {
+      var low = m.needs && (m.needs.fed < 25 || m.needs.rested < 25 || m.needs.morale < 25), act = ACT[m.mode] || "";
+      var task = m.task && s.tasks.find(function (t) { return t.id === m.task; }), what = task ? D.taskNames[task.type].toLowerCase() : ACT_LONG[m.mode] || "";
+      return '<button class="pp' + (s.controlled === m.id ? " me" : "") + (R.follow === m.id ? " follow" : "") + (low ? " low" : "") + '" data-cmd="person" data-arg="' + m.id + '" aria-label="' + esc(m.name) + ", " + esc(what) + ", morale " + Math.round(m.needs ? m.needs.morale : 0) + (s.controlled === m.id ? ", this is you" : "") + '">' +
+        '<span class="ring"></span><span class="face" style="background:' + L2.skin[m.look.skin] + '"><i style="background:' + L2.hair[m.look.hair] + '"></i></span><span class="act">' + act + "</span></button>";
+    }).join("");
+  };
+
+  // ---------- frame ----------
+  C.frame = function (dt) {
+    if (!isCareer() || App.title) return;
+    var s = st(), paused = document.body.classList.contains("modalopen") && App.modalPauses;
+    if (!paused && s.time.speed && !s.time.held) {
+      acc += dt * s.time.speed;
+      var whole = Math.floor(acc);
+      if (whole > 0) { acc -= whole; C.handle(Life.tick(s, Math.min(whole, 120))); }
+    }
+    R.setTime(s.time.min, Life.doy(s), s.weather, s.lot.north, Prefs.reduceMotion);
+    if (s.time.min !== lastMin) { lastMin = s.time.min; tickClockText(); var fl = $("#farmLoc"); if (fl) fl.textContent = money(s.money) + " on hand · saved " + money(s.stats.year.saved); if (s.time.min % 60 === 0) { App.updateHud(); } }
+    peopleT += dt; if (peopleT > 0.6) { peopleT = 0; C.renderPeople(); if (App.sheet === "person" || App.sheet === "chores") App.renderSheet(); }
+    // first person: you are the controlled member
+    if (R.view === "fp") { var me = s.household.members.find(function (m) { return m.id === s.controlled; }); if (me && !me.autopilot) { me.pos.x = R.cam.walk.x; me.pos.z = R.cam.walk.z; me.where = "out"; } }
+  };
+
+  // ---------- events ----------
+  C.handle = function (evs) {
+    if (!evs || !evs.length) return;
+    var rebuild = {}, almanac = null, newInbox = false;
+    evs.forEach(function (e) {
+      if (e.t === "toast") App.Toast.show(e.msg, { type: e.type, key: e.key });
+      else if (e.t === "log") { st().log.push({ t: Date.now(), type: e.type || "info", msg: e.msg }); }
+      else if (e.t === "obj") rebuild[e.id] = 1;
+      else if (e.t === "inbox") { newInbox = true; App.Toast.show(e.msg + ". Tap to decide.", { type: "warn", key: "inbox", action: function () { App.openSheet("attention"); } }); }
+      else if (e.t === "almanac") almanac = e.a;
+      else if (e.t === "held") { App.Toast.show("Holding at 4 AM until you sleep", { type: "info", key: "held" }); C.renderClock(); }
+    });
+    Object.keys(rebuild).forEach(function (id) { R.rebuildObj(st(), id); });
+    if (newInbox && st().settings.autoPause) { st().time.speed = 0; C.renderClock(); }
+    if (almanac) { App.changed({ sheet: true }); if (st().settings.almanac === "popup") C.showAlmanac(almanac); else st().log.push({ t: Date.now(), type: "info", msg: "Almanac: " + almanac.date + ". " + almanac.tip }); }
+    C.renderRailBadges();
+  };
+  C.renderRailBadges = function () {
+    var b = document.querySelector('#rail [data-arg=attention]'); if (!b) return;
+    var n = Life.attention(st()).length, old = b.querySelector(".rail-badge"); if (old) old.remove();
+    if (n) { var i = document.createElement("span"); i.className = "rail-badge"; i.textContent = n; b.appendChild(i); }
+    b.setAttribute("aria-label", "Needs attention" + (n ? ", " + n + " items" : ""));
+  };
+
+  // ---------- almanac ----------
+  C.showAlmanac = function (a) {
+    var y = a.y, u = st().settings.units;
+    var lines = [];
+    if (y.harvestLb) lines.push("Picked " + F.weight(y.harvestLb, u) + " of produce");
+    if (y.eggs) lines.push("Collected " + y.eggs + " eggs");
+    lines.push("Ate " + y.meals + " meals" + (y.homeMeals ? ", " + y.homeMeals + " mostly homegrown" : ""));
+    if (y.saved > 0.5) lines.push("Homegrown food saved " + money(y.saved));
+    if (y.groceries > 0.5) lines.push("Groceries cost " + money(y.groceries));
+    if (y.feed > 0.5) lines.push("Animal feed cost " + money(y.feed));
+    if (y.income > 0.5) lines.push("Paychecks brought in " + money(y.income));
+    if (y.spoiledLb > 0.05) lines.push(F.weight(y.spoiledLb, u) + " of food spoiled");
+    var w = a.weather || {};
+    App.modalPauses = true;
+    App.modal('<div class="almanac"><h2>The Farm Buddy Almanac</h2><p class="muted">' + esc(a.date) + '</p><p class="wx">Today: ' + esc(w.label || "") + ", high " + w.high + "°, low " + w.low + "°" + (w.frost ? ". Frost tonight." : "") + "</p>" +
+      "<h3>Yesterday</h3><ul>" + lines.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>" +
+      (a.attention.length ? "<h3>Needs attention</h3><ul>" + a.attention.slice(0, 5).map(function (x) { return "<li>" + esc(x.msg) + "</li>"; }).join("") + "</ul>" : "<p>Nothing needs you right now.</p>") +
+      (a.tip ? '<p class="note"><b>Almanac tip:</b> ' + esc(a.tip) + "</p>" : "") +
+      '<p class="muted">Money on hand: ' + money(a.money) + '</p><div class="row"><button class="btn pri" data-cmd="almanacOk">Start the day</button><button class="btn" data-cmd="almanacOpen" data-arg="attention">See what needs attention</button></div></div>');
+    App.afterModal = function () { App.modalPauses = false; };
+  };
+
+  // ---------- sheets ----------
+  var SH = App.SHEETS;
+  SH.person = function () {
+    var s = st(), m = s.household.members.find(function (x) { return x.id === App.personId; }); if (!m) return { title: "Person", html: "" };
+    var task = m.task && s.tasks.find(function (t) { return t.id === m.task; }), o = task && Sim.getObj(s, task.objId), h = "";
+    h += "<p><b>" + esc(m.name) + "</b> is " + esc(ACT_LONG[m.mode] || m.mode) + (task && o ? ": " + D.taskNames[task.type].toLowerCase() + " at the " + esc(D.items[o.type].name.toLowerCase()) : "") + ".</p>";
+    h += '<div class="row">' + (s.controlled === m.id ? '<span class="chip on">This is you</span>' : '<button class="btn sm" data-cmd="makeMe" data-arg="' + m.id + '">Make this you</button>') +
+      '<button class="btn sm" data-cmd="follow" data-arg="' + m.id + '" aria-pressed="' + (R.follow === m.id) + '">' + (R.follow === m.id ? "Stop following" : "Follow") + "</button>" +
+      '<button class="btn sm pri" data-cmd="takeControl" data-arg="' + m.id + '">Walk as ' + esc(m.name) + "</button>" +
+      '<button class="chip ' + (m.autopilot ? "on" : "") + '" data-cmd="autopilot" data-arg="' + m.id + '" aria-pressed="' + !!m.autopilot + '">Autopilot ' + (m.autopilot ? "on" : "off") + "</button></div>";
+    h += "<h3>Needs</h3>" + ["fed", "rested", "comfort", "morale"].map(function (k) { var v = Math.round(m.needs[k]); return '<div class="need"><span>' + { fed: "Fed", rested: "Rested", comfort: "Comfort", morale: "Morale" }[k] + '</span><div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + v + '" aria-label="' + k + '"><i style="width:' + v + "%;background:" + (v < 25 ? "var(--red)" : v < 50 ? "var(--gold)" : "var(--green)") + '"></i></div><b>' + v + (v < 25 ? " !" : "") + "</b></div>"; }).join("");
+    var now = Life.abs(s), moods = (m.moods || []).filter(function (x) { return x.until > now; });
+    h += "<h3>Mood</h3>" + (moods.length ? moods.map(function (x) { var md = D.moods[x.id]; return '<div class="mood"><span>' + esc(md.text) + '</span><span class="' + (md.val >= 0 ? "p" : "n") + '">' + (md.val >= 0 ? "+" : "") + md.val + "</span></div>"; }).join("") : '<p class="muted">Nothing special right now.</p>');
+    var bud = Math.round(Life.farmBudget(m));
+    h += "<h3>Farm time today</h3><p>" + Math.round(m.farmUsed) + " of " + bud + " minutes used" + (m.farms ? "" : " (doesn't farm)") + '. Change hours in Household.</p>';
+    h += "<h3>Skills</h3>" + ["gardening", "animalcare", "processing", "beekeeping"].map(function (k) { var xp = m.xp[k] || 0, lv = Life.levelOf(xp), nxt = D.skillLevels[D.skillLevels.indexOf(lv) + 1], pct = nxt ? Math.round((xp - D.xpLevels[lv]) / (D.xpLevels[nxt] - D.xpLevels[lv]) * 100) : 100; return '<div class="need"><span>' + esc(D.skills.find(function (x) { return x.id === k; }).name) + '</span><div class="bar"><i style="width:' + pct + '%"></i></div><b style="font-size:11px">' + lv + "</b></div>"; }).join("");
+    var open = s.tasks.filter(function (t) { return !t.done && Life.taskAllowed(s, m, t); }).slice(0, 12);
+    h += "<h3>Jobs " + esc(m.name) + " could do</h3>" + (open.length ? open.map(function (t) { var ob = Sim.getObj(s, t.objId); return '<button class="listrow" data-cmd="doNext" data-arg="' + m.id + ":" + t.id + '">' + esc(D.taskNames[t.type]) + " · " + esc(ob ? (ob.crop ? D.crops[ob.crop].name : D.items[ob.type].name) : "") + "<span>" + Math.max(1, Math.round(t.left)) + " min" + (t.by ? (t.by === m.id ? " · doing" : " · taken") : "") + "</span></button>"; }).join("") : '<p class="muted">No jobs waiting.</p>');
+    return { title: m.name, html: h };
+  };
+  SH.chores = function () {
+    var s = st(), h = '<p class="muted">Who does each kind of job. "Anyone" lets whoever is free pick it up. Kids only get age-appropriate jobs.</p>';
+    var opts = [["any", "Anyone"]].concat(s.household.members.map(function (m) { return [m.id, m.name]; }));
+    h += "<h3>Assignments</h3>" + Object.keys(D.taskNames).map(function (k) {
+      return '<div class="row"><label>' + esc(D.taskNames[k]) + '<select data-cbind="' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (s.chores[k].who === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select></label></div>";
+    }).join("");
+    var list = s.tasks.filter(function (t) { return !t.done; });
+    h += "<h3>Today's jobs (" + list.length + ")</h3>" + (list.length ? '<table><tr><th>Job</th><th>Who</th><th class="n">Left</th></tr>' + list.map(function (t) { var o = Sim.getObj(s, t.objId), by = t.by && s.household.members.find(function (m) { return m.id === t.by; }); return "<tr><td>" + esc(D.taskNames[t.type]) + '<br><span class="muted">' + esc(o ? (o.crop ? D.crops[o.crop].name : D.items[o.type].name) : "") + "</span></td><td>" + (by ? esc(by.name) : '<span class="muted">waiting</span>') + '</td><td class="n">' + Math.max(1, Math.round(t.left)) + " min</td></tr>"; }).join("") + "</table>" : '<p class="muted">All caught up.</p>');
+    var budget = s.household.members.reduce(function (a, m) { return a + Life.farmBudget(m); }, 0), need = list.reduce(function (a, t) { return a + t.left; }, 0);
+    h += '<p class="' + (need > budget ? "warnnote" : "note") + '">Jobs waiting: about ' + Math.round(need) + " minutes. Your household gives about " + Math.round(budget) + " farm minutes a day.</p>";
+    return { title: "Chores", html: h };
+  };
+  SH.pantry = function () {
+    var s = st(), u = s.settings.units, T = Life.pantryTotals(s), h = "", ppl = s.household.members.reduce(function (a, m) { return a + Sim.eatFactor(m); }, 0);
+    var perDay = { veg: D.demand.veg.lb / 365 * ppl, fruit: D.demand.fruit.lb / 365 * ppl, eggs: D.demand.eggs.n / 365 * ppl, meat: D.demand.meat.lb / 365 * ppl };
+    h += '<div class="grid2">' + [["veg", "Vegetables"], ["fruit", "Fruit"], ["eggs", "Eggs"], ["meat", "Meat"]].map(function (b) { var q = T[b[0]] || 0, days = perDay[b[0]] ? q / perDay[b[0]] : 0; return '<div class="kpi"><small>' + b[1] + "</small><b>" + Sim.qtyFmt(b[0], q, u) + "</b><em>about " + Math.round(days) + " days for your household</em></div>"; }).join("") + "</div>";
+    if (App.storageBars) h += App.storageBars();
+    h += '<div class="row"><button class="chip ' + (s.settings.autoGroceries ? "on" : "") + '" data-cmd="careerToggle" data-arg="autoGroceries" aria-pressed="' + !!s.settings.autoGroceries + '">Buy groceries when we run short</button></div>';
+    h += '<p class="muted">Meals use food that will spoil soonest first. Mark anything to eat first, or save it for later. Fresh food spoils fast: preserve the extra from the Kitchen panel, or tap Preserve on a row.</p>';
+    var grp = {}; s.pantry.forEach(function (p) { var k = p.item + (p.home ? "" : "_store") + p.form + p.loc + p.name; if (!grp[k]) grp[k] = { item: p.item, name: p.name, home: p.home, bucket: p.bucket, qty: 0, spoil: p.spoil, loc: p.loc, form: p.form, quality: p.quality, id: p.id }; grp[k].qty += p.qty; grp[k].spoil = Math.min(grp[k].spoil, p.spoil); });
+    var rows = Object.keys(grp).map(function (k) { return grp[k]; }).sort(function (a, b) { return a.spoil - b.spoil; });
+    h += "<h3>In storage (" + rows.length + ")</h3>" + (rows.length ? rows.map(function (p) {
+      var left = p.spoil - s.time.day, pref = s.eatPrefs[p.item] || "normal"; // left = days until the oldest batch spoils
+      return '<div class="mcard"><div class="row" style="margin:0"><b style="flex:1">' + esc(p.name) + (p.home ? "" : ' <span class="muted">(store)</span>') + "</b><span>" + (p.bucket === "eggs" ? Math.round(p.qty) + " eggs" : p.bucket === "dairy" ? F.vol(p.qty, u) : F.weight(p.qty, u).replace(/^0 /, "<1 ")) + "</span></div>" +
+        '<span class="muted">' + ({ fridge: "In the fridge", freezer: "In the freezer", dry: "In dry storage", counter: "On the counter" }[p.loc] || "") + " · quality " + Math.round(p.quality || 80) + " · " + (left > 900 ? "keeps a long time" : left <= 1 ? "oldest spoils by tomorrow" : left > 60 ? "keeps about " + Math.round(left / 30) + " more months" : "oldest keeps " + left + " more days") + "</span>" +
+        '<div class="row">' + [["first", "Eat first"], ["normal", "Normal"], ["save", "Save it"]].map(function (o) { return '<button class="chip ' + (pref === o[0] ? "on" : "") + '" data-cmd="eatPref" data-arg="' + p.item + ":" + o[0] + '" aria-pressed="' + (pref === o[0]) + '">' + o[1] + "</button>"; }).join("") + (p.home && p.form === "fresh" && D.crops[p.item] ? '<button class="btn sm" data-cmd="preserveThis" data-arg="' + p.id + '">Preserve</button>' : "") + "</div></div>";
+    }).join("") : '<p class="muted">Nothing stored yet. Harvests, eggs and meat land here.</p>');
+    var Y = s.stats.year;
+    h += "<h3>This year</h3><table>" + [["Homegrown food eaten (worth)", money(Y.saved)], ["Groceries bought", money(Y.groceries)], ["Animal feed", money(Y.feed)], ["Harvested", F.weight(Y.harvestLb, u)], ["Eggs", Math.round(Y.eggs)], ["Spoiled", F.weight(Y.spoiledLb, u)]].map(function (r) { return "<tr><td>" + r[0] + '</td><td class="n">' + r[1] + "</td></tr>"; }).join("") + "</table>";
+    return { title: "Pantry", html: h };
+  };
+  SH.attention = function () {
+    var s = st(), h = "", inbox = s.inbox.filter(function (i) { return !i.snooze || i.snooze <= s.time.day; });
+    if (inbox.length) h += "<h3>Decisions</h3>" + inbox.map(function (i) {
+      var a = D.animals[i.animal];
+      return '<div class="mcard"><b>' + esc(a.name) + "</b>: " + i.head + " ready, about " + F.weight(i.meatLb, s.settings.units) + " of meat.<div class=\"row\">" +
+        '<button class="btn sm pri" data-cmd="inbox" data-arg="' + i.id + ':pay">Pay a processor (' + money(i.fee) + ")</button>" +
+        '<button class="btn sm" data-cmd="inbox" data-arg="' + i.id + ':diy">Do it ourselves (about ' + Math.round(i.hrs * 10) / 10 + " hr)</button>" +
+        '<button class="btn sm" data-cmd="inbox" data-arg="' + i.id + ':wait">Wait a week</button></div><span class="muted">Waiting costs more feed. Doing it yourself takes real time and a strong stomach.</span></div>';
+    }).join("");
+    var list = Life.attention(s).filter(function (x) { return x.kind !== "inbox"; });
+    h += "<h3>Needs attention</h3>" + (list.length ? list.map(function (x) {
+      var cmd = x.kind === "person" ? 'data-cmd="person" data-arg="' + x.id + '"' : x.kind === "pantry" ? 'data-cmd="rail" data-arg="pantry"' : x.kind === "task" || x.kind === "hours" ? 'data-cmd="rail" data-arg="chores"' : 'data-cmd="rail" data-arg="ledger"';
+      return '<button class="listrow" ' + cmd + ">" + esc(x.msg) + "<span>Open</span></button>";
+    }).join("") : '<p class="muted">All good for now.</p>');
+    var a = s.almanacs[s.almanacs.length - 1];
+    if (a) h += '<h3>This morning\'s almanac</h3><p>' + esc(a.tip) + '</p><button class="btn sm" data-cmd="almanacShow">Read it again</button>';
+    return { title: "Needs attention", html: h };
+  };
+
+  // ---------- inspector additions ----------
+  C.inspectExtra = function (o) {
+    if (!isCareer()) return "";
+    var s = st(), h = "", it = D.items[o.type];
+    if (o.crop && o.g) {
+      var c = D.crops[o.crop], g = o.g;
+      h += '<p class="note"><b>Now:</b> ' + esc(Life.cropStatus(s, o)) + "</p><div class=\"row\">";
+      if (g.st === "ready" && g.accum > 0.01) h += '<button class="btn sm pri" data-cmd="objTask" data-arg="harvest">Pick it next</button>';
+      if ((g.st === "growing" || g.st === "ready") && !o.drip) h += '<button class="btn sm" data-cmd="objTask" data-arg="water">Water it next</button>';
+      if (g.st === "planned" && Life.plantWindow(s, c)) h += '<button class="btn sm pri" data-cmd="objTask" data-arg="plant">Plant it next</button>';
+      if (g.st === "resting" && !Life.isPerennial(c)) h += '<button class="btn sm" data-cmd="replant">' + (Life.plantWindow(s, c) ? "Plant again now" : "Plant again next season") + "</button>";
+      h += "</div>";
+    }
+    if (o.animals && o.a) {
+      var eggs = Object.keys(o.a.eggs).reduce(function (a, k) { return a + Math.floor(o.a.eggs[k]); }, 0);
+      h += '<p class="note"><b>Today:</b> ' + (o.a.fed ? "fed ✓" : "not fed yet ✗") + (eggs ? " · " + eggs + " eggs waiting" : "") + Object.keys(o.a.batch || {}).map(function (k) { var b = o.a.batch[k]; return " · " + D.animals[k].name.toLowerCase() + " batch: day " + (s.time.day - b.start) + " of " + D.animals[k].batchWeeks * 7; }).join("") + '</p><div class="row">';
+      if (!o.a.fed) h += '<button class="btn sm pri" data-cmd="objTask" data-arg="feed">Feed them next</button>';
+      if (eggs) h += '<button class="btn sm" data-cmd="objTask" data-arg="eggs">Collect eggs next</button>';
+      h += "</div>";
+    }
+    return h;
+  };
+  C.ledgerExtra = function () {
+    if (!isCareer()) return "";
+    var s = st(), Y = s.stats.year, u = s.settings.units;
+    return '<h3>This year so far</h3><div class="grid2"><div class="kpi"><small>Money on hand</small><b>' + money(s.money) + '</b></div><div class="kpi good"><small>Homegrown food eaten</small><b>' + money(Y.saved) + '</b></div><div class="kpi"><small>Groceries bought</small><b>' + money(Y.groceries) + '</b></div><div class="kpi"><small>Feed and fees</small><b>' + money(Y.feed + Y.fees) + '</b></div><div class="kpi"><small>Harvested</small><b>' + F.weight(Y.harvestLb, u) + '</b></div><div class="kpi"><small>Paychecks</small><b>' + money(Y.income) + "</b></div></div><p class=\"muted\">The plan below is the projection. The numbers above are what has actually happened in your game.</p>";
+  };
+
+  // ---------- start a career ----------
+  C.startModal = function () {
+    var today = new Date().toISOString().slice(0, 10);
+    App.modal('<h2>Start a career</h2><p class="muted">Time runs, crops grow, people eat, and money comes and goes. It\'s cozy: nothing dies of neglect, it just costs you.</p>' +
+      '<div class="row"><label>Your farm<select id="cfFarm"><option value="sample">The sample farm</option><option value="auto">My saved plan (autosave)</option><option value="blank">A bare quarter acre</option></select></label>' +
+      '<label>Starting money<select id="cfMoney"><option value="20000">Comfortable: $20,000</option><option value="5000" selected>Normal: $5,000</option><option value="1000">Tight: $1,000</option></select></label></div>' +
+      '<div class="row"><label>Start on<select id="cfWhen"><option value="today">Today (' + today + ')</option><option value="spring">The start of spring</option><option value="pick">A date I pick</option></select></label><label>Date<input type="date" id="cfDate" value="' + today + '"></label></div>' +
+      '<div class="row"><button class="chip" id="cfHold" data-cmd="cfToggle" data-arg="cfHold" aria-pressed="false">Hold at 4 AM until I sleep</button><button class="chip on" id="cfAlm" data-cmd="cfToggle" data-arg="cfAlm" aria-pressed="true">Morning almanac pops up</button></div>' +
+      '<p class="muted" id="cfMsg" role="status"></p><div class="row"><button class="btn pri" data-cmd="careerGo">Start</button><button class="btn" data-cmd="modalClose">Cancel</button></div>');
+  };
+
+  // ---------- commands ----------
+  var Cmd = {
+    speed: function (a) { st().time.speed = +a; st().time.held = st().time.held && +a === 0; C.renderClock(); },
+    sleep: function () {
+      var r = Life.sleep(st()); if (!r.ok) { App.Toast.show(r.reason, { type: "info", key: "sleepno" }); return; }
+      App.Toast.show("Slept until 6 AM", { type: "good", key: "slept" }); C.handle(r.evs); C.renderClock(); App.changed({});
+    },
+    person: function (id) { App.personId = id; App.openSheet("person"); },
+    follow: function (id) { R.follow = R.follow === id ? null : id; if (R.follow && R.view === "fp") App.setView("diorama"); App.renderSheet(); C.renderPeople(); },
+    makeMe: function (id) { st().controlled = id; App.renderSheet(); C.renderPeople(); },
+    autopilot: function (id) { var m = st().household.members.find(function (x) { return x.id === id; }); m.autopilot = !m.autopilot; App.renderSheet(); },
+    takeControl: function (id) {
+      var s = st(), m = s.household.members.find(function (x) { return x.id === id; }); if (!m) return;
+      s.controlled = id; if (m.where !== "out") { m.pos = Object.assign({}, Life.doorPoint(s)); m.where = "out"; }
+      R.cam.walk.x = m.pos.x; R.cam.walk.z = m.pos.z; App.closeSheet(); App.setView("fp");
+      App.Toast.show("You're walking as " + m.name + ". Walk up to something and press Do job.", { type: "info", key: "ctl" });
+    },
+    doNext: function (a) { var p = a.split(":"), s = st(), m = s.household.members.find(function (x) { return x.id === p[0]; }), t = s.tasks.find(function (x) { return x.id === p[1]; }); if (m && t) { Life.queueTask(s, m, t); App.Toast.show(m.name + " will do that next", { type: "info", key: "q" }); App.renderSheet(); } },
+    objTask: function (type) {
+      var s = st(), o = Sim.getObj(s, App.sel); if (!o) return; var t = Life.taskFor(s, o, type); if (!t) { App.Toast.show("Nothing to do there right now", { type: "info" }); return; }
+      var m = s.household.members.find(function (x) { return x.id === s.controlled; });
+      if (m && !Life.taskAllowed(s, m, t)) m = s.household.members.find(function (x) { return Life.taskAllowed(s, x, t) && x.farms; });
+      if (!m) { App.Toast.show("No one in the household can do that job", { type: "warn" }); return; }
+      Life.queueTask(s, m, t); if (!m.autopilot && R.view !== "fp") m.autopilot = true;
+      App.Toast.show(m.name + " will " + D.taskNames[type].toLowerCase() + " next", { type: "info", key: "q" }); App.renderSheet();
+    },
+    replant: function () { var s = st(), o = Sim.getObj(s, App.sel); if (!o || !o.g) return; o.g.st = "planned"; o.g.stage = 0; if (Life.plantWindow(s, D.crops[o.crop])) Life.taskFor(s, o, "plant"); App.Toast.show(Life.plantWindow(s, D.crops[o.crop]) ? "Planting added to the chores" : "It'll be planted when the season opens", { type: "info" }); App.renderSheet(); },
+    eatPref: function (a) { var p = a.split(":"); if (p[1] === "normal") delete st().eatPrefs[p[0]]; else st().eatPrefs[p[0]] = p[1]; App.renderSheet(); },
+    careerToggle: function (k) { st().settings[k] = !st().settings[k]; App.renderSheet(); },
+    inbox: function (a) { var p = a.split(":"), r = Life.resolveInbox(st(), p[0], p[1]); if (r) C.handle(r.evs); App.renderSheet(); C.renderRailBadges(); },
+    almanacOk: function () { App.closeModal(); },
+    almanacOpen: function (s) { App.closeModal(); App.openSheet(s); },
+    almanacShow: function () { var a = st().almanacs[st().almanacs.length - 1]; if (a) C.showAlmanac(a); },
+    fpAct: function () {
+      var s = st(); if (!isCareer()) { App.Toast.show("Jobs start when you play a career", { type: "info" }); return; }
+      var m = s.household.members.find(function (x) { return x.id === s.controlled; }); if (!m) return;
+      var best = null, bd = 14;
+      s.objects.forEach(function (o) { var p = Life.taskPoint(s, o), d = Math.hypot(p.x - m.pos.x, p.z - m.pos.z); if (d < bd) { var t = s.tasks.find(function (x) { return x.objId === o.id && !x.done && Life.taskAllowed(s, m, x); }); if (t) { best = t; bd = d; } } });
+      if (!best) { App.Toast.show("No job within reach. Walk up to a bed or coop that needs something.", { type: "info", key: "act" }); return; }
+      if (m.autopilot) { Life.queueTask(s, m, best); } else { best.by = m.id; m.manualTask = best.id; }
+      App.Toast.show("Working: " + D.taskNames[best.type].toLowerCase() + ". Stay close until it's done.", { type: "good", key: "act" });
+    },
+    cfToggle: function (id) { var b = document.getElementById(id), on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); b.classList.toggle("on", on); },
+    careerGo: function () {
+      var which = $("#cfFarm").value, moneyV = +$("#cfMoney").value, when = $("#cfWhen").value, date = $("#cfDate").value || new Date().toISOString().slice(0, 10);
+      var hold = $("#cfHold").getAttribute("aria-pressed") === "true", alm = $("#cfAlm").getAttribute("aria-pressed") === "true";
+      function go(state) {
+        if (when === "spring") { var cl = Sim.climate(state), now = new Date(), yr = now.getFullYear(), d = new Date(yr, 0, Math.max(1, cl.lastFrost - 30)); if (d < now) d = new Date(yr + 1, 0, Math.max(1, cl.lastFrost - 30)); date = d.toISOString().slice(0, 10); }
+        else if (when === "today") date = new Date().toISOString().slice(0, 10);
+        state.settings.hold4am = hold; state.settings.almanac = alm ? "popup" : "log";
+        Life.startCareer(state, { money: moneyV, startDate: date });
+        App.closeModal(); App.loadState(state, "Career started. Good luck out there.");
+        App.renderRail(); C.renderClock(); C.renderPeople();
+      }
+      if (which === "auto") { Store.get("auto").then(function (v) { if (!v) { $("#cfMsg").textContent = "No saved plan yet. Pick the sample farm or a bare lot."; return; } var m = Sim.migrate(JSON.parse(v.data)); if (!m.ok) { $("#cfMsg").textContent = m.reason; return; } m.state.mode = "tool"; go(m.state); }); }
+      else if (which === "blank") go(Sim.newState({ name: "My career farm" }));
+      else { var smp = App.sampleState(); smp.name = "Sample career"; go(smp); }
+    }
+  };
+  Object.keys(Cmd).forEach(function (k) { App.Cmd[k] = Cmd[k]; });
+  document.addEventListener("change", function (e) { var el = e.target; if (el.dataset && el.dataset.cbind && isCareer()) { st().chores[el.dataset.cbind].who = el.value; st().tasks.forEach(function (t) { if (t.type === el.dataset.cbind && !t.done && !t.by) t.who = el.value; }); App.Toast.show(D.taskNames[el.dataset.cbind] + ": " + el.options[el.selectedIndex].text, { type: "info", key: "assign" }); } });
+})();

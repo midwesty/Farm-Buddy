@@ -1,0 +1,146 @@
+// Browser smoke test: node test/smoke.js  (serves dist/ locally with a local three.js)
+const { chromium } = require("/opt/node-tools/node_modules/playwright-core");
+const http = require("http"), fs = require("fs"), path = require("path");
+const root = path.join(__dirname, "..");
+const html = fs.readFileSync(path.join(root, "dist/index.html"), "utf8")
+  .replace("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "/three.min.js")
+  .replace(/<link href="https:\/\/fonts[^>]+>/, "");
+const three = fs.readFileSync(path.join(__dirname, "node_modules/three/build/three.min.js"));
+const srv = http.createServer((q, r) => { if (q.url === "/three.min.js") { r.writeHead(200, { "content-type": "text/javascript" }); r.end(three); } else { r.writeHead(200, { "content-type": "text/html" }); r.end(html); } }).listen(8731);
+const shots = path.join(__dirname, "shots"); fs.mkdirSync(shots, { recursive: true });
+(async () => {
+  const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
+  const errors = [];
+  for (const vp of [{ name: "phone", width: 844, height: 390, touch: true }, { name: "desk", width: 1280, height: 720 }]) {
+    const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: !!vp.touch, deviceScaleFactor: 1 });
+    const page = await ctx.newPage();
+    page.on("pageerror", e => errors.push(vp.name + " pageerror: " + e.message));
+    page.on("console", m => { if (m.type() === "error") errors.push(vp.name + " console: " + m.text()); });
+    await page.goto("http://localhost:8731/");
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${shots}/${vp.name}-00-disclaimer.png` });
+    await page.click("text=I understand"); await page.waitForTimeout(300);
+    await page.screenshot({ path: `${shots}/${vp.name}-0-title.png` });
+    await page.click("text=Try a sample farm"); await page.waitForTimeout(800);
+    await page.screenshot({ path: `${shots}/${vp.name}-1-diorama.png` });
+    for (const s of ["ledger", "household", "lot", "journal", "farmlist", "saves", "settings"]) {
+      await page.click(`#rail [data-arg=${s}]`); await page.waitForTimeout(500);
+      await page.screenshot({ path: `${shots}/${vp.name}-2-${s}.png` });
+    }
+    await page.click("#rail [data-arg=build]"); await page.waitForTimeout(300);
+    await page.click(".itm >> nth=0"); await page.waitForTimeout(300);
+    await page.screenshot({ path: `${shots}/${vp.name}-3-placing.png` });
+    await page.click("[data-cmd=placeCancel]");
+    await page.click("#views [data-arg=fp]"); await page.waitForTimeout(500);
+    await page.screenshot({ path: `${shots}/${vp.name}-4-fp.png` });
+    await page.click("#views [data-arg=blueprint]"); await page.waitForTimeout(500);
+    await page.screenshot({ path: `${shots}/${vp.name}-5-blueprint.png` });
+    // select an object by clicking a bed in blueprint via its projected position
+    const pos = await page.evaluate(() => { const o = App.st.objects.find(o => o.type === "coop"); return R.project(o.x, 0, o.z); });
+    await page.mouse.click(pos.x, pos.y); await page.waitForTimeout(500);
+    await page.screenshot({ path: `${shots}/${vp.name}-6-inspect.png` });
+    // accessibility modes
+    await page.evaluate(() => { Prefs.contrast = true; Prefs.textScale = 1.5; App.applyPrefs(); });
+    await page.click("#rail [data-arg=settings]"); await page.waitForTimeout(400);
+    await page.screenshot({ path: `${shots}/${vp.name}-7-a11y.png` });
+    await page.evaluate(() => { Prefs.contrast = false; Prefs.textScale = 1; App.applyPrefs(); });
+    await page.click("[data-cmd=closeSheet]");
+    // fp with a panel open: joystick must be hidden
+    await page.click("#views [data-arg=fp]"); await page.waitForTimeout(200);
+    await page.click("#rail [data-arg=ledger]"); await page.waitForTimeout(300);
+    const joyVis = await page.evaluate(() => getComputedStyle(document.querySelector("#joy")).display);
+    console.log(vp.name, "joystick with panel open:", joyVis);
+    await page.click("[data-cmd=closeSheet]"); await page.click("#views [data-arg=diorama]");
+    // one-finger / left-drag pans the diorama
+    const before = await page.evaluate(() => ({ x: R.cam.orbit.tx, z: R.cam.orbit.tz }));
+    await page.mouse.move(400, 250); await page.mouse.down(); await page.mouse.move(300, 220, { steps: 6 }); await page.mouse.up();
+    const after = await page.evaluate(() => ({ x: R.cam.orbit.tx, z: R.cam.orbit.tz }));
+    console.log(vp.name, "drag pans map:", Math.hypot(after.x - before.x, after.z - before.z).toFixed(1), "ft");
+    // admin + tests
+    const res = await page.evaluate(async () => { App.adminOK = true; App.runTests(); await new Promise(r => setTimeout(r, 1500)); return App.lastTests; });
+    console.log(vp.name, "in-page tests:", JSON.stringify(res));
+    // ---- inside + kitchen (tool) ----
+    await page.click("#insideBtn"); await page.waitForTimeout(400);
+    await page.evaluate(() => { const h = Sim.house(App.st); R.focusOn(h.x, h.z, 80); });
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `${shots}/${vp.name}-14-inside.png` });
+    // wall tool: select the house, open the tool, draw a wall by dragging across the floor
+    await page.click("#insideBtn");
+    await page.evaluate(() => { const h = Sim.house(App.st); App.select(h.id); App.Cmd.wallTool(); });
+    await page.waitForTimeout(900);
+    const drag = await page.evaluate(() => { const R0 = Sim.houseRel(App.st), b = Sim.room(App.st, "bedroom"); const y = b.z0 + 2; const a = R.project(b.x0 + 1, 0, b.z1 - 2), c = R.project(b.x1 - 1, 0, b.z1 - 2); return { a, c, rooms: Sim.house(App.st).rooms.length }; });
+    await page.mouse.move(drag.a.x, drag.a.y); await page.mouse.down(); await page.mouse.move(drag.c.x, drag.c.y, { steps: 8 }); await page.mouse.up();
+    await page.waitForTimeout(400);
+    const afterRooms = await page.evaluate(() => Sim.house(App.st).rooms.length);
+    console.log(vp.name, "rooms before/after drawing a wall:", drag.rooms, afterRooms);
+    await page.screenshot({ path: `${shots}/${vp.name}-16-walls.png` });
+    await page.click("[data-cmd=wallDone]"); await page.click("[data-cmd=closeSheet]").catch(() => {});
+    // first person can't walk through the house wall
+    const fp = await page.evaluate(() => { App.setView("fp"); const R0 = Sim.houseRel(App.st), d = Sim.house(App.st).ext.doors[0]; R.cam.walk.x = R0.x0 + 3; R.cam.walk.z = R0.z0 + R0.D + 4; R.cam.walk.yaw = Math.PI; for (let i = 0; i < 60; i++) R.walk(1, 0, 0.05, App.st, 21); return { z: R.cam.walk.z, wall: R0.z0 + R0.D }; });
+    console.log(vp.name, "fp stopped at wall:", fp.z > fp.wall, fp.z.toFixed(1), fp.wall);
+    // jump and sprint fire on finger-down, even while the joystick is held
+    const press = await page.evaluate(async () => {
+      App.setView("fp"); const joy = document.getElementById("joy"), r = joy.getBoundingClientRect();
+      joy.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 7, clientX: r.left + r.width / 2, clientY: r.top + 2, bubbles: true }));
+      await new Promise(f => setTimeout(f, 300));
+      const hintGone = !document.getElementById("fphint").classList.contains("open");
+      const jb = document.querySelector("[data-cmd=fpJump]"); jb.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 8, bubbles: true, cancelable: true }));
+      const jumped = App.jumpV > 0;
+      const sb = document.getElementById("sprintBtn"); sb.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 9, bubbles: true, cancelable: true })); sb.click();
+      const sprint = App.sprintLatch === true;
+      joy.dispatchEvent(new PointerEvent("pointerup", { pointerId: 7, bubbles: true })); App.sprintLatch = false;
+      return { hintGone, jumped, sprint, joyHeld: true };
+    });
+    console.log(vp.name, "jump/sprint while moving:", JSON.stringify(press));
+    // jump over the sofa
+    const hop = await page.evaluate(async () => { const s = App.st.objects.find(o => o.type === "sofa"), f = Sim.footprint(s); R.cam.walk.x = (f.x0 + f.x1) / 2; R.cam.walk.z = f.z0 - 1.5; R.cam.walk.yaw = 0; R.colliders = null; App.jumpV = 0; R.jumpY = 0; R.groundH = 0; for (let i = 0; i < 10; i++) R.walk(1, 0, 0.05, App.st, 12); const before = R.cam.walk.z; App.jumpV = 17; for (let i = 0; i < 40; i++) { R.walk(1, 0, 0.016, App.st, 12); await new Promise(f => requestAnimationFrame(f)); } return { blocked: before < f.z0, over: R.cam.walk.z > f.z0, z: R.cam.walk.z.toFixed(1), f: [f.z0, f.z1] }; });
+    console.log(vp.name, "sofa hop:", JSON.stringify(hop));
+    await page.evaluate(() => App.setView("diorama"));
+    // camera buttons start collapsed behind a small toggle
+    const camc = await page.evaluate(() => ({ ctl: getComputedStyle(document.getElementById("camctl")).display, tog: getComputedStyle(document.getElementById("camToggle")).display }));
+    await page.evaluate(() => App.Cmd.camToggle()); const camOpen = await page.evaluate(() => getComputedStyle(document.getElementById("camctl")).display); await page.evaluate(() => App.Cmd.camToggle());
+    console.log(vp.name, "camera buttons collapsed/toggle/open:", camc.ctl, camc.tog, camOpen);
+    // tap furniture inside the house from above
+    const pickRes = await page.evaluate(() => { R.inside = true; R.applyInside(); const s = App.st.objects.find(o => o.type === "sofa"); R.focusOn(s.x, s.z, 40); R.frame(0.016, App.st); const p = R.project(s.x, 1.5, s.z); return { id: R.pickObject(p.x, p.y), want: s.id }; });
+    console.log(vp.name, "pick sofa inside:", pickRes.id === pickRes.want);
+    await page.evaluate(() => { R.inside = false; R.applyInside(); R.frame(0.016, App.st); const s = App.st.objects.find(o => o.type === "sofa"), p = R.project(s.x, 1.5, s.z); window._roofPick = R.pickObject(p.x, p.y) === Sim.house(App.st).id; });
+    console.log(vp.name, "roof on → picks house:", await page.evaluate(() => window._roofPick));
+    await page.click("#rail [data-arg=kitchen]"); await page.waitForTimeout(400);
+    await page.screenshot({ path: `${shots}/${vp.name}-15-kitchen.png` });
+    await page.click("[data-cmd=closeSheet]");
+    // ---- career ----
+    await page.evaluate(() => { App.Cmd.careerSoon(); });
+    await page.waitForTimeout(200);
+    await page.selectOption("#cfWhen", "pick"); await page.fill("#cfDate", "2026-05-10");
+    await page.click("[data-cmd=careerGo]"); await page.waitForTimeout(600);
+    await page.screenshot({ path: `${shots}/${vp.name}-8-career.png` });
+    await page.evaluate(() => { App.st.time.speed = 16; });
+    await page.waitForTimeout(2500);
+    await page.evaluate(() => { const evs = Life.tick(App.st, 20 * 1440); App.Career.handle(evs.filter(e => e.t !== "almanac")); App.st.time.min = 1000; App.Career.renderClock(); App.st.time.speed = 1; });
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${shots}/${vp.name}-9-career-later.png` });
+    const batch = await page.evaluate(() => { const s = App.st; const p = Life.addPantry(s, { item: "greenbean", name: "Green bean", bucket: "veg", qty: 5, price: 2.5, keep: 7, home: true }); const r = Life.startBatch(s, p.id, 4, "freeze", { container: "zipbag" }, s.controlled); Life.tick(s, 1440); return r.ok && s.pantry.some(x => x.form === "frozen"); });
+    console.log(vp.name, "career freezing batch works:", batch);
+    for (const s2 of ["attention", "chores", "pantry", "kitchen"]) { await page.click(`#rail [data-arg=${s2}]`); await page.waitForTimeout(400); await page.screenshot({ path: `${shots}/${vp.name}-10-${s2}.png` }); }
+    await page.click("[data-cmd=closeSheet]");
+    await page.click("#people .pp >> nth=0"); await page.waitForTimeout(400);
+    await page.screenshot({ path: `${shots}/${vp.name}-11-person.png` });
+    await page.click("[data-cmd=closeSheet]");
+    const night = await page.evaluate(() => { App.st.time.min = 1290; App.st.time.speed = 0; return true; });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${shots}/${vp.name}-12-night.png` });
+    const slept = await page.evaluate(() => { App.Cmd.sleep(); return App.st.time.min; });
+    console.log(vp.name, "after sleep minute:", slept, "day", await page.evaluate(() => App.st.time.day), "money", await page.evaluate(() => Math.round(App.st.money)));
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${shots}/${vp.name}-13-almanac.png` });
+    await page.evaluate(() => { if (document.querySelector("#modal.open")) App.closeModal(); });
+    const res2 = await page.evaluate(async () => { App.runTests(); await new Promise(r => setTimeout(r, 1500)); return App.lastTests; });
+    console.log(vp.name, "career in-page tests:", JSON.stringify(res2));
+    // save + load round trip
+    const saved = await page.evaluate(async () => { App.Cmd.saveSlot("slot1"); await new Promise(r => setTimeout(r, 600)); const v = await Store.get("slot1"); return v && v.meta && v.meta.name; });
+    console.log(vp.name, "slot1 saved:", saved);
+    await ctx.close();
+  }
+  console.log(errors.length ? errors.join("\n") : "no page errors");
+  await browser.close(); srv.close();
+})().catch(e => { console.error(e); srv.close(); process.exit(1); });

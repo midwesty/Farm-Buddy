@@ -1,0 +1,96 @@
+// Life sim tests: node test/life_test.js
+global.FB_DATA = require("../src/data.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js");
+const S = Sim, L = Life;
+let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };
+function farm(date) {
+  const st = S.newState({ startDate: date || "2026-05-01" });
+  const m = st.household.members[0]; m.skill = "competent"; m.farmHours = 12; m.job.hours = 0;
+  const b = S.addObject(st, { type: "bed48", x: -30, z: -40 }).obj; b.crop = "greenbean";
+  const b2 = S.addObject(st, { type: "bed48", x: -22, z: -40 }).obj; b2.crop = "potato";
+  const c = S.addObject(st, { type: "coop", x: 20, z: -40 }).obj; c.animals = { layer: 6 };
+  S.addObject(st, { type: "freezer7", x: 0, z: 0 });
+  L.startCareer(st, { money: 5000 });
+  return st;
+}
+let st = farm();
+ok(st.mode === "career" && st.time.min === 360, "career starts 6 AM");
+ok(st.tasks.some(t => t.type === "feed"), "feed chore on day one");
+ok(st.tasks.some(t => t.type === "plant"), "beans can be planted in May");
+// run 3 days
+let evs = L.tick(st, 3 * 1440);
+ok(st.time.day === 3, "three days pass");
+const bean = st.objects.find(o => o.crop === "greenbean");
+ok(bean.g.st === "growing", "beans got planted and are growing (" + bean.g.st + ")");
+ok(st.stats.year.eggs > 0, "eggs collected (" + st.stats.year.eggs + ")");
+ok(st.stats.year.meals >= 8, "meals eaten (" + st.stats.year.meals + ")");
+ok(st.money < 5000, "money spent on living costs and feed");
+ok(evs.some(e => e.t === "almanac"), "morning almanac produced");
+// run to harvest (beans pick over weeks, potatoes come in at once)
+L.tick(st, 110 * 1440);
+ok(st.stats.year.harvestLb > 5, "harvested real pounds (" + st.stats.year.harvestLb.toFixed(1) + ")");
+ok(st.stats.year.saved > 0, "homegrown food saved money ($" + st.stats.year.saved.toFixed(0) + ")");
+const me = st.household.members[0];
+ok(me.xp.gardening > 3000, "gardening XP grew");
+["fed", "rested", "comfort", "morale"].forEach(k => ok(me.needs[k] >= 0 && me.needs[k] <= 100, k + " in range"));
+// frost kills tender crops in fall
+let f = farm("2026-08-20"); f.objects.find(o => o.crop === "greenbean").g = { st: "growing", stage: 0.5, target: 20, accum: 0, weeds: 0, dry: 0 };
+L.tick(f, 120 * 1440);
+ok(["dead", "resting"].includes(f.objects.find(o => o.crop === "greenbean").g.st), "frost ends the beans by December");
+// winter: nothing to plant, eggs slow
+let w = farm("2026-12-01"); L.tick(w, 2 * 1440);
+ok(!w.tasks.some(t => t.type === "plant"), "nothing to plant in December");
+// sleep skips to morning
+let s = farm(); L.tick(s, 15 * 60); // to 9 PM
+let r = L.sleep(s); ok(r.ok && s.time.min === 360, "sleep skips to 6 AM");
+r = L.sleep(s); ok(!r.ok, "can't sleep at 6 AM when rested");
+// hold at 4 AM
+let h = farm(); h.settings.hold4am = true; h.household.members[0].autopilot = false; L.tick(h, 23 * 60);
+ok(h.time.held && h.time.min === 240, "held at 4 AM when the player stays up");
+// eat prefs: saved items aren't eaten
+let p = farm(); L.addPantry(p, { item: "jam", name: "Jam", bucket: "fruit", qty: 5, price: 6, keep: 999, home: true }); p.eatPrefs.jam = "save";
+L.tick(p, 2 * 1440); ok(p.pantry.find(x => x.item === "jam").qty === 5, "food marked save is not eaten");
+// broilers ask to be processed, pay and diy both work
+let b = farm(); const coop = b.objects.find(o => o.type === "coop"); const tr = S.addObject(b, { type: "broilertractor", x: 0, z: -20 }).obj; tr.animals = { broiler: 10 }; Life.initObj(b, tr);
+L.tick(b, 57 * 1440);
+const ask = b.inbox.find(i => i.animal === "broiler"); ok(!!ask, "broilers ready after 8 weeks");
+if (ask) { const before = b.money; L.resolveInbox(b, ask.id, "pay"); ok(b.money < before && b.pantry.some(x => x.bucket === "meat"), "paid processing puts meat in storage"); }
+// saves round trip with career fields
+const back = S.migrate(JSON.parse(S.serialize(st))); ok(back.ok && back.state.mode === "career" && back.state.time.day === st.time.day, "career save round trip");
+const v1 = JSON.parse(S.serialize(S.newState({}))); v1.v = 1; ok(S.migrate(v1).ok, "v1 tool save still loads");
+// determinism-ish: no NaN anywhere
+ok(isFinite(st.money) && st.pantry.every(x => isFinite(x.qty)), "no NaN in money or pantry");
+// ---- Build 3: storage and preserving ----
+let k = farm(); const beans = L.addPantry(k, { item: "greenbean", name: "Green bean", bucket: "veg", qty: 6, price: 2.5, keep: 7, home: true });
+ok(beans.loc === "fridge" && beans.vol > 0, "fresh beans go in the fridge and take room");
+const tom = L.addPantry(k, { item: "tomato", name: "Tomato", bucket: "veg", qty: 5, price: 2, keep: 7, home: true }); ok(tom.loc === "counter", "tomatoes sit on the counter");
+let r1 = L.startBatch(k, beans.id, 4, "freeze", { container: "zipbag" }, k.household.members[0].id);
+ok(r1.ok && r1.task, "a freezing batch starts and lands on someone's chore list");
+const bags0 = k.supplies.zipbag; ok(bags0 === 26, "four zipper bags reserved (" + bags0 + ")");
+L.tick(k, 1440);
+const fro = k.pantry.find(p => p.form === "frozen" && p.item === "greenbean"); ok(!!fro && fro.loc === "freezer" && fro.spoil - k.time.day > 200, "frozen beans keep most of a year");
+ok((k.household.members[0].xp.preserving || 0) > 0, "preserving skill grew");
+// raw-toss is quick and bad for beans
+const b2 = L.addPantry(k, { item: "greenbean", name: "Green bean", bucket: "veg", qty: 2, price: 2.5, keep: 7, home: true });
+L.startBatch(k, b2.id, 2, "raw", {}, k.household.members[0].id); L.tick(k, 600);
+const brick = k.pantry.find(p => /brick/.test(p.name)); ok(!!brick && brick.quality < 55, "raw-frozen beans become a low-quality brick");
+// drying waits overnight then appears in dry storage
+const ap = L.addPantry(k, { item: "apple", name: "Apple", bucket: "fruit", qty: 3, price: 1.8, keep: 60, home: true });
+let rd = L.startBatch(k, ap.id, 3, "dry", { dryer: "oven" }, k.household.members[0].id); ok(rd.ok, "oven drying starts: " + (rd.reason || ""));
+L.tick(k, 1440); ok(k.pantry.some(p => p.form === "dried" && p.loc === "dry"), "dried apples land in dry storage after the wait");
+// freezer full: too big a batch is refused with a reason
+const lots = L.addPantry(k, { item: "greenbean", name: "Green bean", bucket: "veg", qty: 300, price: 2.5, keep: 7, home: true, loc: "counter" });
+let rf = L.startBatch(k, lots.id, 300, "freeze", { container: "zipbag" }); ok(!rf.ok, "a batch that won't fit or lacks bags is refused: " + rf.reason);
+// outsourcing
+let n = L.outsource(k, lots.id, 30, "freeze", { container: "zipbag" }, "neighbor"); ok(n.ok && n.cost === 0, "a neighbor does it for a share, no money");
+let hp = L.outsource(k, lots.id, 20, "freeze", { container: "zipbag" }, "helper"); if (!hp.ok) console.log("helper:", hp.reason); ok(hp.ok ? hp.cost > 0 : /Missing/.test(hp.reason), "hired help costs money (or needs supplies)");
+L.tick(k, 8 * 1440); const share = k.pantry.filter(p => p.form === "frozen" && p.item === "greenbean").reduce((a, p) => a + p.qty, 0); ok(share > 0, "the neighbor's batch came back");
+let cp = L.outsource(k, lots.id, 50, "freeze", {}, "copacker"); ok(!cp.ok, "co-packer needs 100 lb minimum");
+// curing turns a 3-week onion into a months-long one
+const on = L.addPantry(k, { item: "onion", name: "Onion", bucket: "veg", qty: 10, price: 1.2, keep: 21, home: true }); L.startBatch(k, on.id, 10, "cure", {}, k.household.members[0].id); L.tick(k, 12 * 1440);
+const cured = k.pantry.find(p => p.form === "cured"); ok(!!cured && cured.spoil - k.time.day > 60, "cured onions keep for months");
+// freezer out in the weather wears and can break
+let fw = farm(); const fz = fw.objects.find(o => o.type === "freezer7"); ok(Sim.freezerExposed(fw, fz), "test freezer sits out in the weather");
+fz.wear = 1000; for (let i = 0; i < 200 && !fz.broken; i++) L.tick(fw, 1440); ok(fz.broken, "an exposed freezer eventually breaks");
+// comfort follows home quality
+let hq = farm(); const s1 = L.homeScore(hq); const hrx = Sim.room(hq, "living"); Sim.addObject(hq, { type: "plant", x: hrx.x0 + 1.5, z: hrx.z1 - 1.5 }); Sim.addObject(hq, { type: "bookshelf", x: hrx.x0 + 3, z: hrx.z1 - 1 }); ok(L.homeScore(hq) > s1, "decor raises the home score");
+console.log(`${pass} passed, ${fail} failed`); process.exitCode = fail ? 1 : 0;
