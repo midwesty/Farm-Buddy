@@ -51,7 +51,13 @@
     if (s.time.min !== lastMin) { lastMin = s.time.min; tickClockText(); var fl = $("#farmLoc"); if (fl) fl.textContent = money(s.money) + " on hand · saved " + money(s.stats.year.saved); if (s.time.min % 60 === 0) { App.updateHud(); } }
     peopleT += dt; if (peopleT > 0.6) { peopleT = 0; C.renderPeople(); if (App.sheet === "person" || App.sheet === "chores") App.renderSheet(); }
     // first person: you are the controlled member
-    if (R.view === "fp") { var me = s.household.members.find(function (m) { return m.id === s.controlled; }); if (me && !me.autopilot) { me.pos.x = R.cam.walk.x; me.pos.z = R.cam.walk.z; me.where = "out"; } }
+    if (R.view === "fp") {
+      var me = s.household.members.find(function (m) { return m.id === s.controlled; }); Life.driving = me ? me.id : null;
+      if (me && (me.mode === "job" || me.mode === "sleep")) { // off to work (or asleep): hand the camera back and follow them
+        App.setView("diorama"); R.follow = me.id;
+        App.Toast.show(me.mode === "job" ? me.name + " left for work. Take control again when they're home." : me.name + " is asleep.", { type: "info", key: "leftfp" });
+      } else if (me) { me.pos.x = R.cam.walk.x; me.pos.z = R.cam.walk.z; me.where = "out"; }
+    } else Life.driving = null;
   };
 
   // ---------- events ----------
@@ -59,7 +65,7 @@
     if (!evs || !evs.length) return;
     var rebuild = {}, almanac = null, newInbox = false;
     evs.forEach(function (e) {
-      if (e.t === "toast") App.Toast.show(e.msg, { type: e.type, key: e.key });
+      if (e.t === "toast") App.Toast.show(e.msg, { type: e.type, key: e.key, action: e.action ? function () { App.Cmd[e.action](); } : null });
       else if (e.t === "log") { st().log.push({ t: Date.now(), type: e.type || "info", msg: e.msg }); }
       else if (e.t === "obj") rebuild[e.id] = 1;
       else if (e.t === "inbox") { newInbox = true; App.Toast.show(e.msg + ". Tap to decide.", { type: "warn", key: "inbox", action: function () { App.openSheet("attention"); } }); }
@@ -219,6 +225,8 @@
     person: function (id) { App.personId = id; App.openSheet("person"); },
     follow: function (id) { R.follow = R.follow === id ? null : id; if (R.follow && R.view === "fp") App.setView("diorama"); App.renderSheet(); C.renderPeople(); },
     makeMe: function (id) { st().controlled = id; App.renderSheet(); C.renderPeople(); },
+    eatNow: function () { var s = st(), m = s.household.members.find(function (x) { return x.id === s.controlled; }); if (!m) return; var r = Life.eatNow(s, m); if (!r.ok) { App.Toast.show(r.reason, { type: "info", key: "eatno" }); return; } C.handle(r.evs); App.Toast.show(m.name + " ate", { type: "good", key: "ate" }); },
+    stayHome: function () { var s = st(), m = s.household.members.find(function (x) { return x.id === s.controlled; }); if (!m) return; m.stayHome = s.time.day; App.Toast.show(m.name + " is staying home today. No pay for today.", { type: "warn", key: "stay" }); },
     autopilot: function (id) { var m = st().household.members.find(function (x) { return x.id === id; }); m.autopilot = !m.autopilot; App.renderSheet(); },
     takeControl: function (id) {
       var s = st(), m = s.household.members.find(function (x) { return x.id === id; }); if (!m) return;

@@ -149,7 +149,7 @@
   SHEETS.lot = function () {
     var st = App.st, cl = Sim.climate(st), pts = st.lot.pts, lens = Sim.edgeLengths(pts), bb = R.lotBox(st), ov = st.location.overrides;
     function fld(k, label, v) { return '<label>' + label + '<input type="text" data-bind="ov.' + k + '" value="' + esc(ov[k] != null ? ov[k] : "") + '" placeholder="' + esc(v) + '"></label>'; }
-    var h = '<h3>Your plan</h3><div class="row"><label>Plan name<input type="text" data-bind="name" value="' + esc(st.name) + '"></label><label>Start date<input type="date" data-bind="startDate" value="' + esc(st.startDate) + '"></label></div>';
+    var h = '<h3>Your plan</h3><div class="row"><label>Plan name<input type="text" data-bind="name" value="' + esc(st.name) + '"></label><label>' + (st.mode === "career" ? "Today's date" : "Start date") + '<input type="date" data-bind="startDate" value="' + esc(st.mode === "career" ? Life.date(st).toISOString().slice(0, 10) : st.startDate) + '"></label></div>';
     h += '<h3>Location' + why("lot") + '</h3><div class="row"><label>ZIP code<input type="text" inputmode="numeric" maxlength="5" data-bind="zip" value="' + esc(st.location.zip) + '"></label><label>State<select data-bind="state">' +
       Object.keys(D.states).sort().map(function (k) { return '<option' + (k === st.location.state ? " selected" : "") + ">" + k + "</option>"; }).join("") + "</select></label></div>";
     h += '<div class="grid2"><div class="kpi"><small>Growing zone</small><b>' + esc(cl.zone) + '</b></div><div class="kpi"><small>Frost-free season</small><b>' + cl.seasonDays + ' days</b><em>' + doy(cl.lastFrost) + " to " + doy(cl.firstFrost) + '</em></div><div class="kpi"><small>Rain a year</small><b>' + cl.rainIn + ' in</b></div><div class="kpi"><small>Electricity</small><b>' + Math.round(cl.elec * 100) + '¢/kWh</b></div></div>';
@@ -470,8 +470,8 @@
     if (v === "fp" && App.sheet === "build") closeSheet();
     var cs = App.st; if (cs && cs.mode === "career") {
       var me = cs.household.members.find(function (m) { return m.id === cs.controlled; });
-      if (me && v === "fp" && R.view !== "fp") { App.fpAutoWas = me.autopilot; me.autopilot = false; if (me.where !== "out") { me.pos = Object.assign({}, Life.doorPoint(cs)); me.where = "out"; } R.cam.walk.x = me.pos.x; R.cam.walk.z = me.pos.z; R.follow = null; }
-      if (me && v !== "fp" && R.view === "fp" && App.fpAutoWas != null) { me.autopilot = App.fpAutoWas; App.fpAutoWas = null; }
+      if (me && v === "fp" && R.view !== "fp") { Life.driving = me.id; if (me.where !== "out") { me.pos = Object.assign({}, Life.doorPoint(cs)); me.where = "out"; } R.cam.walk.x = me.pos.x; R.cam.walk.z = me.pos.z; R.follow = null; }
+      if (v !== "fp") Life.driving = null;
     }
     R.setView(v); updateHud(); if (v === "fp" && App.houseEdit) { App.houseEdit = false; R.setHouseHandles(App.st, false); }
     $("#joy").classList.toggle("open", v === "fp"); if (v === "fp") showFpHint(); else hideFpHint(); if (v === "fp") { R.jumpY = 0; R.groundH = 0; App.jumpV = 0; R.colliders = null; }
@@ -485,7 +485,7 @@
     var st = App.st, k = el.dataset.bind, v = el.type === "number" || el.type === "range" ? parseFloat(el.value) : el.value, parts = k.split("."), opts = {};
     if (el.type === "number" && isNaN(v)) v = 0;
     if (k === "name") st.name = v || "My farm";
-    else if (k === "startDate") st.startDate = v;
+    else if (k === "startDate") { if (st.mode === "career") { Life.setToday(st, v); Toast.show("Today is now " + Life.dateLabel(st), { type: "info", key: "date" }); App.Career && App.Career.renderClock && App.Career.renderClock(); } else st.startDate = v; }
     else if (k === "zip") { var s = Sim.zipToState(v); st.location.zip = v; if (s) { st.location.state = s; Toast.show("ZIP " + v + " is in " + s, { type: "info", key: "zip" }); } else if (String(v).length >= 3) Toast.show("Couldn't place that ZIP. Pick your state instead.", { type: "warn", key: "zip" }); }
     else if (k === "state") st.location.state = v;
     else if (parts[0] === "ov") { if (el.value === "") delete st.location.overrides[parts[1]]; else st.location.overrides[parts[1]] = parts[1] === "zone" ? el.value : parseFloat(el.value); }

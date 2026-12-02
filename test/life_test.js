@@ -93,4 +93,20 @@ let fw = farm(); const fz = fw.objects.find(o => o.type === "freezer7"); ok(Sim.
 fz.wear = 1000; for (let i = 0; i < 200 && !fz.broken; i++) L.tick(fw, 1440); ok(fz.broken, "an exposed freezer eventually breaks");
 // comfort follows home quality
 let hq = farm(); const s1 = L.homeScore(hq); const hrx = Sim.room(hq, "living"); Sim.addObject(hq, { type: "plant", x: hrx.x0 + 1.5, z: hrx.z1 - 1.5 }); Sim.addObject(hq, { type: "bookshelf", x: hrx.x0 + 3, z: hrx.z1 - 1 }); ok(L.homeScore(hq) > s1, "decor raises the home score");
+// ---- in control (first person): still eats, still goes to work ----
+{ let f = farm(); const me = f.household.members.find(m => m.id === f.controlled); L.driving = me.id; me.needs.fed = 10; let evs = L.tick(f, 5); ok(me.needs.fed > 30, "a starving person you're driving grabs something to eat");
+  me.job = { hours: 40, wage: 20, commuteMin: 0, commuteCostWk: 0, workCostWk: 0 }; me.jobDays = 5;
+  // jump to a weekday 8:59 AM
+  while (L.weekday(f) === 0 || L.weekday(f) === 6) L.tick(f, 1440);
+  f.time.min = 530; let e2 = L.tick(f, 10); ok(e2.some(e => e.action === "stayHome"), "you get a heads-up before work with a stay-home option");
+  L.tick(f, 31); ok(me.mode === "job", "if you don't stay home, you leave for work 30 minutes later");
+  let f2 = farm(); const me2 = f2.household.members.find(m => m.id === f2.controlled); me2.job = me.job; me2.jobDays = 5; L.driving = me2.id; while (L.weekday(f2) === 0 || L.weekday(f2) === 6) L.tick(f2, 1440); f2.time.min = 535; me2.stayHome = f2.time.day; L.tick(f2, 60); ok(me2.mode === "manual", "staying home keeps you in control");
+  L.driving = null; L.tick(f2, 1); ok(me2.mode !== "manual", "stepping out of first person hands them back to autopilot");
+  ok(me2.autopilot === true, "first person never switches autopilot off"); }
+// ---- weather follows the season; changing today's date ----
+{ let f = farm(); const lows = [15, 196].map(d => L.normalLow(f, d)); ok(lows[0] < 32 && lows[1] > 55, "January is cold and July is warm (" + lows.map(Math.round) + ")");
+  L.setToday(f, "2027-05-20"); ok(L.date(f).toISOString().slice(0, 10) === "2027-05-20", "today's date can be changed in career");
+  ok(f.weather.low > 30, "May weather comes right away after changing the date (low " + f.weather.low + ")");
+  let w = farm(); L.setToday(w, "2027-01-10"); let snow = 0, warm = 0; for (let i = 0; i < 40; i++) { L.tick(w, 1440); if (w.weather.snow) snow++; if (w.weather.high > 75) warm++; } ok(warm === 0, "no summer days in January");
+  const bed = w.objects.find(o => o.crop && o.g && !["apple", "peach", "pear", "blueberry", "blackberry", "grape", "garlic"].includes(o.crop)); if (bed) { bed.g.st = "resting"; L.setToday(w, "2027-04-01"); ok(bed.g.st === "planned", "jumping into spring puts resting beds back in the plan"); } }
 console.log(`${pass} passed, ${fail} failed`); process.exitCode = fail ? 1 : 0;

@@ -48,6 +48,12 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
 - **Freezers / powered items:** for now the whole lot has power; anything can go anywhere. Without a roof over it, a freezer warns, wears faster and can break. Carport / lean-to roof item. Power lines and a real grid → roadmap.
 - **Backups:** GitHub repo (Mat links GitHub at claude.ai → Settings → Connectors, starting with this project) so every build is pushed with history.
 
+## Build 3.3.1 — done (Career fixes from playtest)
+- Walking in first person no longer turns autopilot off. Before, switching people while walking could leave someone stuck with autopilot off (not eating, not going to work); older saves are repaired on load.
+- While you're in control you still live your life: a "time to eat" reminder at meals (tap to eat), you grab a snack if you're starving, and a heads-up before work with a "stay home today (no pay)" option; otherwise you leave 30 minutes later and the camera follows you.
+- Real-feeling temperatures: overnight lows follow the year from your hardiness zone and frost dates (Springfield: about 22°F in January, 40°F at the frost dates, low 60s in July), with warm and cold spells. Snow only when it's actually below freezing.
+- Career "Today's date" (Lot panel) moves the calendar and updates the weather and the garden plan right away; beds go back into the plan whenever the spring window is open, not only on one exact day.
+
 ## Build 3.3 — done (Files split back up)
 Game data moved out of code into readable JSON files (one record per line, so you can read and edit them on GitHub); no build step; build-number stamping on every file; friendly message if a file is missing or has a typo; data checks in the test circuit; plain messages no longer block taps on the farm. Plus the 3.2.1 fixes: Jump/Sprint/Do job fire on touch so they work while holding the joystick, jump onto and over low furniture and garden beds, camera buttons fold away behind a small toggle, the walking hint goes away, furniture can be tapped in the Inside view.
 
@@ -100,6 +106,7 @@ Lot drawing (rectangle, draggable corners, add/remove corners, edge lengths, nor
 - Plan A vs Plan B side by side; undo history.
 - Real regulations by ZIP: zoning, rooster bans, HOA, cottage food, meat sales, cannabis, business licences.
 - Builder app: edit all data, recipes, sounds and music.
+- **Winter and quiet-season things to do** (see the 3.3.1 discussion): seed starting indoors under lights, planning next year's garden and ordering seeds, winter animal care (frozen water, bedding, heat lamps), firewood, cold frames and winter greens, building and repairs, preserving from storage, cooking and baking, crafts and skills (sewing, woodworking), and winter fun.
 - **Fun and morale things:** a **radio** object with a station list to pick music (helps Morale, maybe chores go faster with music); expand fun items in general (games, books, instruments, porch swing, fire pit, hammock, pets) that feed Morale and other stats.
 - **Bigger building catalog:** fancy and real-life options (see Build 3.2 decisions).
 - **Altitude from ZIP/GPS** instead of typing it.

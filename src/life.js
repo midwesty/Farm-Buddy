@@ -77,6 +77,16 @@ var Life = (function () {
   L.onCropChanged = function (st, o) { o.g = null; if (o.crop) initObj(st, o); };
 
   // ---------- weather ----------
+  // typical overnight low for a day of the year (°F)
+  L.normalLow = function (st, doy) {
+    var cl = S.climate(st), z = String(cl.zone || "6b"), zn = parseInt(z, 10) || 6, zoneMin = -60 + (zn - 1) * 10 + (/b/.test(z) ? 5 : 0);
+    var jan = zoneMin + 27, coldDay = 20;                                   // average January low is roughly 27°F above the zone's extreme
+    var curve = function (d) { return (1 - Math.cos(2 * Math.PI * (d - coldDay) / 365)) / 2; }; // 0 in mid-January, 1 in mid-July
+    // the average low is about 40°F on the frost dates (cold snaps around it still bring frost)
+    var amp = ((40 - jan) / Math.max(0.15, curve(cl.lastFrost)) + (40 - jan) / Math.max(0.15, curve(cl.firstFrost))) / 2;
+    amp = Math.max(15, Math.min(60, amp));
+    return jan + amp * curve(doy);
+  };
   function rollWeather(st, evs) {
     var cl = S.climate(st), doy = L.doy(st), lf = cl.lastFrost, ff = cl.firstFrost;
     var pRain = Math.max(0.08, Math.min(0.45, cl.rainIn / 45 * 0.3));
@@ -84,10 +94,12 @@ var Life = (function () {
     if (doy < lf) pFrost = Math.min(0.95, 0.15 + (lf - doy) / 25 * 0.5);
     else if (doy > ff) pFrost = Math.min(0.95, 0.15 + (doy - ff) / 20 * 0.5);
     else if (doy - lf < 10) pFrost = 0.08; else if (ff - doy < 10) pFrost = 0.08;
-    var season = (doy >= lf && doy <= ff) ? Math.sin(Math.PI * (doy - lf) / Math.max(30, ff - lf)) : -Math.min(1, Math.min(Math.abs(doy - lf), Math.abs(doy - ff), Math.abs(doy + 365 - ff)) / 45);
-    var rain = rng(st) < pRain, frost = rng(st) < pFrost;
-    var low = Math.round((frost ? 26 : 36) + season * 30 + (rng(st) - 0.5) * 8), high = Math.round(low + 18 + rng(st) * 8);
-    st.weather = { rain: rain, frost: frost, low: low, high: high, snow: frost && rain && high < 36, label: frost ? (rain && high < 36 ? "Snow" : "Frost") : rain ? "Rain" : (high > 88 ? "Hot" : "Clear") };
+    // temperatures follow the year: normal lows come from the hardiness zone (coldest) and frost dates (spring/fall),
+    // and each day wanders around normal, carrying some of yesterday's warm or cold spell
+    var nl = L.normalLow(st, doy), wiggle = (st._wxAnom || 0) * 0.6 + (rng(st) + rng(st) - 1) * 9; st._wxAnom = wiggle;
+    var rain = rng(st) < pRain, low = Math.round(nl + wiggle), high = Math.round(low + 17 + rng(st) * 8 - (rain ? 5 : 0));
+    var frost = low <= 32, snow = rain && high <= 36, ice = rain && !snow && low <= 30;
+    st.weather = { rain: rain, frost: frost, low: low, high: high, snow: snow, ice: ice, label: snow ? "Snow" : ice ? "Freezing rain" : rain ? "Rain" : frost ? "Frost" : (high > 88 ? "Hot" : high < 40 ? "Cold" : "Clear") };
     if (frost && doy > lf - 20 && doy < ff + 20) ev(evs, { t: "toast", type: "warn", msg: "Frost tonight. Tender crops are at risk.", key: "frost" });
   }
 
@@ -152,6 +164,9 @@ var Life = (function () {
     });
     return out;
   }
+  function min0(st) { return st.time.min; }
+  function eatSnack(st, m, evs) { eat(st, m, evs); ev(evs, { t: "toast", type: "info", msg: m.name + " was starving and grabbed something to eat", key: "snack" + m.id }); }
+  L.eatNow = function (st, m) { var evs = []; if (m.needs.fed > 90) return { ok: false, reason: m.name + " isn't hungry" }; eat(st, m, evs); return { ok: true, evs: evs }; };
   function eat(st, m, evs) {
     var need = personDemand(m), cost = 0, homeVal = 0, total = 0, home = 0;
     Object.keys(need).forEach(function (b) {
@@ -361,7 +376,12 @@ var Life = (function () {
   L.farmBudget = function (m) { if (!m.farms) return 0; return ((m.farmHours || 0) + (m.traits.indexOf("earlyriser") >= 0 ? 2 : 0)) * 60 / 7; };
   function desiredMode(st, m) {
     var min = st.time.min;
-    if (st.controlled === m.id && !m.autopilot) return m.mode === "sleep" ? "sleep" : "manual";
+    if (st.controlled === m.id && (L.driving === m.id || !m.autopilot)) {
+      if (m.mode === "sleep") return "sleep";
+      // you're in control: you still have to go to work, unless you chose to stay home today
+      var jw0 = jobWindow(st, m); if (jw0 && min >= jw0[0] + 30 && min < jw0[1] && m.stayHome !== st.time.day) return "job";
+      return "manual";
+    }
     if (inWindow(min, sleepWindow(m))) return "sleep";
     var jw = jobWindow(st, m); if (jw && min >= jw[0] && min < jw[1]) return "job";
     var sw = schoolWindow(st, m); if (sw && min >= sw[0] && min < sw[1]) return "school";
@@ -389,6 +409,10 @@ var Life = (function () {
     n.morale += (moraleT - n.morale) * 0.004;
     m.doing = null;
     if (mode === "manual") {
+      // reminders while you're in control: meals, work, and grabbing a bite if you're running on empty
+      if (mealNow(min0(st)) && !mealNow(st.time.min - 1) && n.fed < 75) ev(evs, { t: "toast", type: "info", msg: m.name + ": time to eat", key: "eat" + m.id, action: "eatNow" });
+      var jwm = jobWindow(st, m); if (jwm && st.time.min === jwm[0] && m.stayHome !== st.time.day) ev(evs, { t: "toast", type: "warn", msg: m.name + " leaves for work in 30 minutes. Tap to stay home today (no pay).", key: "work" + m.id, action: "stayHome" });
+      if (n.fed < 15 && !m.snackDay) { m.snackDay = 1; eatSnack(st, m, evs); } else if (n.fed > 40) m.snackDay = 0;
       if (m.manualTask) { var mt = st.tasks.find(function (t) { return t.id === m.manualTask; }), mo = mt && S.getObj(st, mt.objId); if (!mt || mt.done || !mo) m.manualTask = null; else { var tp = L.taskPoint(st, mo); if (Math.hypot(tp.x - m.pos.x, tp.z - m.pos.z) < 12) { workOn(st, m, mt, evs); } else m.manualTask = null; } }
       m.where = "out"; return;
     }
@@ -527,7 +551,9 @@ var Life = (function () {
           }
         }
         if (g.st === "dead" && st.time.day - g.deadDay > 5) { g.st = "resting"; g.stage = 0; }
-        if (g.st === "resting" && doy === Math.max(1, lf - 60)) g.st = "planned";
+        if (g.st === "resting" && doy >= Math.max(1, lf - 60) && doy <= ff - 30 && st.time.day - (g.restDay || -999) > 20) g.st = "planned";
+        if (g.st === "resting" && g.restDay == null) g.restDay = st.time.day;
+        if (g.st !== "resting") g.restDay = null;
         if (g.st === "resting" && g.replant) { g.st = "planned"; g.replant = false; }
       }
       if (g.st + Math.floor((g.stage || 0) * 4) !== before) ev(evs, { t: "obj", id: o.id });
@@ -668,10 +694,19 @@ var Life = (function () {
     var evs = [], guard = 0;
     st.time.held = false;
     if (me) { me.mode = "sleep"; me.where = "in"; me.pos = Object.assign({}, L.doorPoint(st)); if (min >= 1200 || min < 240) { me.moods = me.moods.filter(function (x) { return x.id !== "lateNight"; }); } else mood(st, me, "lateNight"); }
-    var wasAuto = me && me.autopilot; if (me) me.autopilot = true;
+    var wasAuto = me && me.autopilot, wasDrive = L.driving; if (me) me.autopilot = true; L.driving = null;
     do { minute(st, evs); guard++; } while (st.time.min !== 360 && guard < DAY + 2);
-    if (me) me.autopilot = wasAuto;
+    if (me) me.autopilot = wasAuto; L.driving = wasDrive;
     return { ok: true, evs: evs };
+  };
+  // career: change what today's date is (the calendar moves, your days so far stay)
+  L.setToday = function (st, iso) {
+    var d = new Date(iso + "T12:00:00"); if (isNaN(d)) return false;
+    d.setDate(d.getDate() - st.time.day); st.startDate = d.toISOString().slice(0, 10);
+    st._wxAnom = 0; rollWeather(st, []);
+    var doy = L.doy(st), cl = S.climate(st);
+    st.objects.forEach(function (o) { var c = o.crop && D.crops[o.crop], g = o.g; if (!c || !g || isPerennial(c)) return; if (g.st === "resting" && doy >= cl.lastFrost - 60 && doy <= cl.firstFrost - 30) { g.st = "planned"; g.restDay = null; } });
+    genTasks(st); return true;
   };
   L.skipDays = function (st, n) { var evs = [], was = st.time.held; st.time.held = false; for (var i = 0; i < n * DAY; i++) minute(st, evs); st.time.held = was && false; return evs; };
   L.queueTask = function (st, m, t) { if (!t) return; m.queue = m.queue.filter(function (x) { return x !== t.id; }); m.queue.unshift(t.id); if (t.by && t.by !== m.id) { var other = st.household.members.find(function (p) { return p.id === t.by; }); if (other) other.task = null; } t.by = m.id; };
@@ -705,6 +740,8 @@ var Life = (function () {
     st.stats = st.stats || { today: blankStats(), year: blankStats() }; st.chores = st.chores || {};
     Object.keys(TASK_PRI).forEach(function (k) { if (!st.chores[k]) st.chores[k] = { who: "any" }; });
     if (!st.controlled) st.controlled = st.household.members[0].id;
+    // older saves: walking in first person used to switch autopilot off and could leave it stuck off
+    if (!st.apFix) { st.household.members.forEach(function (m) { m.autopilot = true; }); st.apFix = 1; }
     st.household.members.forEach(function (m) { L.ensurePerson(st, m); });
     st.objects.forEach(function (o) { initObj(st, o); });
     S.ensureKitchen(st);
