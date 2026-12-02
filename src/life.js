@@ -1,7 +1,7 @@
 // ================= FARM BUDDY LIFE (Career clock; no DOM, no THREE) =================
 // One game minute per call to minute(). Everything time-based runs on game minutes, never real seconds.
 var Life = (function () {
-  var D = (typeof FB_DATA !== "undefined") ? FB_DATA : require("./data.js");
+  var D = (typeof FB_DATA !== "undefined") ? FB_DATA : require("./loaddata.js");
   var S = (typeof Sim !== "undefined") ? Sim : require("./sim.js");
   var L = {};
   var DAY = 1440;

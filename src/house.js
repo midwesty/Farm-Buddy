@@ -4,7 +4,7 @@
 // Exterior openings: h.ext = { doors: [{edge, c, w}], windows: [{edge, c, w}] } with edge n|s|w|e and c measured along the edge.
 (function () {
   var S = (typeof Sim !== "undefined") ? Sim : require("./sim.js");
-  var D = (typeof FB_DATA !== "undefined") ? FB_DATA : require("./data.js");
+  var D = (typeof FB_DATA !== "undefined") ? FB_DATA : require("./loaddata.js");
   var templateRects = S.makeRooms; // the original template (returns world rects)
   S.wallCostFt = 30; S.doorCost = 150; S.windowCost = 300;
   S.roomTypes = [["living", "Living room"], ["kitchen", "Kitchen"], ["dining", "Dining room"], ["bedroom", "Bedroom"], ["bath", "Bathroom"], ["pantry", "Pantry"], ["laundry", "Laundry"], ["mudroom", "Mudroom"], ["office", "Office"], ["room", "Room"]];

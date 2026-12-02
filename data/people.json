@@ -1,0 +1,90 @@
+{
+  "skills": [
+    {"id":"gardening","name":"Gardening","family":"Growing","pays":"Bigger, better harvests"},
+    {"id":"orchard","name":"Orchard care","family":"Growing","pays":"Healthier trees and bushes"},
+    {"id":"seedsaving","name":"Seed saving","family":"Growing","pays":"Free seed every year"},
+    {"id":"soil","name":"Soil and compost","family":"Growing","pays":"Richer beds, less fertilizer to buy"},
+    {"id":"animalcare","name":"Animal care","family":"Animals","pays":"Healthier, more productive animals"},
+    {"id":"vetcare","name":"Vet care","family":"Animals","pays":"Fewer vet bills"},
+    {"id":"beekeeping","name":"Beekeeping","family":"Animals","pays":"More honey, fewer lost hives"},
+    {"id":"processing","name":"Processing","family":"Animals","pays":"Faster, cleaner home processing"},
+    {"id":"cooking","name":"Cooking","family":"Kitchen","pays":"Less food wasted, cheaper meals"},
+    {"id":"preserving","name":"Preserving","family":"Kitchen","pays":"Faster batches, longer shelf life"},
+    {"id":"brewing","name":"Brewing and fermenting","family":"Kitchen","pays":"Better batches, fewer spoiled"},
+    {"id":"dairy","name":"Dairy and cheesemaking","family":"Kitchen","pays":"Turns milk into cheese and butter"},
+    {"id":"sewing","name":"Sewing and mending","family":"Making","pays":"Lower clothing costs"},
+    {"id":"fiber","name":"Fiber arts","family":"Making","pays":"Yarn and knits from your own fiber"},
+    {"id":"soapcandle","name":"Soap and candles","family":"Making","pays":"Lower household goods costs"},
+    {"id":"leather","name":"Leatherwork","family":"Making","pays":"Uses hides you'd otherwise toss"},
+    {"id":"woodworking","name":"Woodworking","family":"Building","pays":"Build coops and beds for less"},
+    {"id":"mechanics","name":"Mechanics and repair","family":"Building","pays":"Equipment lasts longer"},
+    {"id":"electrical","name":"Electrical and plumbing","family":"Building","pays":"Install solar, pumps and lines yourself"},
+    {"id":"foraging","name":"Foraging, fishing and hunting","family":"Building","pays":"Free food from the land around you"},
+    {"id":"trading","name":"Trading","family":"Business","pays":"Better prices buying and selling"},
+    {"id":"sales","name":"Sales and marketing","family":"Business","pays":"More customers, higher prices"},
+    {"id":"bookkeeping","name":"Bookkeeping","family":"Business","pays":"Fewer costly mistakes"},
+    {"id":"management","name":"Management and teaching","family":"Business","pays":"Helpers work and learn faster"}
+  ],
+  "skillFamilies": ["Growing","Animals","Kitchen","Making","Building","Business"],
+  "skillLevels": ["beginner","novice","competent","expert"],
+  "xpLevels": {"beginner":0,"novice":600,"competent":3000,"expert":12000},
+  "taskSkill": {"preserve":"preserving","water":"gardening","weed":"gardening","plant":"gardening","harvest":"gardening","feed":"animalcare","eggs":"animalcare","process":"processing","honey":"beekeeping","shear":"animalcare"},
+  "taskNames": {"preserve":"Preserve food","water":"Water","weed":"Weed","plant":"Plant","harvest":"Harvest","feed":"Feed and water","eggs":"Collect eggs","process":"Process","honey":"Harvest honey","shear":"Shear"},
+  "moods": {
+    "homegrown": {"text":"Ate a homegrown meal","val":8,"hrs":6},
+    "firstPick": {"text":"First harvest of the year","val":12,"hrs":24},
+    "frost": {"text":"Frost got the crops","val":-10,"hrs":36},
+    "lateNight": {"text":"Stayed up way too late","val":-12,"hrs":14},
+    "overworked": {"text":"Worked past their farm hours","val":-8,"hrs":12},
+    "rainDay": {"text":"Rain did the watering","val":4,"hrs":10},
+    "storeFood": {"text":"Store-bought everything again","val":-3,"hrs":6},
+    "hungry": {"text":"Skipped a meal","val":-10,"hrs":8},
+    "freeTime": {"text":"Had some time off","val":6,"hrs":8},
+    "newSkill": {"text":"Got better at something","val":10,"hrs":24},
+    "spoiled": {"text":"Threw out spoiled food","val":-4,"hrs":12},
+    "eggs": {"text":"Fresh eggs for breakfast","val":5,"hrs":8},
+    "putFoodBy": {"text":"Put food by for winter","val":8,"hrs":24}
+  },
+  "ageGroups": {
+    "adult": {"name":"Adult","eat":1},
+    "teen": {"name":"Teen","eat":1.1},
+    "child": {"name":"Child","eat":0.6},
+    "elder": {"name":"Elder","eat":0.8}
+  },
+  "diets": {
+    "omnivore": {"name":"Eats everything","no":[]},
+    "pescatarian": {"name":"Pescatarian","no":["meatNotFish"]},
+    "vegetarian": {"name":"Vegetarian","no":["meat"]},
+    "vegan": {"name":"Vegan","no":["meat","eggs","dairy","sweetHoney"]}
+  },
+  "appetites": {"light":0.8,"normal":1,"big":1.25},
+  "traits": [
+    {"id":"greenthumb","name":"Green thumb","desc":"Learns gardening faster","sign":1},
+    {"id":"handy","name":"Handy","desc":"Learns building faster","sign":1},
+    {"id":"earlyriser","name":"Early riser","desc":"+2 farm hours a week","sign":1},
+    {"id":"animalwhisperer","name":"Animal whisperer","desc":"Learns animal care faster","sign":1},
+    {"id":"thrifty","name":"Thrifty","desc":"Learns trading faster","sign":1},
+    {"id":"patient","name":"Patient","desc":"Learns preserving faster","sign":1},
+    {"id":"picky","name":"Picky eater","desc":"Eats less of what you grow","sign":-1},
+    {"id":"squeamish","name":"Squeamish","desc":"Won't process animals","sign":-1},
+    {"id":"beeallergy","name":"Bee allergy","desc":"Can't work with bees","sign":-1},
+    {"id":"badback","name":"Bad back","desc":"Heavy jobs take longer","sign":-1},
+    {"id":"nightowl","name":"Night owl","desc":"Mornings are slow","sign":-1},
+    {"id":"bigeater","name":"Big eater","desc":"Eats 25% more","sign":-1}
+  ],
+  "looks": {
+    "skin": ["#f6d5b8","#e8b892","#c98e64","#a06a44","#6e4a32","#4a3224"],
+    "hair": ["#2a1f1a","#5a3a22","#a8743a","#d9b46a","#b8452a","#9a9a9a","#efe7d2"],
+    "shirt": ["#b8453a","#5f7a9a","#6e8b5a","#d9a640","#8a5a8a","#efe2c8","#3a3a3a"],
+    "pants": ["#4a5a7a","#5a4a3a","#3a3a3a","#7a6a4a","#6a7a5a"],
+    "hat": ["none","cap","straw","beanie"]
+  },
+  "careers": [
+    {"id":"retail","name":"Retail","pay":[14,22]},
+    {"id":"trades","name":"Skilled trades","pay":[22,40]},
+    {"id":"office","name":"Office","pay":[20,40]},
+    {"id":"health","name":"Healthcare","pay":[18,50]},
+    {"id":"teaching","name":"Teaching","pay":[22,38]},
+    {"id":"remote","name":"Remote tech","pay":[30,70]}
+  ]
+}

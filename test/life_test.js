@@ -1,5 +1,5 @@
 // Life sim tests: node test/life_test.js
-global.FB_DATA = require("../src/data.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js");
+global.FB_DATA = require("../src/loaddata.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js");
 const S = Sim, L = Life;
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };
 function farm(date) {

@@ -1,13 +1,21 @@
-// Browser smoke test: node test/smoke.js  (serves dist/ locally with a local three.js)
+// Browser smoke test: node test/smoke.js [multi|chat]
+//   multi (default) = the real game: index.html loading data/*.json and src/*.js, like GitHub Pages
+//   chat            = the single-file copy made by build.py for the chat artifact
 const { chromium } = require("/opt/node-tools/node_modules/playwright-core");
 const http = require("http"), fs = require("fs"), path = require("path");
-const root = path.join(__dirname, "..");
-const html = fs.readFileSync(path.join(root, "dist/index.html"), "utf8")
-  .replace("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "/three.min.js")
-  .replace(/<link href="https:\/\/fonts[^>]+>/, "");
+const root = path.join(__dirname, ".."), MODE = process.argv[2] || "multi";
+const fix = h => h.replace("https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", "/three.min.js").replace(/<link href="https:\/\/fonts[^>]+>/, "");
 const three = fs.readFileSync(path.join(__dirname, "node_modules/three/build/three.min.js"));
-const srv = http.createServer((q, r) => { if (q.url === "/three.min.js") { r.writeHead(200, { "content-type": "text/javascript" }); r.end(three); } else { r.writeHead(200, { "content-type": "text/html" }); r.end(html); } }).listen(8731);
-const shots = path.join(__dirname, "shots"); fs.mkdirSync(shots, { recursive: true });
+const types = { ".js": "text/javascript", ".json": "application/json", ".css": "text/css", ".html": "text/html" };
+const srv = http.createServer((q, r) => {
+  const u = q.url.split("?")[0];
+  if (u === "/three.min.js") { r.writeHead(200, { "content-type": "text/javascript" }); return r.end(three); }
+  if (u === "/") { r.writeHead(200, { "content-type": "text/html" }); return r.end(fix(fs.readFileSync(path.join(root, MODE === "chat" ? "dist/index.html" : "index.html"), "utf8"))); }
+  const f = path.join(root, u); if (u === "/favicon.ico") { r.writeHead(204); return r.end(); } if (MODE !== "multi" || !f.startsWith(root) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { "content-type": types[path.extname(f)] || "text/plain" }); r.end(fs.readFileSync(f));
+}).listen(8731);
+console.log("mode:", MODE);
+const shots = path.join(__dirname, "shots", MODE); fs.mkdirSync(shots, { recursive: true });
 (async () => {
   const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
   const errors = [];
@@ -17,6 +25,7 @@ const shots = path.join(__dirname, "shots"); fs.mkdirSync(shots, { recursive: tr
     page.on("pageerror", e => errors.push(vp.name + " pageerror: " + e.message));
     page.on("console", m => { if (m.type() === "error") errors.push(vp.name + " console: " + m.text()); });
     await page.goto("http://localhost:8731/");
+    await page.waitForFunction(() => window.App && window.Sim && window.FB_DATA, null, { timeout: 20000 });
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${shots}/${vp.name}-00-disclaimer.png` });
     await page.click("text=I understand"); await page.waitForTimeout(300);
@@ -57,7 +66,7 @@ const shots = path.join(__dirname, "shots"); fs.mkdirSync(shots, { recursive: tr
     const after = await page.evaluate(() => ({ x: R.cam.orbit.tx, z: R.cam.orbit.tz }));
     console.log(vp.name, "drag pans map:", Math.hypot(after.x - before.x, after.z - before.z).toFixed(1), "ft");
     // admin + tests
-    const res = await page.evaluate(async () => { App.adminOK = true; App.runTests(); await new Promise(r => setTimeout(r, 1500)); return App.lastTests; });
+    const res = await page.evaluate(async () => { App.adminOK = true; App.lastTests = null; App.runTests(); for (let i = 0; i < 100 && !App.lastTests; i++) await new Promise(r => setTimeout(r, 200)); return App.lastTests; });
     console.log(vp.name, "in-page tests:", JSON.stringify(res));
     // ---- inside + kitchen (tool) ----
     await page.click("#insideBtn"); await page.waitForTimeout(400);
@@ -67,7 +76,8 @@ const shots = path.join(__dirname, "shots"); fs.mkdirSync(shots, { recursive: tr
     // wall tool: select the house, open the tool, draw a wall by dragging across the floor
     await page.click("#insideBtn");
     await page.evaluate(() => { const h = Sim.house(App.st); App.select(h.id); App.Cmd.wallTool(); });
-    await page.waitForTimeout(900);
+    // wait until the camera has finished flying to the house
+    await page.waitForFunction(() => new Promise(ok => { const a = [R.cam.orbit.tx, R.cam.orbit.tz, R.cam.orbit.dist]; setTimeout(() => ok(Math.abs(a[0] - R.cam.orbit.tx) + Math.abs(a[1] - R.cam.orbit.tz) + Math.abs(a[2] - R.cam.orbit.dist) < 0.01), 250); }), null, { timeout: 15000 });
     const drag = await page.evaluate(() => { const R0 = Sim.houseRel(App.st), b = Sim.room(App.st, "bedroom"); const y = b.z0 + 2; const a = R.project(b.x0 + 1, 0, b.z1 - 2), c = R.project(b.x1 - 1, 0, b.z1 - 2); return { a, c, rooms: Sim.house(App.st).rooms.length }; });
     await page.mouse.move(drag.a.x, drag.a.y); await page.mouse.down(); await page.mouse.move(drag.c.x, drag.c.y, { steps: 8 }); await page.mouse.up();
     await page.waitForTimeout(400);
@@ -134,7 +144,7 @@ const shots = path.join(__dirname, "shots"); fs.mkdirSync(shots, { recursive: tr
     await page.waitForTimeout(400);
     await page.screenshot({ path: `${shots}/${vp.name}-13-almanac.png` });
     await page.evaluate(() => { if (document.querySelector("#modal.open")) App.closeModal(); });
-    const res2 = await page.evaluate(async () => { App.runTests(); await new Promise(r => setTimeout(r, 1500)); return App.lastTests; });
+    const res2 = await page.evaluate(async () => { App.lastTests = null; App.runTests(); for (let i = 0; i < 100 && !App.lastTests; i++) await new Promise(r => setTimeout(r, 200)); return App.lastTests; });
     console.log(vp.name, "career in-page tests:", JSON.stringify(res2));
     // save + load round trip
     const saved = await page.evaluate(async () => { App.Cmd.saveSlot("slot1"); await new Promise(r => setTimeout(r, 600)); const v = await Store.get("slot1"); return v && v.meta && v.meta.name; });

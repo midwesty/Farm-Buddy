@@ -232,3 +232,5 @@ body.career #stats{display:none}
 
 body.walledit #tip,body.walledit #placebar{display:none!important}
 .btn.pressed{transform:translateY(2px);box-shadow:none}
+/* plain messages never block taps on the farm; only ones with an action are tappable */
+#toasts,#toasts .toast{pointer-events:none}#toasts .toast.act{pointer-events:auto;cursor:pointer}

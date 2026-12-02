@@ -1,6 +1,6 @@
 // ================= FARM BUDDY SIM CORE (no DOM, no THREE) =================
 var Sim = (function () {
-  var D = (typeof FB_DATA !== "undefined") ? FB_DATA : require("./data.js");
+  var D = (typeof FB_DATA !== "undefined") ? FB_DATA : require("./loaddata.js");
   var S = {};
   S.SAVE_VERSION = 4;
 

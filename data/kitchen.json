@@ -1,0 +1,34 @@
+{
+  "kit": {
+    "knives": {"name":"Basic knife set","cost":40,"starter":1,"prep":1},
+    "chefknife": {"name":"Good chef's knife","cost":60,"prep":0.9,"note":"Sharp knives make prep about 10% faster."},
+    "board": {"name":"Cutting board","cost":20,"starter":1},
+    "pot4": {"name":"4 qt pot","cost":25,"starter":1,"potLb":0},
+    "pot8": {"name":"8 qt pot","cost":35,"starter":1,"potLb":2,"note":"Blanches about 2 lb at a time."},
+    "stockpot": {"name":"16 qt stockpot","cost":45,"potLb":4,"note":"Blanches about 4 lb at a time."},
+    "blancher": {"name":"Blancher pot with basket","cost":40,"potLb":3,"fastBlanch":0.8,"note":"Lift the whole batch out at once: blanching goes about 20% faster."},
+    "sheetpan": {"name":"Sheet pan","cost":12,"starter":2,"tray":1,"note":"For tray-freezing and oven-drying. More pans, bigger batches."},
+    "colander": {"name":"Colander","cost":15,"starter":1},
+    "spinner": {"name":"Salad spinner","cost":25,"dryFast":0.5,"note":"Drying blanched food goes twice as fast."},
+    "mandoline": {"name":"Mandoline slicer","cost":30,"prep":0.8,"note":"Even slices, faster: about 20% less prep."},
+    "processor": {"name":"Food processor","cost":100,"prep":0.65,"note":"Chops and slices fast: about 35% less prep."}
+  },
+  "supplies": {
+    "zipbag": {"name":"Zipper bags (quart)","cost":0.12,"per":1,"holdLb":1,"reuse":false,"starter":30,"cuftPerLb":0.045,"quality":0,"life":1},
+    "freezebag": {"name":"Heavy freezer bags (quart)","cost":0.22,"per":1,"holdLb":1,"reuse":false,"cuftPerLb":0.042,"quality":3,"life":1.15},
+    "tub": {"name":"Plastic tubs","cost":2.5,"per":1,"holdLb":1.5,"reuse":true,"starter":4,"cuftPerLb":0.055,"quality":2,"life":1.1},
+    "silicone": {"name":"Silicone bags","cost":9,"per":1,"holdLb":1,"reuse":true,"cuftPerLb":0.045,"quality":3,"life":1.15},
+    "jar": {"name":"Freezer-safe jars (pint)","cost":1.5,"per":1,"holdLb":1,"reuse":true,"cuftPerLb":0.065,"quality":4,"life":1.2,"note":"Wide mouth, straight sides, leave headspace. Fill them to the top and they crack."},
+    "vacbag": {"name":"Vacuum sealer bags","cost":0.35,"per":1,"holdLb":1,"reuse":false,"needs":"sealer","cuftPerLb":0.032,"quality":8,"life":1.6}
+  },
+  "vol": {"fresh":0.05,"eggs":0.0025,"meat":0.03,"dairy":0.15,"dried":0.015,"cured":0.04,"loose":0.06},
+  "cabinetCuft": 10,
+  "freezeMonths": {"proper":10,"tray":10,"raw":3,"rawFruit":8,"meat":6},
+  "dryYield": {"veg":0.1,"fruit":0.18,"herb":0.15,"special":0.25},
+  "outsource": {
+    "neighbor": {"name":"A neighbor, for a share","share":0.3333333333333333,"rate":0,"wait":"their next free day","quality":80,"note":"They keep a third of what they put up. Good neighbors are worth more than money."},
+    "helper": {"name":"Hired help in your kitchen","rate":18,"quality":82,"note":"Paid by the hour, uses your kitchen and supplies."},
+    "community": {"name":"Community kitchen","rate":25,"speed":0.5,"travelHrs":1,"quality":88,"note":"Rented by the hour with big commercial equipment. You still do the work, faster, plus the drive."},
+    "copacker": {"name":"Co-packer","perLb":1.5,"minLb":100,"days":14,"quality":85,"note":"Send produce, get finished frozen goods back in about two weeks. Minimum 100 lb."}
+  }
+}

@@ -1,7 +1,7 @@
 # Farm Buddy — roadmap and decisions
 
 BOPware · working title **Farm Buddy** · vanilla HTML/CSS/JS, one file, JSON-style data, Three.js r128 · deploys to GitHub Pages.
-Repo files: `dist/index.html` (the build), `src/` (data.js, sim.js, house.js, life.js, render.js, services.js, ui.js, career.js, kitchen.js, style.css, shell.html), `build.py`, `test/tests.js` (node, sim + data), `test/smoke.js` (headless browser), `roadmap.md`.
+**How the files work (Build 3.3 on):** no build step. `index.html` (the one place the build number lives) loads `src/boot.js`, which loads the game data from `data/*.json` (game, crops, animals, items, kitchen, people, places, text) and then the code from `src/*.js` (sim, house, life, render, services, ui, career, kitchen) — every file stamped with the build number so phones never mix old and new files. Runs from GitHub Pages (or any web address), not from a file opened directly. `build.py` only makes a single-file copy (`dist/index.html`) for testing inside the Claude chat. Tests: `test/tests.js` and `test/life_test.js` (node, sim + data, including checks that every data file is valid and listed), `test/smoke.js multi|chat` (headless browser on the real game or the chat copy). Repo: github.com/midwesty/Farm-Buddy — every build is pushed with notes; history there is the backup.
 
 ## What it is
 One engine, two modes, one save format:
@@ -47,6 +47,9 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
 - **House:** template floor plan from house size; drag walls to resize (costs money per sq ft; existing house free in the tool, additions priced); wall-mounted things move with walls.
 - **Freezers / powered items:** for now the whole lot has power; anything can go anywhere. Without a roof over it, a freezer warns, wears faster and can break. Carport / lean-to roof item. Power lines and a real grid → roadmap.
 - **Backups:** GitHub repo (Mat links GitHub at claude.ai → Settings → Connectors, starting with this project) so every build is pushed with history.
+
+## Build 3.3 — done (Files split back up)
+Game data moved out of code into readable JSON files (one record per line, so you can read and edit them on GitHub); no build step; build-number stamping on every file; friendly message if a file is missing or has a typo; data checks in the test circuit; plain messages no longer block taps on the farm. Plus the 3.2.1 fixes: Jump/Sprint/Do job fire on touch so they work while holding the joystick, jump onto and over low furniture and garden beds, camera buttons fold away behind a small toggle, the walking hint goes away, furniture can be tapped in the Inside view.
 
 ## Decisions for Build 3.2 / 3.5 (Mat)
 - Walls are fully editable; **windows are placed by the player**. Start with a small functional set of building pieces, then **expand the building catalog** so people can make their place fancy or match their real house (more window/door styles, flooring, paint, trim, stairs, porches, decks, fireplaces, second floors).

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "build": "3.3",
+  "meta": {"laborRateDefault":20,"taxRateDefault":0.2,"weeksPerYear":52,"surplusValueFactor":0.25,"skillYieldFactor":{"beginner":0.6,"novice":0.75,"competent":0.9,"expert":1},"skillLaborFactor":{"beginner":1.6,"novice":1.3,"competent":1.1,"expert":1},"note":"All prices are rough US national averages, conf est/low. Regional prices arrive in a later build."},
+  "methods": {
+    "fresh": {"name":"Eat fresh","why":"Best flavor, no work, but only lasts days to weeks."},
+    "root_cellar": {"name":"Root cellar","why":"Cool, dark, humid storage keeps roots and squash for months with no power."},
+    "dry_store": {"name":"Dry storage","why":"Cured onions, garlic and dry beans keep for months in a dry, airy spot."},
+    "freeze": {"name":"Freeze","why":"Fast and keeps most nutrients. Most vegetables need blanching first or they lose quality quickly. Costs freezer space and power."},
+    "can_wb": {"name":"Water-bath canning","why":"Only safe for high-acid foods (fruit, pickles, acidified tomatoes). Shelf-stable, no power to store."},
+    "can_p": {"name":"Pressure canning","why":"Required for low-acid foods like carrots, beans, meat and broth. The higher temperature is what makes it safe."},
+    "dehydrate": {"name":"Dehydrate","why":"Removes water so food keeps for months in jars. Great for herbs, peppers and fruit."},
+    "ferment": {"name":"Ferment","why":"Salt and time turn cabbage, cucumbers and more into sauerkraut and pickles. Little equipment."},
+    "freeze_dry": {"name":"Freeze-dry","why":"Keeps for years and stays light, but the machine is expensive and power-hungry."}
+  },
+  "houseCostSqft": 150,
+  "homeQuality": {"sqftPerPersonGood":600,"decorCap":12},
+  "waterRate": 0.008,
+  "budget": {
+    "housing": {"label":"Mortgage or rent","perHouse":18000},
+    "utilitiesBase": {"label":"Utilities (base)","perHouse":2400,"perPerson":500},
+    "groceriesFood": {"label":"Groceries","perPerson":3000},
+    "clothing": {"label":"Clothing","perPerson":700},
+    "household": {"label":"Household goods","perHouse":900},
+    "transport": {"label":"Transportation","perHouse":9000},
+    "health": {"label":"Health care","perPerson":2500},
+    "other": {"label":"Everything else","perHouse":5000}
+  },
+  "disclaimer": "Farm Buddy is a game, made for fun. Its numbers are rough estimates, not advice. Don't use it to make financial, investment, legal, food-safety or farming decisions. Real yields, prices, laws and costs vary a lot by place and year. Check with qualified sources before you spend money or preserve food for real.",
+  "keepProducts": {"eggs":35,"meat":4,"meatFrozen":180,"dairy":10,"sweet":9999,"goods":9999,"fish":3},
+  "bucketPrice": {"veg":2,"fruit":2.2,"herb":12,"eggs":0.3,"meat":4.5,"dairy":4.5,"sweet":4}
+}

@@ -43,7 +43,7 @@
       var ex = Toast.live[key];
       if (ex && ex.el.isConnected) { ex.n++; ex.el.innerHTML = esc(icon + msg) + "<em>×" + ex.n + "</em>"; clearTimeout(ex.to); ex.to = setTimeout(function () { ex.el.remove(); delete Toast.live[key]; }, 3200); return; }
       var el = document.createElement("div"); el.className = "toast " + type; el.textContent = icon + msg;
-      if (o.action) { el.addEventListener("click", o.action); el.title = "Tap to open"; } else el.addEventListener("click", function () { el.remove(); });
+      if (o.action) { el.classList.add("act"); el.addEventListener("click", o.action); el.title = "Tap to open"; }
       $("#toasts").appendChild(el);
       while ($("#toasts").children.length > 4) $("#toasts").firstChild.remove();
       var rec = { el: el, n: 1 }; rec.to = setTimeout(function () { el.remove(); delete Toast.live[key]; }, 3200); Toast.live[key] = rec;

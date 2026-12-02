@@ -1,5 +1,5 @@
 // Farm Buddy test circuit — run: node test/tests.js   (sim + data, no browser)
-global.FB_DATA = require("../src/data.js");
+global.FB_DATA = require("../src/loaddata.js");
 const Sim = require("../src/sim.js"); require("../src/house.js");
 const D = FB_DATA;
 let pass = 0, fail = 0;
@@ -172,6 +172,18 @@ ok(Sim.fmt.years(Infinity) === "Never", "never payback");
   ok(r1.ground === Sim.topH.sofa, "you land on top of the sofa");
   let st2 = Sim.newState({}); const fr = st2.objects.find(o => o.type === "fridge"), ff = Sim.footprint(fr), b2 = Sim.colliders(st2);
   const blocked = Sim.moveCircle(st2, b2, (ff.x0 + ff.x1) / 2, ff.z0 - 2, 0, 3, 0.8, 3.2); ok(!(blocked.z > ff.z0 && blocked.z < ff.z1), "a fridge is too tall to jump onto");
+}
+{ // data files: all listed, all valid JSON, no key defined twice, records have ids and names
+  const fs = require("fs"), path = require("path"), dir = path.join(__dirname, "..", "data");
+  const boot = fs.readFileSync(path.join(__dirname, "..", "src", "boot.js"), "utf8"), listed = boot.match(/var DATA = \[([^\]]*)\]/)[1].match(/"([^"]+)"/g).map(s => s.slice(1, -1));
+  const files = fs.readdirSync(dir).filter(f => f.endsWith(".json")).map(f => f.slice(0, -5));
+  ok(files.every(f => listed.includes(f)) && listed.every(f => files.includes(f)), "every data file is listed in boot.js (and every listed file exists)");
+  const seen = {}; let dupes = [];
+  files.forEach(f => { let j; try { j = JSON.parse(fs.readFileSync(path.join(dir, f + ".json"), "utf8")); } catch (e) { ok(false, f + ".json is valid JSON: " + e.message); return; } Object.keys(j).forEach(k => { if (seen[k]) dupes.push(k + " in " + seen[k] + " and " + f); seen[k] = f; }); });
+  ok(!dupes.length, "no data key is defined in two files " + dupes.join(", "));
+  ["crops", "animals", "items"].forEach(t => Object.keys(D[t]).forEach(k => ok(D[t][k].id === k && typeof D[t][k].name === "string", t + "." + k + " has its id and a name")));
+  const code = boot.match(/var CODE = \[([^\]]*)\]/)[1].match(/"([^"]+)"/g).map(s => s.slice(1, -1));
+  ok(code.every(n => fs.existsSync(path.join(__dirname, "..", "src", n + ".js"))), "every code file in boot.js exists");
 }
 console.log(`${pass} passed, ${fail} failed`);
 if (typeof module !== "undefined" && require.main !== module) module.exports = { pass, fail };
