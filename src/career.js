@@ -39,7 +39,9 @@
   };
 
   // ---------- frame ----------
+  var radioT = 0;
   C.frame = function (dt) {
+    radioT += dt; if (radioT > 0.5) { radioT = 0; C.syncRadio(); }
     if (!isCareer() || App.title) return;
     var s = st(), paused = document.body.classList.contains("modalopen") && App.modalPauses;
     if (!paused && s.time.speed && !s.time.held) {
@@ -56,8 +58,41 @@
       if (me && (me.mode === "job" || me.mode === "sleep")) { // off to work (or asleep): hand the camera back and follow them
         App.setView("diorama"); R.follow = me.id;
         App.Toast.show(me.mode === "job" ? me.name + " left for work. Take control again when they're home." : me.name + " is asleep.", { type: "info", key: "leftfp" });
-      } else if (me) { me.pos.x = R.cam.walk.x; me.pos.z = R.cam.walk.z; me.where = "out"; }
+      } else if (me) { me.pos.x = R.cam.walk.x; me.pos.z = R.cam.walk.z; me.where = "out"; actT += dt; if (actT > 0.3) { actT = 0; C.updateActBtn(s, me); } }
     } else Life.driving = null;
+  };
+
+  var actT = 0;
+  // what's within reach in first person: a chore, or something in the house to use
+  C.nearAction = function (s, m) {
+    var best = null, bd = 14;
+    s.objects.forEach(function (o) { var p = Life.taskPoint(s, o), d = Math.hypot(p.x - m.pos.x, p.z - m.pos.z); if (d < bd) { var t = s.tasks.find(function (x) { return x.objId === o.id && !x.done && Life.taskAllowed(s, m, x); }); if (t) { best = { task: t, dist: d }; bd = d; } } });
+    var h = Life.homeActionNear(s, m.pos.x, m.pos.z, 5);
+    if (h && (!best || h.dist < best.dist + 2)) return { home: h };
+    return best;
+  };
+  C.updateActBtn = function (s, m) {
+    var b = document.getElementById("actBtn"); if (!b) return; var a = C.nearAction(s, m), label = "Do job";
+    if (a && a.home) label = Life.actionLabel(s, a.home.kind); else if (a && a.task) label = (D.taskNames[a.task.type] || "Do job").split(" ")[0];
+    if (b.textContent !== label) { b.textContent = label; b.setAttribute("aria-label", label + (a && a.home ? "" : a ? " (nearest job)" : "")); }
+  };
+  function doHome(kind, m) {
+    var s = st(), r;
+    if (kind === "eat") { r = Life.eatNow(s, m); if (!r.ok) { App.Toast.show(r.reason, { type: "info", key: "eatno" }); return; } C.handle(r.evs); App.Toast.show(m.name + " ate", { type: "good", key: "ate" }); Audio2.play("sizzle"); }
+    else if (kind === "sleep") {
+      if (Life.actionLabel(s, "sleep") === "Sleep" && s.controlled === m.id) { Cmd.sleep(); return; }
+      r = Life.nap(s, m); if (!r.ok) { App.Toast.show(r.reason, { type: "info", key: "napno" }); return; } C.handle(r.evs); App.Toast.show(m.name + " napped for 45 minutes", { type: "good", key: "nap" }); C.renderClock();
+    }
+    else if (kind === "relax") { r = Life.relax(s, m); App.Toast.show(r.msg, { type: "good", key: "relax" }); }
+    else if (kind === "radio") { Cmd.radioOpen(); return; }
+    App.changed({ sheet: App.sheet === "person" });
+  }
+  C.doHome = doHome;
+  // radio: plays while the game is in career; louder when you're inside
+  C.syncRadio = function () {
+    var s = st(), want = s && isCareer() && Life.radioOn(s) ? D.radioStations.find(function (x) { return x.id === s.radio.station; }) : null;
+    if ((Audio2.radioStation() || null) !== (want || null)) Audio2.radio(want);
+    if (want) { var me = s.household.members.find(function (m) { return m.id === s.controlled; }); Audio2.radioLevel(R.inside || (R.view === "fp" && me && Sim.inHouse(s, me.pos)) ? 1 : 0.35); }
   };
 
   // ---------- events ----------
@@ -115,7 +150,8 @@
     h += '<div class="row">' + (s.controlled === m.id ? '<span class="chip on">This is you</span>' : '<button class="btn sm" data-cmd="makeMe" data-arg="' + m.id + '">Make this you</button>') +
       '<button class="btn sm" data-cmd="follow" data-arg="' + m.id + '" aria-pressed="' + (R.follow === m.id) + '">' + (R.follow === m.id ? "Stop following" : "Follow") + "</button>" +
       '<button class="btn sm pri" data-cmd="takeControl" data-arg="' + m.id + '">Walk as ' + esc(m.name) + "</button>" +
-      '<button class="chip ' + (m.autopilot ? "on" : "") + '" data-cmd="autopilot" data-arg="' + m.id + '" aria-pressed="' + !!m.autopilot + '">Autopilot ' + (m.autopilot ? "on" : "off") + "</button></div>";
+      '<button class="chip ' + (m.autopilot ? "on" : "") + '" data-cmd="autopilot" data-arg="' + m.id + '" aria-pressed="' + !!m.autopilot + '">Autopilot ' + (m.autopilot ? "on" : "off") + "</button></div>" +
+      '<div class="row" role="group" aria-label="Look after ' + esc(m.name) + '"><button class="btn sm" data-cmd="homeAct" data-arg="eat|' + m.id + '">Eat now</button><button class="btn sm" data-cmd="homeAct" data-arg="relax|' + m.id + '">Relax for an hour</button><button class="btn sm" data-cmd="homeAct" data-arg="sleep|' + m.id + '">' + Life.actionLabel(s, "sleep") + '</button>' + (s.objects.some(function (o) { return o.type === "radio"; }) ? '<button class="btn sm" data-cmd="radioOpen">Radio</button>' : "") + "</div>";
     h += "<h3>Needs</h3>" + ["fed", "rested", "comfort", "morale"].map(function (k) { var v = Math.round(m.needs[k]); return '<div class="need"><span>' + { fed: "Fed", rested: "Rested", comfort: "Comfort", morale: "Morale" }[k] + '</span><div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + v + '" aria-label="' + k + '"><i style="width:' + v + "%;background:" + (v < 25 ? "var(--red)" : v < 50 ? "var(--gold)" : "var(--green)") + '"></i></div><b>' + v + (v < 25 ? " !" : "") + "</b></div>"; }).join("");
     var now = Life.abs(s), moods = (m.moods || []).filter(function (x) { return x.until > now; });
     h += "<h3>Mood</h3>" + (moods.length ? moods.map(function (x) { var md = D.moods[x.id]; return '<div class="mood"><span>' + esc(md.text) + '</span><span class="' + (md.val >= 0 ? "p" : "n") + '">' + (md.val >= 0 ? "+" : "") + md.val + "</span></div>"; }).join("") : '<p class="muted">Nothing special right now.</p>');
@@ -225,6 +261,15 @@
     person: function (id) { App.personId = id; App.openSheet("person"); },
     follow: function (id) { R.follow = R.follow === id ? null : id; if (R.follow && R.view === "fp") App.setView("diorama"); App.renderSheet(); C.renderPeople(); },
     makeMe: function (id) { st().controlled = id; App.renderSheet(); C.renderPeople(); },
+    homeAct: function (arg) { var p = String(arg).split("|"), s = st(), m = s.household.members.find(function (x) { return x.id === (p[1] || s.controlled); }); if (m) doHome(p[0], m); },
+    radioOpen: function () {
+      var s = st(); if (!s.objects.some(function (o) { return o.type === "radio"; })) { App.Toast.show("Buy a radio first (Build, Furniture)", { type: "info", key: "radio" }); return; }
+      var cur = s.radio && s.radio.on ? s.radio.station : null;
+      App.modal('<h2>Radio</h2><p class="muted">Music around the house lifts everyone\'s Morale while they\'re home. ' + esc(D.radioNote) + '</p><div class="col" role="radiogroup" aria-label="Stations">' +
+        D.radioStations.map(function (r) { return '<button class="btn" role="radio" aria-checked="' + (cur === r.id) + '" data-cmd="radioSet" data-arg="' + r.id + '"' + (cur === r.id ? ' style="background:var(--ink);color:var(--paper)"' : "") + '><b>' + esc(r.name) + '</b><br><small>' + esc(r.genre) + "</small></button>"; }).join("") +
+        '</div><div class="row"><button class="btn" data-cmd="radioSet" data-arg="">Turn it off</button><button class="btn pri" data-cmd="modalClose">Done</button></div>');
+    },
+    radioSet: function (id) { var s = st(); Audio2.unlock(); Life.setRadio(s, id || null); C.syncRadio(); App.closeModal(); var r = D.radioStations.find(function (x) { return x.id === id; }); App.Toast.show(r ? "Radio on: " + r.name : "Radio off", { type: "info", key: "radio" }); },
     eatNow: function () { var s = st(), m = s.household.members.find(function (x) { return x.id === s.controlled; }); if (!m) return; var r = Life.eatNow(s, m); if (!r.ok) { App.Toast.show(r.reason, { type: "info", key: "eatno" }); return; } C.handle(r.evs); App.Toast.show(m.name + " ate", { type: "good", key: "ate" }); },
     stayHome: function () { var s = st(), m = s.household.members.find(function (x) { return x.id === s.controlled; }); if (!m) return; m.stayHome = s.time.day; App.Toast.show(m.name + " is staying home today. No pay for today.", { type: "warn", key: "stay" }); },
     autopilot: function (id) { var m = st().household.members.find(function (x) { return x.id === id; }); m.autopilot = !m.autopilot; App.renderSheet(); },
@@ -253,6 +298,7 @@
     fpAct: function () {
       var s = st(); if (!isCareer()) { App.Toast.show("Jobs start when you play a career", { type: "info" }); return; }
       var m = s.household.members.find(function (x) { return x.id === s.controlled; }); if (!m) return;
+      var na = C.nearAction(s, m); if (na && na.home) { doHome(na.home.kind, m); return; }
       var best = null, bd = 14;
       s.objects.forEach(function (o) { var p = Life.taskPoint(s, o), d = Math.hypot(p.x - m.pos.x, p.z - m.pos.z); if (d < bd) { var t = s.tasks.find(function (x) { return x.objId === o.id && !x.done && Life.taskAllowed(s, m, x); }); if (t) { best = t; bd = d; } } });
       if (!best) { App.Toast.show("No job within reach. Walk up to a bed or coop that needs something.", { type: "info", key: "act" }); return; }

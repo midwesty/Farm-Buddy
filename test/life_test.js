@@ -109,4 +109,14 @@ let hq = farm(); const s1 = L.homeScore(hq); const hrx = Sim.room(hq, "living");
   ok(f.weather.low > 30, "May weather comes right away after changing the date (low " + f.weather.low + ")");
   let w = farm(); L.setToday(w, "2027-01-10"); let snow = 0, warm = 0; for (let i = 0; i < 40; i++) { L.tick(w, 1440); if (w.weather.snow) snow++; if (w.weather.high > 75) warm++; } ok(warm === 0, "no summer days in January");
   const bed = w.objects.find(o => o.crop && o.g && !["apple", "peach", "pear", "blueberry", "blackberry", "grape", "garlic"].includes(o.crop)); if (bed) { bed.g.st = "resting"; L.setToday(w, "2027-04-01"); ok(bed.g.st === "planned", "jumping into spring puts resting beds back in the plan"); } }
+// ---- home actions, nap, relax, radio ----
+{ let f = farm(); const me = f.household.members.find(m => m.id === f.controlled), fr = f.objects.find(o => o.type === "fridge"), bed = f.objects.find(o => o.type === "bed2" || o.type === "bed1"), sofa = f.objects.find(o => o.type === "sofa"), rad = f.objects.find(o => o.type === "radio");
+  ok(rad, "the starter house comes with a radio");
+  ok(L.homeActionNear(f, fr.x, fr.z + 2, 5).kind === "eat", "standing by the fridge offers Eat");
+  ok(L.homeActionNear(f, bed.x, bed.z, 5).kind === "sleep", "standing by a bed offers Sleep or Nap");
+  ok(L.homeActionNear(f, sofa.x, sofa.z + 2, 5).kind === "relax", "the sofa offers Relax");
+  f.time.min = 840; ok(L.actionLabel(f, "sleep") === "Nap", "afternoon beds are for naps");
+  me.needs.rested = 40; const t0 = L.abs(f); const r = L.nap(f, me); ok(r.ok && me.needs.rested > 45 && L.abs(f) - t0 === 45, "a nap takes 45 minutes and helps Rested");
+  const mo = me.needs.morale; L.relax(f, me); L.driving = me.id; L.tick(f, 60); L.driving = null; ok(me.moods.some(x => x.id === "relaxed"), "relaxing gives a good mood");
+  L.setRadio(f, "bluegrass"); ok(L.radioOn(f), "radio turns on"); me.where = "in"; f.time.min = 959; L.tick(f, 2); ok(f.household.members.some(m => m.moods.some(x => x.id === "music")), "people at home enjoy the radio"); }
 console.log(`${pass} passed, ${fail} failed`); process.exitCode = fail ? 1 : 0;

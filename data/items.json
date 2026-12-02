@@ -55,6 +55,7 @@
     "bookshelf": {"name":"Bookshelf","cat":"furniture","w":3,"d":1.2,"cost":150,"inside":true,"wall":true,"decor":2,"h":6,"id":"bookshelf","conf":"est"},
     "rug": {"name":"Rug","cat":"furniture","w":5,"d":7,"cost":120,"inside":true,"decor":2,"flat":true,"id":"rug","conf":"est"},
     "plant": {"name":"House plant","cat":"furniture","w":1.5,"d":1.5,"cost":40,"inside":true,"decor":1,"h":3,"id":"plant","conf":"est"},
+    "radio": {"name":"Radio","cat":"furniture","w":1.5,"d":1,"cost":40,"inside":true,"wall":true,"decor":1,"fun":true,"h":3,"kwhYr":10,"radio":true,"id":"radio","conf":"est"},
     "tv": {"name":"TV and stand","cat":"furniture","w":4,"d":1.5,"cost":450,"inside":true,"wall":true,"decor":2,"fun":true,"h":4,"kwhYr":120,"id":"tv","conf":"est"},
     "carport": {"name":"Carport / lean-to roof","cat":"structure","w":12,"d":20,"cost":1500,"h":9,"covers":true,"note":"Keeps weather off anything under it, like a porch freezer.","shelter":true,"id":"carport","conf":"est"}
   },

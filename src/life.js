@@ -400,14 +400,16 @@ var Life = (function () {
     var wasMode = m.mode; m.mode = mode;
     if (mode !== "farm" && m.task) { var ot = st.tasks.find(function (t) { return t.id === m.task; }); if (ot && !ot.done) ot.by = null; m.task = null; }
     // needs
-    var asleep = mode === "sleep" && m.where === "in";
+    var napping = m.napUntil && L.abs(st) < m.napUntil, relaxing = m.relaxUntil && L.abs(st) < m.relaxUntil;
+    var asleep = (mode === "sleep" && m.where === "in") || napping;
     n.fed = Math.max(0, n.fed - (asleep ? 0.03 : 0.09));
     n.rested = Math.max(0, Math.min(100, n.rested + (asleep ? 0.22 : -(0.085 + (m.doing ? 0.05 : 0)))));
     var comfortT = (st._home != null ? st._home : L.homeScore(st)) + (n.rested > 60 ? 5 : -5);
     n.comfort += (comfortT - n.comfort) * 0.004;
     var moraleT = Math.max(0, Math.min(100, 0.3 * n.fed + 0.3 * n.rested + 0.25 * n.comfort + 12 + L.moodSum(st, m)));
     n.morale += (moraleT - n.morale) * 0.004;
-    m.doing = null;
+    if (relaxing) { n.morale = Math.min(100, n.morale + 0.06); n.rested = Math.min(100, n.rested + 0.03); }
+    m.doing = napping ? "napping" : relaxing ? "relaxing" : null;
     if (mode === "manual") {
       // reminders while you're in control: meals, work, and grabbing a bite if you're running on empty
       if (mealNow(min0(st)) && !mealNow(st.time.min - 1) && n.fed < 75) ev(evs, { t: "toast", type: "info", msg: m.name + ": time to eat", key: "eat" + m.id, action: "eatNow" });
@@ -677,7 +679,8 @@ var Life = (function () {
     tm.min++;
     if (tm.min >= DAY) { tm.min = 0; tm.day++; daily(st, evs); }
     if (tm.min === 300) genTasks(st);
-    if (tm.min % 60 === 0 && tm.min >= 360 && tm.min <= 1200) genTasks(st); // new harvests and eggs show up through the day
+    if (tm.min % 60 === 0 && tm.min >= 360 && tm.min <= 1200) genTasks(st);
+    if (tm.min % 60 === 0 && L.radioOn(st)) st.household.members.forEach(function (m) { if (m.where === "in" && m.mode !== "sleep") mood(st, m, "music"); }); // new harvests and eggs show up through the day
     if (tm.min === 360 && tm.day > 0) { var a = makeAlmanac(st); ev(evs, { t: "almanac", a: a }); }
     st.household.members.forEach(function (m) { L.ensurePerson(st, m); personMinute(st, m, evs); });
     if (st.processing && st.processing.length) { var now = L.abs(st); st.processing = st.processing.filter(function (b) { if (b.at <= now) { addPantry(st, b.res, evs); ev(evs, { t: "toast", type: "good", msg: b.label + " is done and put away", key: "batchdone" }); return false; } return true; }); }
@@ -708,6 +711,34 @@ var Life = (function () {
     st.objects.forEach(function (o) { var c = o.crop && D.crops[o.crop], g = o.g; if (!c || !g || isPerennial(c)) return; if (g.st === "resting" && doy >= cl.lastFrost - 60 && doy <= cl.firstFrost - 30) { g.st = "planned"; g.restDay = null; } });
     genTasks(st); return true;
   };
+  // ---------- things to do around the house ----------
+  var HOME_ACTS = { eat: ["fridge", "range", "table", "island"], sleep: ["bed2", "bed1", "bunk"], relax: ["sofa", "tv", "bookshelf"], radio: ["radio"] };
+  L.homeActs = HOME_ACTS;
+  // the closest thing you can use inside the house, within reach
+  L.homeActionNear = function (st, x, z, reach) {
+    var best = null, bd = reach || 6;
+    st.objects.forEach(function (o) {
+      if (!o.in) return; var kind = null; Object.keys(HOME_ACTS).forEach(function (k) { if (HOME_ACTS[k].indexOf(o.type) >= 0) kind = k; }); if (!kind) return;
+      var f = S.footprint(o), dx = Math.max(f.x0 - x, 0, x - f.x1), dz = Math.max(f.z0 - z, 0, z - f.z1), d = Math.hypot(dx, dz);
+      if (d < bd) { bd = d; best = { kind: kind, obj: o, dist: d }; }
+    });
+    return best;
+  };
+  L.actionLabel = function (st, kind) { if (kind === "sleep") { var mn = st.time.min; return mn >= 1200 || mn < 300 ? "Sleep" : "Nap"; } return { eat: "Eat", relax: "Relax", radio: "Radio" }[kind] || "Do job"; };
+  L.nap = function (st, m) {
+    if (m.needs.rested > 85) return { ok: false, reason: m.name + " isn't tired" };
+    var evs = []; m.where = "in"; m.napUntil = L.abs(st) + 45; mood(st, m, "nap");
+    for (var i = 0; i < 45; i++) minute(st, evs);
+    m.napUntil = 0; return { ok: true, evs: evs };
+  };
+  L.relax = function (st, m, what) {
+    m.relaxUntil = L.abs(st) + 60; mood(st, m, "relaxed"); m.freeMin = (m.freeMin || 0) + 30;
+    return { ok: true, msg: m.name + " is relaxing" + (what ? " " + what : "") + " for an hour. Morale goes up while you do." };
+  };
+  // radio: everyone at home enjoys the music
+  L.radioOn = function (st) { return !!(st.radio && st.radio.on && st.objects.some(function (o) { return o.type === "radio"; })); };
+  L.setRadio = function (st, station) { st.radio = { on: !!station, station: station || (st.radio && st.radio.station) || null }; };
+
   L.skipDays = function (st, n) { var evs = [], was = st.time.held; st.time.held = false; for (var i = 0; i < n * DAY; i++) minute(st, evs); st.time.held = was && false; return evs; };
   L.queueTask = function (st, m, t) { if (!t) return; m.queue = m.queue.filter(function (x) { return x !== t.id; }); m.queue.unshift(t.id); if (t.by && t.by !== m.id) { var other = st.household.members.find(function (p) { return p.id === t.by; }); if (other) other.task = null; } t.by = m.id; };
   L.taskFor = function (st, o, type) {

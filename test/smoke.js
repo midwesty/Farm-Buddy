@@ -131,6 +131,18 @@ const shots = path.join(__dirname, "shots", MODE); fs.mkdirSync(shots, { recursi
     await page.screenshot({ path: `${shots}/${vp.name}-9-career-later.png` });
     const batch = await page.evaluate(() => { const s = App.st; const p = Life.addPantry(s, { item: "greenbean", name: "Green bean", bucket: "veg", qty: 5, price: 2.5, keep: 7, home: true }); const r = Life.startBatch(s, p.id, 4, "freeze", { container: "zipbag" }, s.controlled); Life.tick(s, 1440); return r.ok && s.pantry.some(x => x.form === "frozen"); });
     console.log(vp.name, "career freezing batch works:", batch);
+    // home actions: the action button follows what you're standing next to; radio plays
+    const home = await page.evaluate(async () => {
+      const s = App.st, fr = s.objects.find(o => o.type === "fridge"); App.setView("fp"); const me = s.household.members.find(m => m.id === s.controlled);
+      R.cam.walk.x = fr.x; R.cam.walk.z = fr.z + 2.2; for (let i = 0; i < 40 && document.getElementById("actBtn").textContent === "Do job"; i++) await new Promise(f => setTimeout(f, 150)); const lab = document.getElementById("actBtn").textContent, dbg = JSON.stringify({ view: R.view, mode: me.mode, pos: [me.pos.x.toFixed(1), me.pos.z.toFixed(1)], fr: [fr.x, fr.z], na: (function () { const a = App.Career.nearAction(s, me); return a ? (a.home ? a.home.kind : a.task.type) : null; })(), spd: s.time.speed });
+      App.Cmd.fpAct(); App.setView("diorama"); App.Cmd.radioOpen(); const n = document.querySelectorAll("[data-cmd=radioSet]").length;
+      App.Cmd.radioSet("jazz"); await new Promise(f => setTimeout(f, 700)); const playing = Audio2.radioStation() && Audio2.radioStation().id;
+      App.Cmd.radioSet(""); await new Promise(f => setTimeout(f, 700));
+      return { lab, dbg, stations: n, playing, off: !Audio2.radioStation() };
+    });
+    console.log(vp.name, "home actions + radio:", JSON.stringify(home));
+    await page.evaluate(() => { App.personId = App.st.controlled; App.openSheet("person"); }); await page.waitForTimeout(300);
+    await page.screenshot({ path: `${shots}/${vp.name}-17-person.png` }); await page.evaluate(() => App.closeSheet());
     for (const s2 of ["attention", "chores", "pantry", "kitchen"]) { await page.click(`#rail [data-arg=${s2}]`); await page.waitForTimeout(400); await page.screenshot({ path: `${shots}/${vp.name}-10-${s2}.png` }); }
     await page.click("[data-cmd=closeSheet]");
     await page.click("#people .pp >> nth=0"); await page.waitForTimeout(400);

@@ -1,0 +1,12 @@
+{
+  "radioStations": [
+    {"id":"bluegrass","name":"KHPB Hollow Pines Bluegrass","genre":"Bluegrass and old-time","tempo":132,"scale":[0,2,4,7,9],"root":55,"wave":"triangle","pattern":"pluck"},
+    {"id":"country","name":"Big Sky Country 98.3","genre":"Classic country","tempo":100,"scale":[0,2,4,5,7,9,11],"root":50,"wave":"triangle","pattern":"waltz"},
+    {"id":"oldies","name":"Golden Oldies AM","genre":"Oldies and doo-wop","tempo":112,"scale":[0,2,4,5,7,9,11],"root":48,"wave":"square","pattern":"doo"},
+    {"id":"jazz","name":"Night Owl Jazz","genre":"Mellow jazz","tempo":84,"scale":[0,3,5,6,7,10],"root":46,"wave":"sine","pattern":"swing"},
+    {"id":"classical","name":"Prairie Public Classical","genre":"Classical","tempo":72,"scale":[0,2,3,5,7,8,11],"root":52,"wave":"sine","pattern":"arp"},
+    {"id":"lofi","name":"Chill Chores FM","genre":"Lo-fi beats to weed to","tempo":76,"scale":[0,3,5,7,10],"root":45,"wave":"sine","pattern":"lofi"},
+    {"id":"farmreport","name":"Farm Report Radio","genre":"Talk: weather, prices and tips","tempo":0,"talk":true,"root":0,"scale":[],"wave":"sine","pattern":"talk"}
+  ],
+  "radioNote": "Stations and music are made up and synthesized by the game. Real music can be added later."
+}

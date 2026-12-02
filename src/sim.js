@@ -460,7 +460,7 @@ var Sim = (function () {
       place(st, "counter", k.x1 - 1.45, k.z0 + 6.5, 90);
       place(st, "table", (k.x0 + k.x1) / 2 - 1, k.z1 - 4.5, 0);
     }
-    if (L2) { place(st, "sofa", (L2.x0 + L2.x1) / 2, L2.z0 + 2, 0); place(st, "rug", (L2.x0 + L2.x1) / 2, (L2.z0 + L2.z1) / 2 + 1, 0); }
+    if (L2) { place(st, "sofa", (L2.x0 + L2.x1) / 2, L2.z0 + 2, 0); place(st, "rug", (L2.x0 + L2.x1) / 2, (L2.z0 + L2.z1) / 2 + 1, 0); place(st, "radio", L2.x0 + 1.2, L2.z0 + 0.8, 0); }
     var bedsLeft = st.household.members.length;
     rooms.filter(function (r) { return r.type === "bedroom"; }).forEach(function (r, i) { if (bedsLeft <= 0) return; var dbl = i === 0 && bedsLeft >= 2; if (place(st, dbl ? "bed2" : "bed1", (r.x0 + r.x1) / 2, r.z0 + 4, 0)) bedsLeft -= dbl ? 2 : 1; });
   };

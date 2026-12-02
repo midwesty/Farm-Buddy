@@ -43,7 +43,10 @@
     "newSkill": {"text":"Got better at something","val":10,"hrs":24},
     "spoiled": {"text":"Threw out spoiled food","val":-4,"hrs":12},
     "eggs": {"text":"Fresh eggs for breakfast","val":5,"hrs":8},
-    "putFoodBy": {"text":"Put food by for winter","val":8,"hrs":24}
+    "putFoodBy": {"text":"Put food by for winter","val":8,"hrs":24},
+    "relaxed": {"text":"Took some time to relax","val":8,"hrs":5},
+    "music": {"text":"Music on around the house","val":4,"hrs":2},
+    "nap": {"text":"Had a good nap","val":3,"hrs":4}
   },
   "ageGroups": {
     "adult": {"name":"Adult","eat":1},
