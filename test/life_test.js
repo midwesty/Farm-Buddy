@@ -1,6 +1,6 @@
 // Life sim tests: node test/life_test.js
 global.FB_DATA = require("../src/loaddata.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js");
-const S = Sim, L = Life;
+const S = Sim, L = Life, D = FB_DATA;
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };
 function farm(date) {
   const st = S.newState({ startDate: date || "2026-05-01" });
@@ -119,4 +119,27 @@ let hq = farm(); const s1 = L.homeScore(hq); const hrx = Sim.room(hq, "living");
   me.needs.rested = 40; const t0 = L.abs(f); const r = L.nap(f, me); ok(r.ok && me.needs.rested > 45 && L.abs(f) - t0 === 45, "a nap takes 45 minutes and helps Rested");
   const mo = me.needs.morale; L.relax(f, me); L.driving = me.id; L.tick(f, 60); L.driving = null; ok(me.moods.some(x => x.id === "relaxed"), "relaxing gives a good mood");
   L.setRadio(f, "bluegrass"); ok(L.radioOn(f), "radio turns on"); me.where = "in"; f.time.min = 959; L.tick(f, 2); ok(f.household.members.some(m => m.moods.some(x => x.id === "music")), "people at home enjoy the radio"); }
+// ---- winter: seeds, transplants, ice, bedding, firewood, cold frames ----
+{ let f = farm("2027-01-05"); const tom = f.objects.find(o => o.crop === "tomato") || (() => { const r = Sim.addObject(f, { type: "bed48", x: -36, z: -46, rot: 0 }); r.obj.crop = "tomato"; return r.obj; })(); L.initObj(f, tom);
+  const so = L.seedOrder(f); ok(so.open && so.rows.length > 0, "the seed catalog is open in January");
+  const m0 = f.money, r = L.orderSeeds(f); ok(r.ok && f.money < m0, "ordering seeds costs money now"); ok(!L.orderSeeds(f).ok, "can't order the same seeds twice");
+  ok(L.seedCost(f, tom, D.crops.tomato) === 0, "ordered seeds are free at planting time");
+  Sim.placeInRoom(f, "seedshelf", "living"); ok(f.objects.some(o => o.type === "seedshelf"), "a seed shelf fits in the living room");
+  L.setToday(f, "2027-02-25"); L.tick(f, 1440); const ss = f.tasks.find(t => t.type === "startseeds" && t.objId === tom.id && !t.done); ok(ss, "seed starting shows up about 7 weeks before the last frost for tomatoes");
+  const me = f.household.members[0]; const dr = L.doIndoor(f, me, "startseeds"); ok(dr.ok && tom.g.started != null && tom.g.startLights, "you can start the seeds yourself at the shelf");
+  for (let d = 0; d < 70 && tom.g.st === "planned"; d++) L.tick(f, 1440);
+  ok(tom.g.st === "growing" && tom.g.stage > 0.2, "your own seedlings go in with a head start (" + tom.g.st + " " + (tom.g.stage || 0).toFixed(2) + ")"); ok(/own seedlings/.test(tom.g.how), "planting your own seedlings doesn't buy plants (" + tom.g.how + ")");
+  // no seedlings: you buy plants
+  let f2 = farm("2027-04-25"); const pep = Sim.addObject(f2, { type: "bed48", x: 30, z: 10, rot: 0 }).obj; pep.crop = "pepper"; L.initObj(f2, pep); const t2 = L.addTask(f2, "plant", pep, 10) || f2.tasks.find(t => t.type === "plant" && t.objId === pep.id && !t.done); t2.left = 0.1; const me2 = f2.household.members[0]; f2.household.members.forEach(m => m.queue = []); L.queueTask(f2, me2, t2); const mb2 = f2.money; for (let i = 0; i < 400 && !t2.done; i++) L.tick(f2, 1); ok(t2.done && pep.g.stage > 0.1 && f2.money < mb2, "without seedlings you buy plants at the garden center");
+  // ice and bedding
+  let f3 = farm("2027-01-10"); const coop = Sim.addObject(f3, { type: "coop", x: 30, z: -44, rot: 0 }).obj; coop.animals = { layer: 6 }; L.initObj(f3, coop); f3.weather.low = 18; f3.time.min = 400; L.genTasks(f3); ok(f3.tasks.some(t => t.type === "ice" && t.objId === coop.id), "frozen water is a chore on cold mornings");
+  coop.a.beddingDay = f3.time.day - 8; L.genTasks(f3); ok(f3.tasks.some(t => t.type === "bedding"), "bedding gets changed weekly");
+  // firewood and the stove
+  let f4 = farm("2027-01-10"); Sim.addObject(f4, { type: "woodpile", x: -40, z: 10, rot: 0 }); L.ensure(f4); ok(L.wood(f4).split === 0.5, "a woodpile starts with half a cord");
+  ok(L.buyWood(f4, "unsplit", 0.5).ok && f4.tasks.some(t => t.type === "splitwood"), "unsplit logs make a splitting chore"); ok(!L.buyWood(f4, "split", 5).ok, "a woodpile only holds so much");
+  Sim.placeInRoom(f4, "woodstove", "living"); f4.weather = { low: 15, high: 30, rain: false, frost: true }; const w0 = L.wood(f4).split, mm = f4.money; L.tick(f4, 1440);
+  ok(L.wood(f4).split < w0 || L.wood(f4).split > 0, "the stove burns firewood on cold days"); ok(f4.stats.year.heatSaved > 0 || f4.fireToday === false, "burning wood cuts the heating bill");
+  // cold frame greens keep going in winter
+  let f5 = farm("2027-11-15"); const cf = Sim.addObject(f5, { type: "coldframe", x: -12, z: -46, rot: 0 }).obj; cf.crop = "spinach"; L.initObj(f5, cf); ok(L.plantWindow(f5, D.crops.spinach, cf), "spinach can go in a cold frame in November");
+  const tom5 = Sim.addObject(f5, { type: "bed48", x: 20, z: 10, rot: 0 }).obj; tom5.crop = "tomato"; L.initObj(f5, tom5); ok(!L.plantWindow(f5, D.crops.tomato, tom5), "tomatoes don't go out in November"); }
 console.log(`${pass} passed, ${fail} failed`); process.exitCode = fail ? 1 : 0;

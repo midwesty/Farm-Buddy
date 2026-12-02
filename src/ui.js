@@ -557,6 +557,9 @@
     ];
     L.forEach(function (r) { var res = Sim.addObject(st, { type: r[0], x: r[1], z: r[2], rot: 0 }); if (res.ok) { if (r[3]) res.obj.crop = r[3]; if (r[4]) res.obj.animals = r[4]; } });
     st.objects.forEach(function (o) { if (o.type === "bed48") o.drip = true; });
+    // winter things: a seed-starting shelf, a wood stove, and a cold frame of spinach
+    Sim.placeInRoom(st, "seedshelf", "living"); Sim.placeInRoom(st, "woodstove", "living");
+    var cf = Sim.addObject(st, { type: "coldframe", x: -12, z: -46, rot: 0 }); if (cf.ok) cf.obj.crop = "spinach";
     return st;
   }
   App.sampleState = sampleState;

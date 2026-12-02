@@ -104,6 +104,7 @@ var Sim = (function () {
     if (o.w) obj.w = o.w; if (o.d) obj.d = o.d;
     if (it.holds) { obj.crop = o.crop || null; }
     if (it.houses) obj.animals = o.animals || {};
+    if (it.cordCap) { obj.split = o.split != null ? o.split : 0.5; obj.unsplit = o.unsplit || 0; } // a new woodpile comes with half a cord
     if (!force) { var v = S.validatePlacement(st, obj); if (!v.ok) return v; }
     if (S.isInside(st, obj)) obj.in = true;
     if (o.starter) obj.starter = true;
@@ -451,6 +452,14 @@ var Sim = (function () {
     return true;
   };
   function place(st, type, x, z, rot) { var r = S.addObject(st, { type: type, x: x, z: z, rot: rot || 0, starter: true }); return r.ok ? r.obj : null; }
+  // find a free spot for something in a room (scans a 1 ft grid, rooms named by type)
+  S.placeInRoom = function (st, type, roomType) {
+    var rm = S.room(st, roomType); if (!rm) return null; var it = D.items[type];
+    for (var z = rm.z0 + it.d / 2 + 0.3; z <= rm.z1 - it.d / 2 - 0.3; z += 1) for (var x = rm.x0 + it.w / 2 + 0.3; x <= rm.x1 - it.w / 2 - 0.3; x += 1) {
+      var r = S.addObject(st, { type: type, x: x, z: z, rot: 0 }); if (r.ok) return r.obj;
+    }
+    return null;
+  };
   S.furnishStarter = function (st) {
     var rooms = S.makeRooms(st); if (!rooms.length) return;
     var k = S.room(st, "kitchen"), L2 = S.room(st, "living");

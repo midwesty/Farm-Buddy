@@ -48,6 +48,17 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
 - **Freezers / powered items:** for now the whole lot has power; anything can go anywhere. Without a roof over it, a freezer warns, wears faster and can break. Carport / lean-to roof item. Power lines and a real grid → roadmap.
 - **Backups:** GitHub repo (Mat links GitHub at claude.ai → Settings → Connectors, starting with this project) so every build is pushed with history.
 
+## Build 3.5 — in progress (home life, winter, canning)
+**Stage A, done: home actions and radio.** The action button follows what's in reach (Eat, Sleep/Nap, Relax, Radio, Start seeds, or the nearest chore). The person card has Eat now, Relax, Nap/Sleep and Radio. Radio: 7 made-up stations with synthesized music, Morale for everyone at home, captions.
+**Stage B, done: winter.**
+- **Seeds:** the seed catalog (in Chores) is open November to mid-March and is 20% cheaper than buying at planting time. Crops that do better from transplants get a "start seeds indoors" chore 4 to 10 weeks before the last frost (common extension-service ranges). A grow-light shelf ($180) gives full-strength seedlings, a windowsill gives leggy ones, and no seedlings means buying plants at the garden center. Seedlings go in with a head start.
+- **Tender crops wait about 10 days past the average last frost.** A light frost (30–32°F) sets them back; a hard freeze kills them.
+- **Animals in winter:** water freezes overnight, so "break ice" becomes a morning chore. Skip it and they lay less the next day. Bedding gets changed weekly ($6 of straw). Short days already cut egg laying.
+- **Firewood and the wood stove:** woodpiles hold 2 cords and the stack you see shows how much is left. Buy wood split ($300 a cord) or as logs to split yourself ($200 a cord, about 8 hours a cord, teens and adults only). The wood stove ($2,500 installed) burns wood on cold days, cuts the heating bill (estimate about $0.20 per heating degree day for 1,500 sq ft), and warms everyone up in the evening.
+- **Cold frames ($120) and greenhouses** keep cold-hardy greens growing through winter (half speed, on days above 25°F inside) and can be planted in fall.
+- Sample farm now has a seed shelf, a wood stove and a cold frame of spinach.
+**Stage C, next:** canning and fermenting.
+
 ## Build 3.3.1 — done (Career fixes from playtest)
 - Walking in first person no longer turns autopilot off. Before, switching people while walking could leave someone stuck with autopilot off (not eating, not going to work); older saves are repaired on load.
 - While you're in control you still live your life: a "time to eat" reminder at meals (tap to eat), you grab a snack if you're starving, and a heads-up before work with a "stay home today (no pay)" option; otherwise you leave 30 minutes later and the camera follows you.
@@ -106,7 +117,7 @@ Lot drawing (rectangle, draggable corners, add/remove corners, edge lengths, nor
 - Plan A vs Plan B side by side; undo history.
 - Real regulations by ZIP: zoning, rooster bans, HOA, cottage food, meat sales, cannabis, business licences.
 - Builder app: edit all data, recipes, sounds and music.
-- **Winter and quiet-season things to do** (see the 3.3.1 discussion): seed starting indoors under lights, planning next year's garden and ordering seeds, winter animal care (frozen water, bedding, heat lamps), firewood, cold frames and winter greens, building and repairs, preserving from storage, cooking and baking, crafts and skills (sewing, woodworking), and winter fun.
+- **More winter things to do:** building and repair projects, cooking and baking from storage, crafts and skills (sewing, woodworking), heat lamps and heated waterers, cutting your own firewood from trees, more winter fun.
 - **Fun and morale things:** a **radio** object with a station list to pick music (helps Morale, maybe chores go faster with music); expand fun items in general (games, books, instruments, porch swing, fire pit, hammock, pets) that feed Morale and other stats.
 - **Bigger building catalog:** fancy and real-life options (see Build 3.2 decisions).
 - **Altitude from ZIP/GPS** instead of typing it.

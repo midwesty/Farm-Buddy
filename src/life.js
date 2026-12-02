@@ -5,7 +5,7 @@ var Life = (function () {
   var S = (typeof Sim !== "undefined") ? Sim : require("./sim.js");
   var L = {};
   var DAY = 1440;
-  var TASK_PRI = { feed: 1, eggs: 2, process: 3, water: 4, harvest: 5, preserve: 5, honey: 6, shear: 6, plant: 7, weed: 8 };
+  var TASK_PRI = { feed: 1, ice: 1, eggs: 2, process: 3, water: 4, harvest: 5, preserve: 5, startseeds: 6, honey: 6, shear: 6, bedding: 7, plant: 7, weed: 8, splitwood: 9 };
 
   // ---------- helpers ----------
   function rng(st) { st.seed = (st.seed * 16807) % 2147483647; return st.seed / 2147483647; }
@@ -16,8 +16,8 @@ var Life = (function () {
   L.clock = function (min) { var h = Math.floor(min / 60), m = min % 60, ap = h >= 12 ? "PM" : "AM", hh = h % 12 || 12; return hh + ":" + (m < 10 ? "0" : "") + m + " " + ap; };
   L.dateLabel = function (st) { return L.date(st).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }); };
   L.dayLength = function (doy) { return 12 + 3 * Math.sin(2 * Math.PI * (doy - 80) / 365); };
-  function blankStats() { return { harvestLb: 0, eggs: 0, saved: 0, groceries: 0, feed: 0, income: 0, living: 0, spoiledLb: 0, fees: 0, tasksDone: 0, homeMeals: 0, meals: 0 }; }
-  function addStat(st, k, v) { st.stats.today[k] += v; st.stats.year[k] += v; }
+  function blankStats() { return { harvestLb: 0, eggs: 0, saved: 0, groceries: 0, feed: 0, income: 0, living: 0, spoiledLb: 0, fees: 0, tasksDone: 0, homeMeals: 0, meals: 0, seeds: 0, heatSaved: 0 }; }
+  function addStat(st, k, v) { st.stats.today[k] = (st.stats.today[k] || 0) + v; st.stats.year[k] = (st.stats.year[k] || 0) + v; }
   function ev(evs, o) { evs.push(o); }
   function mood(st, m, id) {
     var md = D.moods[id]; if (!md) return;
@@ -74,6 +74,28 @@ var Life = (function () {
     if (o.animals && !o.a) o.a = { fed: true, eggs: {}, batch: {}, born: st.time.day };
   }
   L.initObj = initObj;
+  // ---------- firewood and the wood stove ----------
+  function fmtCord(c) { var q = Math.round(c * 4) / 4; return (q === 0.25 ? "a quarter" : q === 0.5 ? "half a" : q === 0.75 ? "three quarters of a" : q === 1 ? "a" : q + "") + " cord"; }
+  L.fmtCord = fmtCord;
+  function woodpiles(st) { return st.objects.filter(function (o) { return o.type === "woodpile"; }); }
+  L.wood = function (st) { var s = 0, u = 0, cap = 0; woodpiles(st).forEach(function (o) { s += o.split || 0; u += o.unsplit || 0; cap += D.items.woodpile.cordCap; }); return { split: s, unsplit: u, cap: cap }; };
+  L.buyWood = function (st, kind, cords) {
+    var w = L.wood(st); if (!w.cap) return { ok: false, reason: "Put down a woodpile first (Build, Misc)" };
+    if (w.split + w.unsplit + cords > w.cap + 1e-6) return { ok: false, reason: "Your woodpile is full. Add another woodpile for more room." };
+    var cost = cords * (kind === "split" ? D.winter.cordSplit : D.winter.cordUnsplit), o = woodpiles(st).find(function (q) { return (q.split || 0) + (q.unsplit || 0) + cords <= D.items.woodpile.cordCap + 1e-6; }) || woodpiles(st)[0];
+    if (kind === "split") o.split = (o.split || 0) + cords; else { o.unsplit = (o.unsplit || 0) + cords; addTask(st, "splitwood", o, cords * D.winter.splitHrsPerCord * 60, { unique: true }); }
+    st.money -= cost; addStat(st, "living", cost); return { ok: true, cost: cost, obj: o };
+  };
+  function woodStove(st, evs) {
+    st.fireToday = false; if (!st.objects.some(function (o) { return o.type === "woodstove"; }) || !st.weather) return;
+    var avg = (st.weather.low + st.weather.high) / 2, hdd = Math.max(0, 65 - avg); if (hdd < 3) return;
+    var h = houseObj(st), sqft = h ? S.dims(h).w * S.dims(h).d : 1500, sc = sqft / D.winter.houseSqftRef, W = D.winter;
+    var burn = hdd * W.cordsPerHDD * sc, piles = woodpiles(st).filter(function (o) { return (o.split || 0) > 0; }), have = piles.reduce(function (a, o) { return a + o.split; }, 0);
+    if (have < burn) { ev(evs, { t: "toast", type: "warn", msg: "Out of split firewood, so the furnace is doing all the heating. Buy or split more.", key: "nowood" }); return; }
+    piles.forEach(function (o) { var t = Math.min(o.split, burn); o.split -= t; burn -= t; });
+    var saved = hdd * W.heatPerHDD * W.stoveShare * sc; st.money += saved; addStat(st, "saved", saved); addStat(st, "heatSaved", saved); st.fireToday = true;
+    if (have - hdd * W.cordsPerHDD * sc < 0.15) ev(evs, { t: "toast", type: "warn", msg: "Firewood is running low", key: "lowwood" });
+  }
   L.onCropChanged = function (st, o) { o.g = null; if (o.crop) initObj(st, o); };
 
   // ---------- weather ----------
@@ -186,7 +208,7 @@ var Life = (function () {
   // ---------- tasks ----------
   function cropMinutes(st, o) { var cl = S.cropLine(st, o, undefined, S.climate(st)); return Math.max(10, cl.laborHrs * 60); }
   function addTask(st, type, o, minutes, extra) {
-    var daily = type === "water" || type === "feed" || type === "weed" || type === "plant";
+    var daily = type === "water" || type === "feed" || type === "weed" || type === "plant" || type === "ice" || type === "startseeds" || type === "bedding";
     if (!(extra && extra.unique) && st.tasks.some(function (t) { return t.type === type && t.objId === o.id && (!t.done || (daily && t.day === st.time.day)); })) return null;
     var who = (st.chores[type] && st.chores[type].who) || "any";
     var t = { id: "t" + (st.nextId++), type: type, objId: o.id, left: Math.max(1, minutes), total: Math.max(1, minutes), who: who, by: null, day: st.time.day, done: false };
@@ -206,7 +228,11 @@ var Life = (function () {
         if ((growingBed || bedPerennial) && !rain && !o.drip && c.water > 0) addTask(st, "water", o, M * 0.3 / waterDays);
         if (growingBed && g.weeds >= 7) addTask(st, "weed", o, M * 0.25 / (seasonDays / 7));
         if (g.st === "ready" && g.accum >= (c.pick === "multi" ? 0.75 : 0.01)) addTask(st, "harvest", o, Math.min(120, 3 + g.accum * Math.max(0.6, M * 0.3 / Math.max(1, S.cropLine(st, o).mid))));
-        if (g.st === "planned" && plantWindow(st, c)) addTask(st, "plant", o, Math.min(240, M * 0.15));
+        if (g.st === "planned" && plantWindow(st, c, o)) addTask(st, "plant", o, Math.min(240, M * 0.15));
+        // start transplants indoors a few weeks before the last frost
+        if (c.indoorWeeks && (g.st === "planned" || g.st === "resting") && !g.started && !protectedBed(o)) {
+          var sw = cl.lastFrost - c.indoorWeeks * 7; if (doy >= sw && doy <= sw + 21) addTask(st, "startseeds", o, Math.min(60, 10 + plantsIn(o, c) * 0.3));
+        }
       }
       if (o.animals && o.a) {
         var n = 0, mins = 0, groups = {};
@@ -215,19 +241,50 @@ var Life = (function () {
         if (n) addTask(st, "feed", o, Math.max(5, mins * 0.7));
         var eggsWaiting = Object.keys(o.a.eggs).reduce(function (s, k) { return s + o.a.eggs[k]; }, 0);
         if (eggsWaiting >= 1) addTask(st, "eggs", o, Math.max(3, mins * 0.3));
+        // winter: water freezes overnight; bedding gets changed every week
+        if (st.weather && st.weather.low <= 32 && st.time.min < 720) addTask(st, "ice", o, 4 + n * 0.2);
+        if (st.time.day - (o.a.beddingDay != null ? o.a.beddingDay : (o.a.beddingDay = st.time.day)) >= D.winter.beddingDays) addTask(st, "bedding", o, 10 + n);
       }
     });
   }
   L.genTasks = genTasks;
-  function plantWindow(st, c) {
+  function plantsIn(o, c) { var m = S.dims(o); return Math.max(1, Math.round(m.w * m.d / (c.sqftPerPlant || 1))); }
+  L.plantsIn = plantsIn;
+  // seeds: ordered early in winter they're cheaper; otherwise bought at planting time
+  function seasonYear(st) { var d = L.date(st), doy = L.doy(st); return d.getFullYear() + (doy >= 305 ? 1 : 0); }
+  L.seedOrder = function (st) {
+    var yr = seasonYear(st), have = (st.seedOrders && st.seedOrders[yr]) || [], list = {}, doy = L.doy(st);
+    st.objects.forEach(function (o) { var c = o.crop && D.crops[o.crop]; if (!c || isPerennial(c) || !o.g) return; var n = plantsIn(o, c); list[c.id] = (list[c.id] || 0) + n; });
+    var rows = Object.keys(list).map(function (k) { var c = D.crops[k]; return { crop: k, name: c.name, plants: list[k], cost: Math.max(1.5, list[k] * (c.startCost || 0.05)) * (1 - D.winter.earlyOrderOff), have: have.indexOf(k) >= 0 }; });
+    return { year: yr, open: doy >= 305 || doy <= D.winter.orderBy, rows: rows, total: rows.filter(function (r) { return !r.have; }).reduce(function (a, r) { return a + r.cost; }, 0) };
+  };
+  L.orderSeeds = function (st) {
+    var so = L.seedOrder(st); if (!so.open) return { ok: false, reason: "Seed catalogs ship from November to mid-March. At planting time you'll buy seeds at the store instead." };
+    var todo = so.rows.filter(function (r) { return !r.have; }); if (!todo.length) return { ok: false, reason: "You've already ordered seeds for everything in the plan." };
+    st.seedOrders = st.seedOrders || {}; st.seedOrders[so.year] = (st.seedOrders[so.year] || []).concat(todo.map(function (r) { return r.crop; }));
+    st.money -= so.total; addStat(st, "seeds", so.total);
+    return { ok: true, cost: so.total, n: todo.length, year: so.year };
+  };
+  function seedCost(st, o, c) {
+    var yr = seasonYear(st), ordered = st.seedOrders && st.seedOrders[yr] && st.seedOrders[yr].indexOf(c.id) >= 0;
+    return ordered ? 0 : Math.max(1.5, plantsIn(o, c) * (c.startCost || 0.05)) * D.winter.seedMarkup;
+  }
+  L.seedCost = seedCost;
+  function protectedBed(o) { return !!(o && D.items[o.type] && D.items[o.type].protect); }
+  L.protectedBed = protectedBed;
+  function plantWindow(st, c, o) {
     var cl = S.climate(st), doy = L.doy(st), lf = cl.lastFrost, ff = cl.firstFrost, dtm = c.dtm || 60;
-    if (c.tender) return doy >= lf && doy + dtm * 0.9 <= ff;
+    // cold frames and greenhouses: cold-hardy greens can go in through fall and winter
+    if (protectedBed(o) && c.coldHardy && (doy >= ff - 60 || doy <= lf)) return true;
+    if (protectedBed(o) && c.tender) return doy >= lf - 21 && doy + dtm * 0.9 <= ff + 21;
+    if (c.tender) return doy >= lf + 10 && doy + dtm * 0.9 <= ff; // tender crops wait until a week or two after the average last frost
     return doy >= lf - 28 && doy + dtm * 0.7 <= ff + 28;
   }
   L.plantWindow = plantWindow;
   function taskAllowed(st, m, t) {
     var age = m.age; if (t.type === "process") return (age === "adult" || age === "elder") && m.traits.indexOf("squeamish") < 0;
     if (t.type === "preserve") return age !== "child";
+    if (t.type === "splitwood") return age === "adult" || age === "elder" || age === "teen"; // axes: no little kids
     if (t.type === "honey") return age !== "child" && m.traits.indexOf("beeallergy") < 0;
     var o = S.getObj(st, t.objId);
     if (o && o.crop === "cannabis") return age === "adult" || age === "elder";
@@ -256,10 +313,26 @@ var Life = (function () {
     var c = o.crop && D.crops[o.crop], g = o.g;
     if (t.type === "water" && g) g.dry = 0;
     if (t.type === "weed" && g) g.weeds = 0;
+    if (t.type === "startseeds" && g) {
+      var lights = st.objects.some(function (q) { return q.type === "seedshelf"; });
+      g.started = st.time.day; g.startLights = lights; var sc0 = seedCost(st, o, c); if (sc0) { st.money -= sc0; addStat(st, "seeds", sc0); } g.seedPaid = true;
+      ev(evs, { t: "toast", type: "good", msg: m.name + " started " + c.name.toLowerCase() + " seeds " + (lights ? "under the grow lights" : "on a sunny windowsill (a grow-light shelf would do better)"), key: "ss" + c.id });
+    }
+    if (t.type === "ice" && o.a) o.a.iced = st.time.day;
+    if (t.type === "bedding" && o.a) { o.a.beddingDay = st.time.day; st.money -= D.winter.beddingCost; addStat(st, "feed", D.winter.beddingCost); }
+    if (t.type === "splitwood") { var amt = o.unsplit || 0; o.split = (o.split || 0) + amt; o.unsplit = 0; ev(evs, { t: "toast", type: "good", msg: m.name + " split and stacked " + fmtCord(amt) + " of firewood", key: "split" }); ev(evs, { t: "obj", id: o.id }); }
     if (t.type === "plant" && g) {
-      g.st = "growing"; g.stage = 0; g.planted = st.time.day;
+      var head = 0, buyCost = 0, how = "";
+      if (c.indoorWeeks) {
+        var full = Math.min(0.4, c.indoorWeeks * 7 / Math.max(30, c.dtm || 60));
+        if (g.started) { var grown = Math.min(c.indoorWeeks * 1.4, (st.time.day - g.started) / 7) / c.indoorWeeks; head = full * Math.min(1, grown) * (g.startLights ? 1 : D.winter.windowsillFactor); how = g.startLights ? " (your own seedlings)" : " (windowsill seedlings, a bit leggy)"; if (g.startLights) mood(st, m, "seedlings"); }
+        else { head = full * 0.9; buyCost = plantsIn(o, c) * (c.buyStartEach || D.winter.transplantEach); how = " (bought plants for " + S.fmt.money(buyCost) + ")"; }
+      } else if (!g.seedPaid) buyCost = seedCost(st, o, c);
+      if (buyCost) { st.money -= buyCost; addStat(st, "seeds", buyCost); }
+      g.started = null; g.seedPaid = false;
+      g.st = "growing"; g.stage = head; g.planted = st.time.day; g.how = how;
       var cl = S.cropLine(st, o), v = rng(st); g.target = cl.lo + (cl.hi - cl.lo) * v; g.accum = 0; g.picked = 0;
-      ev(evs, { t: "obj", id: o.id }); ev(evs, { t: "toast", type: "good", msg: m.name + " planted " + c.name.toLowerCase(), key: "plant" + c.id });
+      ev(evs, { t: "obj", id: o.id }); ev(evs, { t: "toast", type: "good", msg: m.name + " planted " + c.name.toLowerCase() + how, key: "plant" + c.id });
     }
     if (t.type === "harvest" && g) {
       var lb = g.accum; g.accum = 0;
@@ -447,8 +520,8 @@ var Life = (function () {
       if (!t) { m.mode = "free"; wander(st, m); m.freeMin++; return; }
       m.task = t.id;
       var o = S.getObj(st, t.objId); if (!o) { t.done = true; m.task = null; return; }
-      var tp = t.type === "preserve" ? L.doorPoint(st) : L.taskPoint(st, o);
-      if (moveToward(m, tp, 180)) { if (t.type === "preserve") m.where = "in"; workOn(st, m, t, evs); }
+      var indoors = t.type === "preserve" || t.type === "startseeds", tp = indoors ? L.doorPoint(st) : L.taskPoint(st, o);
+      if (moveToward(m, tp, 180)) { if (indoors) m.where = "in"; workOn(st, m, t, evs); }
       return;
     }
     wander(st, m); m.freeMin++;
@@ -519,7 +592,7 @@ var Life = (function () {
     st.pantry = st.pantry.filter(function (p) { if (p.spoil < st.time.day) { spoiled += p.bucket === "eggs" ? p.qty / 8 : p.qty; names[p.name] = 1; return false; } return true; });
     if (spoiled > 0.05) { addStat(st, "spoiledLb", spoiled); ev(evs, { t: "toast", type: "warn", msg: Object.keys(names).slice(0, 2).join(" and ") + " went bad. Into the compost.", key: "spoil" }); st.household.members.forEach(function (m) { mood(st, m, "spoiled"); }); }
     // crops
-    var frostHit = false;
+    var frostHit = false, frostNip = false;
     st.objects.forEach(function (o) {
       var c = o.crop && D.crops[o.crop]; if (!c) return; initObj(st, o); var g = o.g, before = g.st + Math.floor((g.stage || 0) * 4);
       if (isPerennial(c)) {
@@ -532,11 +605,15 @@ var Life = (function () {
         g.weeds = (g.weeds || 0) + (c.kind === "tree" ? 0 : 1);
       } else {
         if (g.st === "growing" || g.st === "ready") {
-          if (c.tender && st.weather.frost) { g.st = "dead"; g.deadDay = st.time.day; g.accum = 0; frostHit = true; }
+          var prot = protectedBed(o), hi = st.weather.high, inSea = doy >= lf - 7 && doy <= ff;
+          var lightFrost = st.weather.frost && st.weather.low > 29; // a light frost (30–32°F) nips tender plants; a hard freeze kills them
+          if (c.tender && lightFrost && !prot) { g.target *= 0.85; frostNip = true; }
+          if (c.tender && st.weather.frost && !lightFrost && !(prot && st.weather.low > 20)) { g.st = "dead"; g.deadDay = st.time.day; g.accum = 0; frostHit = true; }
           else {
-            var grows = !c.tender || (doy >= lf - 7 && doy <= ff);
+            // out of season, hardy crops only grow on mild days (cold frames and greenhouses keep them going)
+            var grows = c.tender ? (inSea || (prot && hi > 45)) : (inSea || hi > (prot ? 25 : 45)), rate = inSea ? 1 : 0.5;
             if (g.st === "growing" && grows) {
-              if ((g.dry || 0) > 0) g.target *= 0.97; else g.stage += 1 / Math.max(20, c.dtm || 60);
+              if ((g.dry || 0) > 0) g.target *= 0.97; else g.stage += rate / Math.max(20, c.dtm || 60);
               if (g.weeds > 14) g.target *= 0.99;
               if (g.stage >= 1) {
                 g.stage = 1; g.st = "ready";
@@ -548,28 +625,33 @@ var Life = (function () {
               g.accum += g.target / g.harvestDays; g.pickedDays++;
               if (g.pickedDays >= g.harvestDays) { g.st = "resting"; g.stage = 0; }
             }
-            if (g.st === "ready" && c.pick !== "multi" && !c.tender && doy > ff + 35) { g.st = "dead"; g.deadDay = st.time.day; }
+            if (g.st === "ready" && c.pick !== "multi" && !c.tender && doy > ff + 35 && !prot) { g.st = "dead"; g.deadDay = st.time.day; }
             g.weeds = (g.weeds || 0) + 1; g.dry = 0;
           }
         }
         if (g.st === "dead" && st.time.day - g.deadDay > 5) { g.st = "resting"; g.stage = 0; }
-        if (g.st === "resting" && doy >= Math.max(1, lf - 60) && doy <= ff - 30 && st.time.day - (g.restDay || -999) > 20) g.st = "planned";
+        if (g.st === "resting" && ((doy >= Math.max(1, lf - 60) && doy <= ff - 30) || (protectedBed(o) && c.coldHardy)) && st.time.day - (g.restDay || -999) > 20) g.st = "planned";
         if (g.st === "resting" && g.restDay == null) g.restDay = st.time.day;
         if (g.st !== "resting") g.restDay = null;
         if (g.st === "resting" && g.replant) { g.st = "planned"; g.replant = false; }
       }
       if (g.st + Math.floor((g.stage || 0) * 4) !== before) ev(evs, { t: "obj", id: o.id });
     });
+    if (frostNip && !frostHit) ev(evs, { t: "toast", type: "warn", msg: "A light frost nipped the tender plants. They'll pull through, a bit set back.", key: "frostnip" });
     if (frostHit) { ev(evs, { t: "toast", type: "bad", msg: "Frost killed the tender crops.", key: "frostkill" }); st.household.members.forEach(function (m) { mood(st, m, "frost"); }); }
     // animals
     var dl = L.dayLength(doy), lay = Math.max(0.2, Math.min(1.2, (dl - 10) / 4));
+    // yesterday's frozen water that nobody broke
+    st.objects.forEach(function (o) { if (o.a) { o.a.thirsty = !!(o.a.iceDay === st.time.day - 1 && o.a.iced !== st.time.day - 1); o.a.iceDay = st.weather && st.weather.low <= 32 ? st.time.day : o.a.iceDay; } });
+    if (st.objects.some(function (o) { return o.a && o.a.thirsty; })) ev(evs, { t: "toast", type: "warn", msg: "The animals' water stayed frozen yesterday. They're laying less.", key: "thirsty" });
+    woodStove(st, evs);
     st.objects.forEach(function (o) {
       if (!o.animals) return; initObj(st, o); var A = o.a;
       Object.keys(o.animals).forEach(function (k) {
         var a = D.animals[k], n = o.animals[k]; if (!n) return;
         if (A.fed) Object.keys(a.products).forEach(function (p) {
           var pr = D.products[p]; if (!pr || pr.bucket !== "eggs") return;
-          var r = a.products[p], mid = (r[0] + r[1]) / 2, f = (p === "gooseEggs" || p === "emuEggs") ? (doy > lf - 60 && doy < lf + 60 ? 3 : 0) : lay;
+          var r = a.products[p], mid = (r[0] + r[1]) / 2, f = ((p === "gooseEggs" || p === "emuEggs") ? (doy > lf - 60 && doy < lf + 60 ? 3 : 0) : lay) * (A.thirsty ? 0.6 : 1);
           A.eggs[p] = (A.eggs[p] || 0) + mid / 365 * n * f;
           if (A.eggs[p] > n * 4) A.eggs[p] = n * 4; // eggs left too long get broken or go bad
         });
@@ -680,6 +762,7 @@ var Life = (function () {
     if (tm.min >= DAY) { tm.min = 0; tm.day++; daily(st, evs); }
     if (tm.min === 300) genTasks(st);
     if (tm.min % 60 === 0 && tm.min >= 360 && tm.min <= 1200) genTasks(st);
+    if (tm.min % 60 === 0 && st.fireToday && (tm.min >= 1020 || tm.min < 480)) st.household.members.forEach(function (m) { if (m.where === "in" && m.mode !== "sleep") mood(st, m, "cozyFire"); });
     if (tm.min % 60 === 0 && L.radioOn(st)) st.household.members.forEach(function (m) { if (m.where === "in" && m.mode !== "sleep") mood(st, m, "music"); }); // new harvests and eggs show up through the day
     if (tm.min === 360 && tm.day > 0) { var a = makeAlmanac(st); ev(evs, { t: "almanac", a: a }); }
     st.household.members.forEach(function (m) { L.ensurePerson(st, m); personMinute(st, m, evs); });
@@ -712,7 +795,7 @@ var Life = (function () {
     genTasks(st); return true;
   };
   // ---------- things to do around the house ----------
-  var HOME_ACTS = { eat: ["fridge", "range", "table", "island"], sleep: ["bed2", "bed1", "bunk"], relax: ["sofa", "tv", "bookshelf"], radio: ["radio"] };
+  var HOME_ACTS = { eat: ["fridge", "range", "table", "island"], sleep: ["bed2", "bed1", "bunk"], relax: ["sofa", "tv", "bookshelf", "woodstove"], radio: ["radio"], seeds: ["seedshelf"] };
   L.homeActs = HOME_ACTS;
   // the closest thing you can use inside the house, within reach
   L.homeActionNear = function (st, x, z, reach) {
@@ -724,7 +807,17 @@ var Life = (function () {
     });
     return best;
   };
-  L.actionLabel = function (st, kind) { if (kind === "sleep") { var mn = st.time.min; return mn >= 1200 || mn < 300 ? "Sleep" : "Nap"; } return { eat: "Eat", relax: "Relax", radio: "Radio" }[kind] || "Do job"; };
+  L.actionLabel = function (st, kind) { if (kind === "sleep") { var mn = st.time.min; return mn >= 1200 || mn < 300 ? "Sleep" : "Nap"; } return { eat: "Eat", relax: "Relax", radio: "Radio", seeds: "Start seeds" }[kind] || "Do job"; };
+  // do every waiting job of one indoor kind yourself (time passes while you work)
+  L.doIndoor = function (st, m, type) {
+    var list = st.tasks.filter(function (t) { return t.type === type && !t.done; }); if (!list.length) return { ok: false, reason: type === "startseeds" ? "Nothing to start yet. Seed starting begins 4 to 10 weeks before your last frost (" + L.frostLabel(st) + ")." : "Nothing to do here right now" };
+    var mins = Math.round(list.reduce(function (a, t) { return a + t.left; }, 0)), evs = []; m.where = "in";
+    list.forEach(function (t) { t.by = m.id; });
+    for (var i = 0; i < mins; i++) minute(st, evs);
+    list.forEach(function (t) { if (!t.done) completeTask(st, t, m, evs); });
+    m.xp[D.taskSkill[type] || "gardening"] = (m.xp[D.taskSkill[type] || "gardening"] || 0) + mins * 0.6;
+    return { ok: true, evs: evs, mins: mins, n: list.length };
+  };
   L.nap = function (st, m) {
     if (m.needs.rested > 85) return { ok: false, reason: m.name + " isn't tired" };
     var evs = []; m.where = "in"; m.napUntil = L.abs(st) + 45; mood(st, m, "nap");
@@ -747,14 +840,16 @@ var Life = (function () {
     if (type === "water" && o.g) return addTask(st, "water", o, Math.max(3, cropMinutes(st, o) * 0.3 / 120));
     if (type === "harvest" && o.g && o.g.accum > 0.01) return addTask(st, "harvest", o, 3 + o.g.accum * 1.5);
     if (type === "feed" && o.a) { genTasks(st); return st.tasks.find(function (x) { return x.objId === o.id && x.type === "feed" && !x.done; }); }
-    if (type === "plant" && o.g && o.g.st === "planned") return plantWindow(st, D.crops[o.crop]) ? addTask(st, "plant", o, Math.min(240, cropMinutes(st, o) * 0.15)) : null;
+    if (type === "plant" && o.g && o.g.st === "planned") return plantWindow(st, D.crops[o.crop], o) ? addTask(st, "plant", o, Math.min(240, cropMinutes(st, o) * 0.15)) : null;
     return null;
   };
+  L.frostLabel = function (st) { var cl = S.climate(st), d = new Date(2027, 0, cl.lastFrost); return d.toLocaleDateString("en-US", { month: "long", day: "numeric" }); };
   L.cropStatus = function (st, o) {
     var g = o.g, c = D.crops[o.crop]; if (!g || !c) return "";
     var cl = S.climate(st), lf = cl.lastFrost;
     switch (g.st) {
-      case "planned": return plantWindow(st, c) ? "Ready to plant" : "Waiting for planting season";
+      case "planned": if (g.started) return "Seedlings growing " + (g.startLights ? "under the lights" : "on the windowsill") + ", started " + (st.time.day - g.started) + " days ago" + (plantWindow(st, c, o) ? ". Ready to plant out" : "");
+        return plantWindow(st, c, o) ? "Ready to plant" : "Waiting for planting season";
       case "growing": return "Growing, " + Math.round(g.stage * 100) + "% of the way" + ((g.dry || 0) ? ", needs water" : "");
       case "ready": return "Ready to pick: " + (Math.round(g.accum * 10) / 10) + " lb waiting";
       case "dead": return "Killed by frost. Clears itself in a few days";
@@ -770,6 +865,7 @@ var Life = (function () {
     st.pantry = st.pantry || []; st.tasks = st.tasks || []; st.inbox = st.inbox || []; st.almanacs = st.almanacs || []; st.eatPrefs = st.eatPrefs || {};
     st.stats = st.stats || { today: blankStats(), year: blankStats() }; st.chores = st.chores || {};
     Object.keys(TASK_PRI).forEach(function (k) { if (!st.chores[k]) st.chores[k] = { who: "any" }; });
+    st.objects.forEach(function (o) { if (o.type === "woodpile" && o.split == null) { o.split = 0.5; o.unsplit = 0; } });
     if (!st.controlled) st.controlled = st.household.members[0].id;
     // older saves: walking in first person used to switch autopilot off and could leave it stuck off
     if (!st.apFix) { st.household.members.forEach(function (m) { m.autopilot = true; }); st.apFix = 1; }

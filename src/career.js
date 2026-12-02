@@ -66,7 +66,7 @@
   // what's within reach in first person: a chore, or something in the house to use
   C.nearAction = function (s, m) {
     var best = null, bd = 14;
-    s.objects.forEach(function (o) { var p = Life.taskPoint(s, o), d = Math.hypot(p.x - m.pos.x, p.z - m.pos.z); if (d < bd) { var t = s.tasks.find(function (x) { return x.objId === o.id && !x.done && Life.taskAllowed(s, m, x); }); if (t) { best = { task: t, dist: d }; bd = d; } } });
+    s.objects.forEach(function (o) { var p = Life.taskPoint(s, o), d = Math.hypot(p.x - m.pos.x, p.z - m.pos.z); if (d < bd) { var t = s.tasks.find(function (x) { return x.objId === o.id && !x.done && x.type !== "startseeds" && Life.taskAllowed(s, m, x); }); if (t) { best = { task: t, dist: d }; bd = d; } } });
     var h = Life.homeActionNear(s, m.pos.x, m.pos.z, 5);
     if (h && (!best || h.dist < best.dist + 2)) return { home: h };
     return best;
@@ -85,6 +85,7 @@
     }
     else if (kind === "relax") { r = Life.relax(s, m); App.Toast.show(r.msg, { type: "good", key: "relax" }); }
     else if (kind === "radio") { Cmd.radioOpen(); return; }
+    else if (kind === "seeds") { r = Life.doIndoor(s, m, "startseeds"); if (!r.ok) { App.Toast.show(r.reason, { type: "info", key: "seedsno" }); return; } C.handle(r.evs); App.Toast.show(m.name + " started " + r.n + " trays of seeds (" + r.mins + " minutes)", { type: "good", key: "seedsdone" }); C.renderClock(); }
     App.changed({ sheet: App.sheet === "person" });
   }
   C.doHome = doHome;
@@ -163,7 +164,12 @@
     return { title: m.name, html: h };
   };
   SH.chores = function () {
-    var s = st(), h = '<p class="muted">Who does each kind of job. "Anyone" lets whoever is free pick it up. Kids only get age-appropriate jobs.</p>';
+    var s = st(), so = Life.seedOrder(s), h = "";
+    if (so.open && so.rows.length) {
+      var todo = so.rows.filter(function (r) { return !r.have; });
+      h += '<div class="card note"><h3>Seed order for ' + so.year + "</h3>" + (todo.length ? '<p>Order from the catalog now and save ' + Math.round(D.winter.earlyOrderOff * 100) + '% compared with buying seeds at planting time. Plants you\'ll start indoors or buy as transplants still need seed if you grow your own.</p><table><tr><th>Crop</th><th class="n">Plants</th><th class="n">Seed</th></tr>' + todo.map(function (r) { return "<tr><td>" + esc(r.name) + '</td><td class="n">' + r.plants + '</td><td class="n">' + money(r.cost) + "</td></tr>"; }).join("") + '</table><div class="row"><button class="btn sm pri" data-cmd="orderSeeds">Order seeds (' + money(so.total) + ")</button></div>" : "<p>✓ Seeds are ordered for everything in the plan.</p>") + "</div>";
+    }
+    h += '<p class="muted">Who does each kind of job. "Anyone" lets whoever is free pick it up. Kids only get age-appropriate jobs.</p>';
     var opts = [["any", "Anyone"]].concat(s.household.members.map(function (m) { return [m.id, m.name]; }));
     h += "<h3>Assignments</h3>" + Object.keys(D.taskNames).map(function (k) {
       return '<div class="row"><label>' + esc(D.taskNames[k]) + '<select data-cbind="' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (s.chores[k].who === o[0] ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select></label></div>";
@@ -221,10 +227,17 @@
       h += '<p class="note"><b>Now:</b> ' + esc(Life.cropStatus(s, o)) + "</p><div class=\"row\">";
       if (g.st === "ready" && g.accum > 0.01) h += '<button class="btn sm pri" data-cmd="objTask" data-arg="harvest">Pick it next</button>';
       if ((g.st === "growing" || g.st === "ready") && !o.drip) h += '<button class="btn sm" data-cmd="objTask" data-arg="water">Water it next</button>';
-      if (g.st === "planned" && Life.plantWindow(s, c)) h += '<button class="btn sm pri" data-cmd="objTask" data-arg="plant">Plant it next</button>';
-      if (g.st === "resting" && !Life.isPerennial(c)) h += '<button class="btn sm" data-cmd="replant">' + (Life.plantWindow(s, c) ? "Plant again now" : "Plant again next season") + "</button>";
+      if (g.st === "planned" && Life.plantWindow(s, c, o)) h += '<button class="btn sm pri" data-cmd="objTask" data-arg="plant">Plant it next</button>';
+      if (g.st === "resting" && !Life.isPerennial(c)) h += '<button class="btn sm" data-cmd="replant">' + (Life.plantWindow(s, c, o) ? "Plant again now" : "Plant again next season") + "</button>";
       h += "</div>";
     }
+    if (o.type === "woodpile") {
+      var w = Life.wood(s);
+      h += '<p class="note"><b>Firewood:</b> ' + (Math.round((o.split || 0) * 100) / 100) + " cord split and stacked" + ((o.unsplit || 0) ? ", " + (Math.round(o.unsplit * 100) / 100) + " cord still to split" : "") + " · holds " + D.items.woodpile.cordCap + " cords</p>";
+      h += '<p class="muted">' + (s.objects.some(function (q) { return q.type === "woodstove"; }) ? "The wood stove burns it on cold days and cuts the heating bill." : "Add a wood stove inside the house (Build, Furniture) to burn it.") + " A cord is a stack 4 ft high, 4 ft deep and 8 ft long.</p>";
+      h += '<div class="row"><button class="btn sm" data-cmd="buyWood" data-arg="split">Buy half a cord, split (' + money(D.winter.cordSplit / 2) + ')</button><button class="btn sm" data-cmd="buyWood" data-arg="unsplit">Buy half a cord to split yourself (' + money(D.winter.cordUnsplit / 2) + ')</button></div>';
+    }
+    if (o.type === "seedshelf") h += '<p class="note">Seeds get started here ' + "4 to 10 weeks before your last frost (around " + Life.frostLabel(s) + "). Chores show up on their own for anything in the plan that does better from transplants.</p>";
     if (o.animals && o.a) {
       var eggs = Object.keys(o.a.eggs).reduce(function (a, k) { return a + Math.floor(o.a.eggs[k]); }, 0);
       h += '<p class="note"><b>Today:</b> ' + (o.a.fed ? "fed ✓" : "not fed yet ✗") + (eggs ? " · " + eggs + " eggs waiting" : "") + Object.keys(o.a.batch || {}).map(function (k) { var b = o.a.batch[k]; return " · " + D.animals[k].name.toLowerCase() + " batch: day " + (s.time.day - b.start) + " of " + D.animals[k].batchWeeks * 7; }).join("") + '</p><div class="row">';
@@ -270,6 +283,8 @@
         '</div><div class="row"><button class="btn" data-cmd="radioSet" data-arg="">Turn it off</button><button class="btn pri" data-cmd="modalClose">Done</button></div>');
     },
     radioSet: function (id) { var s = st(); Audio2.unlock(); Life.setRadio(s, id || null); C.syncRadio(); App.closeModal(); var r = D.radioStations.find(function (x) { return x.id === id; }); App.Toast.show(r ? "Radio on: " + r.name : "Radio off", { type: "info", key: "radio" }); },
+    buyWood: function (kind) { var s = st(), r = Life.buyWood(s, kind, 0.5); if (!r.ok) { App.Toast.show(r.reason, { type: "warn", key: "wood" }); return; } App.Toast.show("Half a cord " + (kind === "split" ? "of split firewood delivered" : "of logs delivered. Splitting it is on the chore list") + " (" + money(r.cost) + ")", { type: "good", key: "wood" }); R.rebuildObj(s, r.obj.id); App.changed({}); },
+    orderSeeds: function () { var s = st(), r = Life.orderSeeds(s); if (!r.ok) { App.Toast.show(r.reason, { type: "info", key: "seeds" }); return; } App.Toast.show("Seeds ordered for " + r.n + " crops (" + money(r.cost) + "). They'll be here when it's time.", { type: "good", key: "seeds" }); App.changed({}); },
     eatNow: function () { var s = st(), m = s.household.members.find(function (x) { return x.id === s.controlled; }); if (!m) return; var r = Life.eatNow(s, m); if (!r.ok) { App.Toast.show(r.reason, { type: "info", key: "eatno" }); return; } C.handle(r.evs); App.Toast.show(m.name + " ate", { type: "good", key: "ate" }); },
     stayHome: function () { var s = st(), m = s.household.members.find(function (x) { return x.id === s.controlled; }); if (!m) return; m.stayHome = s.time.day; App.Toast.show(m.name + " is staying home today. No pay for today.", { type: "warn", key: "stay" }); },
     autopilot: function (id) { var m = st().household.members.find(function (x) { return x.id === id; }); m.autopilot = !m.autopilot; App.renderSheet(); },
@@ -288,7 +303,7 @@
       Life.queueTask(s, m, t); if (!m.autopilot && R.view !== "fp") m.autopilot = true;
       App.Toast.show(m.name + " will " + D.taskNames[type].toLowerCase() + " next", { type: "info", key: "q" }); App.renderSheet();
     },
-    replant: function () { var s = st(), o = Sim.getObj(s, App.sel); if (!o || !o.g) return; o.g.st = "planned"; o.g.stage = 0; if (Life.plantWindow(s, D.crops[o.crop])) Life.taskFor(s, o, "plant"); App.Toast.show(Life.plantWindow(s, D.crops[o.crop]) ? "Planting added to the chores" : "It'll be planted when the season opens", { type: "info" }); App.renderSheet(); },
+    replant: function () { var s = st(), o = Sim.getObj(s, App.sel); if (!o || !o.g) return; o.g.st = "planned"; o.g.stage = 0; if (Life.plantWindow(s, D.crops[o.crop], o)) Life.taskFor(s, o, "plant"); App.Toast.show(Life.plantWindow(s, D.crops[o.crop]) ? "Planting added to the chores" : "It'll be planted when the season opens", { type: "info" }); App.renderSheet(); },
     eatPref: function (a) { var p = a.split(":"); if (p[1] === "normal") delete st().eatPrefs[p[0]]; else st().eatPrefs[p[0]] = p[1]; App.renderSheet(); },
     careerToggle: function (k) { st().settings[k] = !st().settings[k]; App.renderSheet(); },
     inbox: function (a) { var p = a.split(":"), r = Life.resolveInbox(st(), p[0], p[1]); if (r) C.handle(r.evs); App.renderSheet(); C.renderRailBadges(); },

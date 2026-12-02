@@ -49,7 +49,7 @@ var R = (function () {
   // add a part (mesh + ink hull) to a group
   function P(grp, geo, color, x, y, z, o) {
     o = o || {};
-    var mat = typeof color === "object" ? color : T(color);
+    var mat = typeof color === "object" ? color : o.glow ? (matCache["g" + color] || (matCache["g" + color] = new THREE.MeshBasicMaterial({ color: color }))) : T(color); // glow: lit from inside (lamps, fire)
     var m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0);
     if (o.rx) m.rotation.x = o.rx; if (o.ry) m.rotation.y = o.ry; if (o.rz) m.rotation.z = o.rz;
     if (o.s) m.scale.set(o.s[0], o.s[1], o.s[2]);
@@ -459,7 +459,35 @@ var R = (function () {
     },
     rootcellar: function (g, o, w, d) { P(g, G.sph(1, 14), 0x8ab86a, 0, 0, 0, { s: [w / 2, 3, d / 2] }); P(g, G.box(3, 3.4, 0.4, 0.08), 0x7a5638, 0, 1.7, d / 2 - 0.5); P(g, G.box(3.8, 0.4, 1, 0.05), 0x9a9a9a, 0, 3.6, d / 2 - 0.4); },
     solar: function (g, o, w, d) { for (var r = 0; r < 2; r++) { P(g, G.box(w, 0.2, d / 2 - 0.8, 0.05), 0x2a3a5a, 0, 3 + r * 0.2, -d / 4 + r * d / 2, { rx: -0.45 }); P(g, G.box(0.25, 3, 0.25, 0), 0x8a8a8a, -w / 2 + 1, 1.5, -d / 4 + r * d / 2); P(g, G.box(0.25, 3, 0.25, 0), 0x8a8a8a, w / 2 - 1, 1.5, -d / 4 + r * d / 2); for (var i = 1; i < 6; i++) P(g, G.box(0.05, 0.25, d / 2 - 0.8, 0), 0xb8c8d8, -w / 2 + i * w / 6, 3.12 + r * 0.2, -d / 4 + r * d / 2, { rx: -0.45, ol: false }); } },
-    woodpile: function (g, o, w, d) { for (var y = 0; y < 3; y++) for (var i = 0; i < 6 - y; i++) P(g, G.cyl(0.4, 0.4, d - 0.4, 7), 0x8a5a3a, -w / 2 + 0.8 + i * 1.1 + y * 0.55, 0.4 + y * 0.72, 0, { rx: Math.PI / 2 }); }
+    // the stack grows and shrinks with the split wood; unsplit rounds sit beside it with the chopping block and axe
+    woodpile: function (g, o, w, d) {
+      var full = o.split == null ? 0.5 : Math.max(0, Math.min(1, (o.split || 0) / 2)), rows = Math.max(1, Math.round(1 + full * 4));
+      P(g, G.box(w * 0.75, 0.25, d - 0.2, 0.03), 0x6e5a44, -w * 0.12, 0.12, 0);
+      for (var y = 0; y < rows; y++) for (var i = 0; i < 7 - (y % 2); i++) P(g, G.cyl(0.36, 0.36, d - 0.5, 6), (i + y) % 3 ? 0x8a5a3a : 0x9c6c44, -w / 2 + 0.65 + i * 0.78 + (y % 2) * 0.39, 0.6 + y * 0.62, 0, { rx: Math.PI / 2 });
+      if (o.unsplit) for (var k = 0; k < Math.min(4, Math.ceil(o.unsplit * 6)); k++) P(g, G.cyl(0.55, 0.55, 1.4, 8), 0x7a5232, w / 2 - 0.7 - (k % 2) * 1.2, 0.7, (k < 2 ? -0.5 : 0.7));
+      P(g, G.cyl(0.7, 0.75, 1.2, 9), 0x8a6a48, w / 2 + 0.5, 0.6, -d * 0.1); P(g, G.box(0.08, 1.6, 0.1, 0), 0x6b4a2a, w / 2 + 0.5, 1.6, -d * 0.1, { rz: 0.5 }); P(g, G.box(0.5, 0.35, 0.06, 0.02), 0x8d9096, w / 2 + 0.85, 2.15, -d * 0.1, { rz: 0.5 });
+    },
+    seedshelf: function (g, o, w, d) {
+      for (var x = -1; x <= 1; x += 2) for (var z = -1; z <= 1; z += 2) P(g, G.box(0.12, 6, 0.12, 0), 0xb8bcc4, x * (w / 2 - 0.1), 3, z * (d / 2 - 0.1));
+      for (var k = 0; k < 3; k++) {
+        var y = 0.8 + k * 1.8; P(g, G.box(w, 0.08, d, 0), 0xd8dbe0, 0, y, 0);
+        for (var t = -1; t <= 1; t += 2) { P(g, G.box(w * 0.42, 0.35, d * 0.8, 0.03), 0x2b2b2b, t * w * 0.23, y + 0.22, 0); for (var q = 0; q < 6; q++) P(g, G.sph(0.12, 5), 0x6cbf4a, t * w * 0.23 + (q % 3 - 1) * 0.5, y + 0.5, (q < 3 ? -0.25 : 0.25), { ol: false }); }
+        P(g, G.box(w * 0.85, 0.1, 0.25, 0), 0xfff6c8, 0, y + 1.45, 0, { ol: false, glow: true });
+      }
+    },
+    woodstove: function (g, o, w, d) {
+      for (var x = -1; x <= 1; x += 2) for (var z = -1; z <= 1; z += 2) P(g, G.box(0.18, 0.6, 0.18, 0), 0x1e1e20, x * w * 0.3, 0.3, z * d * 0.25);
+      P(g, G.box(w * 0.8, 2.1, d * 0.7, 0.08), 0x26262a, 0, 1.65, 0); P(g, G.box(w * 0.85, 0.15, d * 0.75, 0.03), 0x333338, 0, 2.75, 0);
+      P(g, G.box(w * 0.45, 0.9, 0.06, 0.02), 0xff9a3c, 0, 1.55, d * 0.36, { ol: false, glow: true }); P(g, G.cyl(0.32, 0.32, 5.5, 10), 0x1e1e20, 0, 5.5, -d * 0.1);
+      P(g, G.box(w * 1.3, 0.1, d * 1.2, 0), 0x9a8a7a, 0, 0.05, 0);
+    },
+    coldframe: function (g, o, w, d) {
+      P(g, G.box(w, 1.2, 0.2, 0.03), 0x9c7a52, 0, 0.6, d / 2 - 0.1); P(g, G.box(w, 2.0, 0.2, 0.03), 0x9c7a52, 0, 1.0, -d / 2 + 0.1);
+      for (var x = -1; x <= 1; x += 2) P(g, G.box(0.2, 1.6, d, 0.03), 0x9c7a52, x * (w / 2 - 0.1), 0.8, 0);
+      soilBed(g, w - 0.4, d - 0.4); if (o.crop) fillCrop(g, o.crop, w - 0.8, d - 0.8, 1.35, 24, o);
+      var glass = new THREE.MeshToonMaterial({ color: 0xdff0f0, gradientMap: gradMap, transparent: true, opacity: 0.35 });
+      P(g, G.box(w, 0.08, d * 1.04, 0), glass, 0, 1.6, 0, { ol: false, rx: -0.27 }); P(g, G.box(0.08, 0.1, d, 0), 0xf7f1e4, 0, 1.65, 0, { rx: -0.27 });
+    }
   };
   // ---------- inside the house ----------
   function legs4(g, w, d, hgt, c) { for (var x = -1; x <= 1; x += 2) for (var z = -1; z <= 1; z += 2) P(g, G.cyl(0.08, 0.08, hgt, 5), c, x * (w / 2 - 0.25), hgt / 2, z * (d / 2 - 0.25), { ol: false }); }

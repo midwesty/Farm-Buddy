@@ -1,18 +1,19 @@
 {
   "tips": {"lot":"Measure your real yard: width and depth in feet, then drag corners to match its shape. Point the north arrow the right way, since sun direction decides where gardens do best.","place":"Tap a spot to move the outline, then tap Place. Red means it overlaps something or sits outside your lot.","bed":"Tap a bed to choose what grows in it. Yields shown are ranges: a rough year, a typical year, and a great year.","ledger":"Cash savings is what you stop spending at the store. Economic profit also subtracts the value of your time, which is where many farms quietly lose money.","household":"Each person eats, may work a job, and may give hours to the farm. Take-home pay per hour is usually well below the paycheck rate once taxes and commuting come out.","surplus":"Food beyond what your household eats is only counted at a quarter of its value, since much of it gets given away, swapped or spoils. Preserving it (Build 2) changes that.","journal":"Log what really happened: pounds harvested, money spent, hours worked. Farm Buddy compares it to the plan so you learn where your numbers are off.","animals":"Animals need housing first. Place a coop, hutch or shed, then tap it to choose who lives there.","trees":"Trees and bushes take years before their first real harvest. Planting them early is the cheapest head start you can buy."},
   "seasonTips": [
-    [-999,-56,"Plan beds and order seeds. Onions and leeks get started indoors about 10 weeks before last frost."],
+    [-999,-56,"Plan beds and order seeds (Chores has the seed order, cheaper before mid-March). Onions and leeks get started indoors about 10 weeks before last frost, under grow lights if you have them."],
     [-56,-42,"Start tomatoes, peppers and eggplant indoors, 6 to 8 weeks before last frost."],
     [-42,-21,"Peas, spinach and onion sets can go out once the soil can be worked."],
     [-21,0,"Cool crops go out now: lettuce, kale, cabbage, carrots, radishes. Hold the tomatoes."],
-    [0,21,"Frost should be behind you. Plant tomatoes, peppers, beans, squash and corn."],
+    [0,10,"Your average last frost is here, but cold snaps still happen. Harden off your seedlings outside a few hours a day. Tomatoes and peppers wait another week or so."],
+    [10,21,"Frost should be behind you. Plant tomatoes, peppers, beans, squash and corn."],
     [21,75,"Water deeply in the morning, mulch to keep weeds down, and pick beans and zucchini often so they keep coming."],
     [75,9999,"Summer harvest is on. Pick daily and plan what you'll preserve."]
   ],
   "fallTips": [
     [-30,0,"First frost is close. Pick tender crops, cure squash and onions, and cover anything you want to keep going."],
     [0,45,"After frost: clear beds into the compost, plant garlic for next year, and mulch the strawberries."],
-    [45,9999,"Winter: hens lay less in short days, beds rest, and it's a good time to plan next year."]
+    [45,9999,"Winter: hens lay less in short days, water freezes overnight, and beds rest. Keep the woodpile stocked, grow greens in a cold frame, and plan next year's garden."]
   ],
   "sounds": {
     "ui_tap": {"synth":"blip","f":660,"d":0.05,"ch":"ui"},

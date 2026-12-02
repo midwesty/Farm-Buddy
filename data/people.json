@@ -28,8 +28,8 @@
   "skillFamilies": ["Growing","Animals","Kitchen","Making","Building","Business"],
   "skillLevels": ["beginner","novice","competent","expert"],
   "xpLevels": {"beginner":0,"novice":600,"competent":3000,"expert":12000},
-  "taskSkill": {"preserve":"preserving","water":"gardening","weed":"gardening","plant":"gardening","harvest":"gardening","feed":"animalcare","eggs":"animalcare","process":"processing","honey":"beekeeping","shear":"animalcare"},
-  "taskNames": {"preserve":"Preserve food","water":"Water","weed":"Weed","plant":"Plant","harvest":"Harvest","feed":"Feed and water","eggs":"Collect eggs","process":"Process","honey":"Harvest honey","shear":"Shear"},
+  "taskSkill": {"preserve":"preserving","water":"gardening","weed":"gardening","plant":"gardening","harvest":"gardening","feed":"animalcare","eggs":"animalcare","process":"processing","honey":"beekeeping","shear":"animalcare","startseeds":"gardening","ice":"animalcare","bedding":"animalcare","splitwood":"woodworking"},
+  "taskNames": {"preserve":"Preserve food","water":"Water","weed":"Weed","plant":"Plant","harvest":"Harvest","feed":"Feed and water","eggs":"Collect eggs","process":"Process","honey":"Harvest honey","shear":"Shear","startseeds":"Start seeds indoors","ice":"Break ice and refill water","bedding":"Fresh bedding","splitwood":"Split and stack firewood"},
   "moods": {
     "homegrown": {"text":"Ate a homegrown meal","val":8,"hrs":6},
     "firstPick": {"text":"First harvest of the year","val":12,"hrs":24},
@@ -46,7 +46,10 @@
     "putFoodBy": {"text":"Put food by for winter","val":8,"hrs":24},
     "relaxed": {"text":"Took some time to relax","val":8,"hrs":5},
     "music": {"text":"Music on around the house","val":4,"hrs":2},
-    "nap": {"text":"Had a good nap","val":3,"hrs":4}
+    "nap": {"text":"Had a good nap","val":3,"hrs":4},
+    "cozyFire": {"text":"Warm by the wood stove","val":7,"hrs":4},
+    "seedlings": {"text":"The seedlings came up","val":8,"hrs":24},
+    "cold": {"text":"Chilly morning chores","val":-2,"hrs":3}
   },
   "ageGroups": {
     "adult": {"name":"Adult","eat":1},
