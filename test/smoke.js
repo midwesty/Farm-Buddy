@@ -141,6 +141,15 @@ const shots = path.join(__dirname, "shots", MODE); fs.mkdirSync(shots, { recursi
       return { lab, dbg, stations: n, playing, off: !Audio2.radioStation() };
     });
     console.log(vp.name, "home actions + radio:", JSON.stringify(home));
+    // canning in the kitchen planner (game shows the not-recommended shortcuts; the tool never does)
+    const canUI = await page.evaluate(async () => {
+      const s = App.st; s.kit.pcanner = 1; s.supplies.jarqt = 12; s.supplies.lids = 12; const p = Life.addPantry(s, { item: "greenbean", bucket: "veg", qty: 14, price: 3, keep: 7, home: true });
+      App.kp.src = p.id; App.kp.method = "can"; App.kp.lbs = 14; App.openSheet("kitchen"); await new Promise(f => setTimeout(f, 300));
+      const html = document.getElementById("sheet").innerHTML; return { steps: /lb pressure/.test(html), shortcuts: /Do it my way/.test(html), alt: /altitude isn/.test(html) };
+    });
+    console.log(vp.name, "canning planner:", JSON.stringify(canUI));
+    await page.evaluate(() => { const d = document.querySelector("details.unsafe"); if (d) d.open = true; const hh = [...document.querySelectorAll("#sheet h3")].find(x => /Preserve/.test(x.textContent)); if (hh) hh.scrollIntoView(); });
+    await page.screenshot({ path: `${shots}/${vp.name}-18-canning.png` }); await page.evaluate(() => App.closeSheet());
     await page.evaluate(() => { App.personId = App.st.controlled; App.openSheet("person"); }); await page.waitForTimeout(300);
     await page.screenshot({ path: `${shots}/${vp.name}-17-person.png` }); await page.evaluate(() => App.closeSheet());
     for (const s2 of ["attention", "chores", "pantry", "kitchen"]) { await page.click(`#rail [data-arg=${s2}]`); await page.waitForTimeout(400); await page.screenshot({ path: `${shots}/${vp.name}-10-${s2}.png` }); }

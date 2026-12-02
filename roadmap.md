@@ -48,7 +48,7 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
 - **Freezers / powered items:** for now the whole lot has power; anything can go anywhere. Without a roof over it, a freezer warns, wears faster and can break. Carport / lean-to roof item. Power lines and a real grid → roadmap.
 - **Backups:** GitHub repo (Mat links GitHub at claude.ai → Settings → Connectors, starting with this project) so every build is pushed with history.
 
-## Build 3.5 — in progress (home life, winter, canning)
+## Build 3.5 — done (home life, winter, canning)
 **Stage A, done: home actions and radio.** The action button follows what's in reach (Eat, Sleep/Nap, Relax, Radio, Start seeds, or the nearest chore). The person card has Eat now, Relax, Nap/Sleep and Radio. Radio: 7 made-up stations with synthesized music, Morale for everyone at home, captions.
 **Stage B, done: winter.**
 - **Seeds:** the seed catalog (in Chores) is open November to mid-March and is 20% cheaper than buying at planting time. Crops that do better from transplants get a "start seeds indoors" chore 4 to 10 weeks before the last frost (common extension-service ranges). A grow-light shelf ($180) gives full-strength seedlings, a windowsill gives leggy ones, and no seedlings means buying plants at the garden center. Seedlings go in with a head start.
@@ -57,7 +57,13 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
 - **Firewood and the wood stove:** woodpiles hold 2 cords and the stack you see shows how much is left. Buy wood split ($300 a cord) or as logs to split yourself ($200 a cord, about 8 hours a cord, teens and adults only). The wood stove ($2,500 installed) burns wood on cold days, cuts the heating bill (estimate about $0.20 per heating degree day for 1,500 sq ft), and warms everyone up in the evening.
 - **Cold frames ($120) and greenhouses** keep cold-hardy greens growing through winter (half speed, on days above 25°F inside) and can be planted in fall.
 - Sample farm now has a seed shelf, a wood stove and a cold frame of spinach.
-**Stage C, next:** canning and fermenting.
+**Stage C, done: canning and fermenting.**
+- **Tested recipes only (USDA Complete Guide, 2015 revision, via NCHFP):** 20 canning recipes (crushed tomatoes with lemon juice; green beans, carrots, potatoes, beets, corn, peas, squash cubes, sweet potatoes, okra and asparagus in the pressure canner; apple slices, applesauce, peaches, pears, cherries, plums, berries, jam and quick dill pickles in the water bath) and 2 ferments (sauerkraut, about 4 weeks; fermented dill pickles, about 3 weeks). Each recipe has real times for pints and quarts, headspace, acid, and steps with the why.
+- **Altitude** (Lot panel, typed in for now, with a hint on finding yours): water-bath time goes up 5 minutes per altitude band; pressure goes from 10 to 15 lb on a weighted gauge above 1,000 ft, and from 11 to 15 lb on a dial gauge. If altitude isn't set, the game assumes under 1,000 ft and says so.
+- **Gear:** water-bath canner $40, pressure canner $150 (dial) or $330 (weighted), canning tools $15, fermenting crock $60. Jars ($1.10–1.50, reusable, in use while they hold food) and flat lids ($0.35, single use). About 2% of jars don't seal; those go in the fridge to eat that week.
+- **Safety: game vs tool.** In Career, "Do it my way (not recommended)" lets you water-bath low-acid food, skip the acid, halve the time, reuse lids, or go light on salt. You get a clear warning, and the jars are marked unsafe or questionable (Zomboid-style, nothing hidden). Meals never eat them. You can toss them, or eat some anyway: unsafe means two days sick in bed, questionable is a 35% chance of a day in bed. The planning tool only offers tested methods.
+
+**Not yet:** canning meat and broth (comes with the animals build), jelly from juice, salsa, relish, pressure-canned tomato products, freeze-drying, root cellar, steam canners.
 
 ## Build 3.3.1 — done (Career fixes from playtest)
 - Walking in first person no longer turns autopilot off. Before, switching people while walking could leave someone stuck with autopilot off (not eating, not going to work); older saves are repaired on load.

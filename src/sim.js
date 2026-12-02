@@ -547,6 +547,12 @@ var Sim = (function () {
   S.reusableInUse = function (st) { var u = {}; (st.pantry || []).forEach(function (p) { if (p.cont && D.supplies[p.cont].reuse) u[p.cont] = (u[p.cont] || 0) + (p.contN || 0); }); return u; };
   S.supplyAvail = function (st, k) { var own = (st.supplies || {})[k] || 0; if (D.supplies[k].reuse) own -= (S.reusableInUse(st)[k] || 0); return Math.max(0, Math.floor(own)); };
 
+  // ---------- canning helpers ----------
+  S.canRecipesFor = function (crop) { return Object.keys(D.canRecipes || {}).map(function (k) { return Object.assign({ id: k }, D.canRecipes[k]); }).filter(function (r) { return r.crops.indexOf(crop) >= 0; }); };
+  S.fermentRecipesFor = function (crop) { return Object.keys(D.fermentRecipes || {}).map(function (k) { return Object.assign({ id: k }, D.fermentRecipes[k]); }).filter(function (r) { return r.crops.indexOf(crop) >= 0; }); };
+  S.altitude = function (st) { var a = st.location && st.location.altitude; return a == null || a === "" ? 0 : +a; };
+  S.altitudeKnown = function (st) { var a = st.location && st.location.altitude; return !(a == null || a === ""); };
+
   // ---------- planning one preserving batch ----------
   // method: freeze | raw | dry | cure | fridge ; opts: { tray, container, dryer: "dehydrator"|"oven", skill }
   S.planBatch = function (st, crop, lbs, method, opts) {
@@ -603,6 +609,54 @@ var Sim = (function () {
       var yf = D.dryYield[c.cat] || 0.12;
       out = { form: "dried", loc: "dry", keep: 330, quality: useDehy ? 88 : 76, qty: lbs * yf, dryer: useDehy ? "dehydrator" : "oven" };
     }
+    else if (method === "can") {
+      var cr = S.canRecipesFor(crop), rec = D.canRecipes[opts.recipe] || cr[0]; if (!rec) return { ok: false, reason: c.name + " has no tested canning recipe in the game yet" };
+      var U = (opts.unsafe && opts.game) ? opts.unsafe : {}, size = rec.jars[opts.jar] ? opts.jar : Object.keys(rec.jars)[rec.jars.quart ? Object.keys(rec.jars).indexOf("quart") : 0];
+      var alt = S.altitude(st), lowAcid = rec.method === "pc", useWB = rec.method === "wb" || U.wbLowAcid;
+      var owned = function (f) { return Object.keys(kit).some(function (k) { return kit[k] && f(D.kit[k]); }); };
+      var pcs = Object.keys(kit).filter(function (k) { return kit[k] && D.kit[k].canner === "pc"; }), gauge = opts.gauge || (pcs.length ? D.kit[pcs[0]].gauge : "dial");
+      if (useWB && !owned(function (k) { return k.canner; })) missing.push("a water-bath canner (or a pressure canner used with the lid loose)");
+      if (!useWB && !pcs.length) missing.push("a pressure canner");
+      if (!K.burners) missing.push("a stove");
+      var jarsPerQt = size === "quart" ? 1 : size === "pint" ? 2 : 4, jars = Math.max(1, Math.ceil(lbs / rec.lbPerQuart * jarsPerQt)), load = D.canLoad[size], loads = Math.ceil(jars / load);
+      var js = D.jarSupply[size], haveJ = S.supplyAvail(st, js), haveL = S.supplyAvail(st, "lids");
+      if (haveJ < jars) missing.push((jars - haveJ) + " more " + D.supplies[js].name.toLowerCase());
+      if (!U.reuseLids && haveL < jars) missing.push((jars - haveL) + " more canning lids");
+      supplies[js] = jars; if (!U.reuseLids) supplies.lids = jars;
+      var base = rec.jars[size], mins = base, psi = 0, timeNote = "";
+      if (useWB) { var add = 0; D.canAltitude.wbAdd.forEach(function (r, i) { if (alt > (i ? D.canAltitude.wbAdd[i - 1][0] : -1) && alt <= r[0]) add = r[1]; }); if (alt > 10000) add = 20; mins = base + add; timeNote = add ? " (" + base + " + " + add + " for your altitude)" : ""; }
+      else { var tbl = D.canAltitude[gauge] || D.canAltitude.dial; psi = tbl[tbl.length - 1][1]; for (var i = 0; i < tbl.length; i++) if (alt <= tbl[i][0]) { psi = tbl[i][1]; break; } }
+      if (U.shortTime) mins = Math.round(mins / 2);
+      step("Wash", lbs * 0.8 * washF, "Clean produce, then check jars for nicks and cracks. Wash jars, lids and rings in hot soapy water.");
+      step("Heat the jars", 10, "Keep jars hot (in the canner water or dishwasher) so they don't crack when hot food goes in.");
+      (rec.steps || []).forEach(function (t, i) { step(t, i === 0 ? lbs * (rec.prepMin || 1.5) * prepF * counterF : lbs * 0.4 + 10, i === 0 ? "Prep is most of the work." : rec.pack === "hot" ? "Hot pack: heating first drives air out of the food so it packs better and floats less." : "Raw pack: quicker, but pack tightly because food shrinks."); });
+      var acidStep = rec.acid && !U.skipAcid;
+      step("Fill " + jars + " " + size + " jars, leaving " + rec.head + " headspace" + (acidStep ? " · add acid: " + rec.acid : ""), jars * 1.5, (rec.acid ? (U.skipAcid ? "⚠ You're skipping the acid. " : "The acid is part of the tested recipe, not optional. ") : "") + "Headspace leaves room for the food to expand and lets a vacuum form as the jars cool. Run a spatula around the inside to free air bubbles.");
+      step("Wipe the rims, center the lids, screw rings on fingertip-tight", jars * 0.5, "A clean rim is what seals. Too tight and air can't escape; the lids may buckle.");
+      if (useWB) { step("Process " + loads + " canner load" + (loads > 1 ? "s" : "") + ": " + mins + " minutes at a full rolling boil" + timeNote, loads * (mins + 25), (lowAcid ? "⚠ Boiling water only reaches 212°F. Low-acid food needs 240°F to kill botulism spores. " : "Start timing once the water is boiling hard over the jars by 1 inch. ") + "Afterwards turn off the heat and let jars rest 5 minutes in the canner."); }
+      else { step("Process " + loads + " canner load" + (loads > 1 ? "s" : "") + ": vent 10 min, then " + mins + " minutes at " + psi + " lb pressure (" + gauge + " gauge)", loads * (mins + 50), "Venting pushes out air so the canner reaches the right temperature. Start timing at pressure, keep it steady, then let the canner cool to zero on its own before opening."); }
+      if (!pcs.length || useWB) {} 
+      waitHrs = 12;
+      var safety = "safe", worry = [];
+      if (U.wbLowAcid && lowAcid) { safety = "unsafe"; worry.push("low-acid food in a water bath can grow botulism"); }
+      if (U.shortTime) { if (lowAcid) safety = "unsafe"; else if (safety === "safe") safety = "questionable"; worry.push("half the tested time"); }
+      if (U.skipAcid && rec.acid) { if (safety === "safe") safety = "questionable"; worry.push("no added acid"); }
+      if (U.reuseLids && safety === "safe") worry.push("reused lids often don't seal");
+      var jc = D.jarCuft[size];
+      out = { form: "canned", loc: "dry", keep: D.canKeepDays, quality: 90, qty: lbs * 0.95, cont: js, contN: jars, jars: jars, jar: size, safety: safety, worry: worry, sealFail: U.reuseLids ? D.reusedLidFail : D.sealFail, recipe: rec.name, psi: psi, mins: mins, method: useWB ? "wb" : "pc" };
+      out.cuft = jars * jc; power = loads * (useWB ? 1.5 : 2) * S.climate(st).elec * 1.5;
+      if (!kit.cantools) step("(No jar lifter: grabbing hot jars with tongs and a towel)", jars * 0.3, "It works, but a jar lifter is safer and cheap.");
+    }
+    else if (method === "ferment") {
+      var fr = S.fermentRecipesFor(crop), fe = D.fermentRecipes[opts.recipe] || fr[0]; if (!fe) return { ok: false, reason: c.name + " has no fermenting recipe in the game yet" };
+      var U2 = (opts.unsafe && opts.game) ? opts.unsafe : {};
+      if (!kit.crock) missing.push("a fermenting crock (or jars with weights)");
+      step("Wash and trim", lbs * 0.6 * washF, "Use the freshest produce you have. Soft or bruised pieces spoil the batch.");
+      fe.steps.forEach(function (t, i) { step(t, i === 0 ? lbs * prep * prepF * counterF : 8 + lbs * 0.2, i === 1 ? (U2.lowSalt ? "⚠ Less salt than the recipe: " : "") + "Salt: " + fe.salt + "." : fe.why); });
+      waitHrs = fe.weeks * 7 * 24;
+      out = { form: "fermented", loc: "fridge", keep: fe.keepDays, quality: U2.lowSalt ? 60 : 92, qty: lbs * 0.9, safety: U2.lowSalt ? "questionable" : "safe", worry: U2.lowSalt ? ["too little salt, may go soft or spoil"] : [], recipe: fe.name };
+      out.cuft = out.qty * D.vol.fresh * 0.8;
+    }
     else return { ok: false, reason: "Unknown method" };
     // containers for frozen food
     if (out.form === "frozen") {
@@ -622,6 +676,7 @@ var Sim = (function () {
   };
   S.batchLabel = function (c, method, out, opts) {
     var n = c.name.toLowerCase();
+    if (method === "can" || method === "ferment") return (out.safety === "unsafe" ? "⚠ Unsafe " : out.safety === "questionable" ? "⚠ Questionable " : method === "can" ? "Canned " : "") + (out.recipe || n).toLowerCase().replace(/^./, function (x) { return out.safety === "safe" && method === "ferment" ? x.toUpperCase() : x; }) + (method === "can" ? " (" + out.jars + " " + out.jar + "s)" : "");
     if (method === "raw") return out.quality < 55 ? "Freezer-burn-in-waiting " + n + " brick" : "Frozen " + n + " (tossed in whole)";
     if (method === "freeze") return (opts.container === "vacbag" ? "Vacuum-sealed " : opts.tray ? "Loose-pack frozen " : "Frozen ") + n;
     if (method === "dry") return (out.dryer === "oven" ? "Oven-dried " : "Dried ") + n + (out.quality < 80 ? " (a little leathery)" : "");

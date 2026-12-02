@@ -234,3 +234,8 @@ body.walledit #tip,body.walledit #placebar{display:none!important}
 .btn.pressed{transform:translateY(2px);box-shadow:none}
 /* plain messages never block taps on the farm; only ones with an action are tappable */
 #toasts,#toasts .toast{pointer-events:none}#toasts .toast.act{pointer-events:auto;cursor:pointer}
+details.unsafe{margin:8px 0;padding:8px 10px;border:2px dashed var(--red);border-radius:12px}
+details.unsafe summary{font-weight:800;cursor:pointer;min-height:32px;display:flex;align-items:center}
+.chip.warn{background:var(--red)!important;color:#fff!important;border-color:var(--red)!important}
+.mcard.unsafe{border-color:var(--red);background:#fbe9e4}.mcard.questionable{border-color:var(--gold)}
+.hc details.unsafe{border-style:solid}

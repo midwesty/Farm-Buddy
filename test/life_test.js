@@ -142,4 +142,32 @@ let hq = farm(); const s1 = L.homeScore(hq); const hrx = Sim.room(hq, "living");
   // cold frame greens keep going in winter
   let f5 = farm("2027-11-15"); const cf = Sim.addObject(f5, { type: "coldframe", x: -12, z: -46, rot: 0 }).obj; cf.crop = "spinach"; L.initObj(f5, cf); ok(L.plantWindow(f5, D.crops.spinach, cf), "spinach can go in a cold frame in November");
   const tom5 = Sim.addObject(f5, { type: "bed48", x: 20, z: 10, rot: 0 }).obj; tom5.crop = "tomato"; L.initObj(f5, tom5); ok(!L.plantWindow(f5, D.crops.tomato, tom5), "tomatoes don't go out in November"); }
+// ---- canning and fermenting ----
+{ let f = farm("2027-07-20"); const me = f.household.members[0]; f.kit.pcanner = 1; f.kit.wbcanner = 1; f.kit.crock = 1; f.supplies.jarqt = 24; f.supplies.lids = 24; f.location.altitude = 1300;
+  ok(S.planBatch(f, "greenbean", 14, "can", {}).out.psi === 11, "green beans at 1,300 ft on a dial gauge: 11 lb");
+  f.kit = { pcannerw: 1 }; ok(S.planBatch(f, "greenbean", 14, "can", {}).out.psi === 15, "weighted gauge above 1,000 ft: 15 lb");
+  f.kit = { pcanner: 1, wbcanner: 1, crock: 1 };
+  ok(S.planBatch(f, "tomato", 22, "can", {}).out.mins === 50, "crushed tomato quarts: 45 min + 5 for 1,300 ft");
+  f.location.altitude = null; ok(S.planBatch(f, "tomato", 22, "can", {}).out.mins === 45, "no altitude set: assumes under 1,000 ft");
+  ok(!S.planBatch(Object.assign(S.newState({}), { kit: { wbcanner: 1 } }), "greenbean", 10, "can", {}).ok, "green beans need a pressure canner");
+  const beans = L.addPantry(f, { item: "greenbean", bucket: "veg", qty: 14, price: 3, keep: 7, home: true });
+  let r = L.startBatch(f, beans.id, 14, "can", {}, me.id); ok(r.ok, "canning green beans goes on the chore list");
+  f.household.members.forEach(m => m.queue = []); L.queueTask(f, me, r.task); for (let i = 0; i < 2000 && !r.task.done; i++) L.tick(f, 1); L.tick(f, 13 * 60);
+  const can = f.pantry.find(p => p.form === "canned"); ok(can && can.loc === "dry" && can.safety === "safe", "canned beans land in dry storage, safe");
+  ok(S.supplyAvail(f, "jarqt") < 24, "jars are in use while they hold food");
+  // unsafe: water-bath beans
+  const b2 = L.addPantry(f, { item: "greenbean", bucket: "veg", qty: 6, price: 3, keep: 7, home: true });
+  f.supplies.lids = 24; let r2 = L.startBatch(f, b2.id, 6, "can", { game: true, unsafe: { wbLowAcid: true } }, me.id); ok(r2.ok, "the game lets you water-bath beans");
+  f.household.members.forEach(m => m.queue = []); L.queueTask(f, me, r2.task); for (let i = 0; i < 2000 && !r2.task.done; i++) L.tick(f, 1); L.tick(f, 13 * 60);
+  const bad = f.pantry.find(p => p.safety === "unsafe"); ok(bad && /Unsafe/.test(bad.name), "…and marks the jars unsafe");
+  const before = bad.qty; f.pantry.filter(p => p !== bad && p.bucket === "veg").forEach(p => p.qty = 0.001); L.tick(f, 1440); ok(f.pantry.find(p => p.name === bad.name).qty === before, "meals never eat unsafe jars");
+  const ea = L.eatAnyway(f, me, bad.name); ok(ea.sick === "bad" && me.sickUntil > L.abs(f), "eating unsafe jars makes you sick");
+  L.tick(f, 60); ok(me.mode === "sleep", "sick people stay in bed");
+  ok(L.toss(f, bad.name).ok && !f.pantry.some(p => p.name === bad.name), "you can toss them");
+  // ferment
+  const cab = L.addPantry(f, { item: "cabbage", bucket: "veg", qty: 10, price: 1, keep: 30, home: true });
+  let r3 = L.startBatch(f, cab.id, 10, "ferment", {}, me.id); ok(r3.ok && r3.plan.waitHrs === 672, "sauerkraut takes about 4 weeks");
+  me.sickUntil = 0; f.household.members.forEach(m => m.queue = []); L.queueTask(f, me, r3.task); for (let i = 0; i < 2000 && !r3.task.done; i++) L.tick(f, 1);
+  for (let d = 0; d < 29; d++) L.tick(f, 1440); ok(f.pantry.some(p => p.form === "fermented" && p.loc === "fridge"), "finished kraut goes in the fridge");
+  ok(S.planBatch(f, "greenbean", 6, "can", { unsafe: { wbLowAcid: true } }).out.safety === "safe", "the planning tool ignores unsafe shortcuts"); }
 console.log(`${pass} passed, ${fail} failed`); process.exitCode = fail ? 1 : 0;

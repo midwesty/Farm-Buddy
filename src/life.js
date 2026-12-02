@@ -154,17 +154,18 @@ var Life = (function () {
       vol = volOf(it, loc);
       if (evs) ev(evs, { t: "toast", type: "warn", msg: ({ freezer: "Freezer", fridge: "Fridge", dry: "Dry storage" }[was]) + " is full, so " + it.name.toLowerCase() + " went to the " + (loc === "counter" ? "counter" : loc) + ". It won't keep as long.", key: "full" + was });
     }
-    var spoil = st.time.day + keep, form = it.form || "fresh", label = it.label || it.name;
+    var spoil = st.time.day + keep, form = it.form || "fresh", label = it.label || it.name || (D.crops[it.item] ? D.crops[it.item].name : it.item);
     var ex = st.pantry.find(function (p) { return p.item === it.item && p.spoil === spoil && p.home === it.home && p.loc === loc && p.form === form && p.label === label; });
     if (ex) { ex.qty += it.qty; ex.vol = (ex.vol || 0) + vol; if (it.contN) ex.contN = (ex.contN || 0) + it.contN; return ex; }
     var row = { id: "p" + (st.nextId++), item: it.item, name: label, bucket: it.bucket, qty: it.qty, price: it.price, spoil: spoil, quality: it.quality || 80, home: it.home !== false,
-      unit: it.bucket === "eggs" ? "each" : it.bucket === "dairy" ? "gal" : "lb", loc: loc, form: form, vol: vol, cont: it.cont || null, contN: it.contN || 0, crop: it.crop || (D.crops[it.item] ? it.item : null) };
+      unit: it.bucket === "eggs" ? "each" : it.bucket === "dairy" ? "gal" : "lb", loc: loc, form: form, vol: vol, cont: it.cont || null, contN: it.contN || 0, crop: it.crop || (D.crops[it.item] ? it.item : null), safety: it.safety || "safe", worry: it.worry || null };
     st.pantry.push(row); return row;
   }
   L.addPantry = addPantry;
   L.pantryTotals = function (st) { var t = {}; st.pantry.forEach(function (p) { t[p.bucket] = (t[p.bucket] || 0) + p.qty; }); return t; };
   function takeFromPantry(st, bucket, want) {
-    var pref = st.eatPrefs, list = st.pantry.filter(function (p) { return p.bucket === bucket && p.qty > 0 && pref[p.item] !== "save"; });
+    // meals never pick food marked unsafe or questionable: you decide what happens to it
+    var pref = st.eatPrefs, list = st.pantry.filter(function (p) { return p.bucket === bucket && p.qty > 0 && pref[p.item] !== "save" && (!p.safety || p.safety === "safe"); });
     list.sort(function (a, b) { var fa = pref[a.item] === "first" ? 0 : 1, fb = pref[b.item] === "first" ? 0 : 1; return fa - fb || a.spoil - b.spoil; });
     var got = 0, homeGot = 0, value = 0;
     for (var i = 0; i < list.length && got < want - 1e-9; i++) {
@@ -397,7 +398,19 @@ var Life = (function () {
     var p = t.plan, o = p.out, c = D.crops[p.crop];
     st.money -= p.power || 0;
     var res = { item: p.crop, label: o.label, name: o.label, bucket: p.bucket, qty: o.qty, price: o.form === "dried" ? p.price / (D.dryYield[c.cat] || 0.12) : p.price, keep: o.keep, quality: o.quality + (m ? ({ beginner: -6, novice: -2, competent: 2, expert: 5 })[levelOf(m.xp.preserving || 0)] : 0),
-      home: true, loc: o.loc, form: o.form, cuft: o.cuft, cont: o.cont, contN: o.contN, crop: p.crop };
+      home: true, loc: o.loc, form: o.form, cuft: o.cuft, cont: o.cont, contN: o.contN, crop: p.crop, safety: o.safety, worry: o.worry };
+    if (o.jars) { // some jars don't seal: those go in the fridge to eat soon
+      var bad = 0; for (var j = 0; j < o.jars; j++) if (rng(st) < (o.sealFail || 0)) bad++;
+      if (bad) {
+        var fq = res.qty * bad / o.jars; res.qty -= fq; res.contN -= bad; res.cuft = (res.cuft || 0) * (o.jars - bad) / o.jars;
+        var unsealed = Object.assign({}, res, { qty: fq, contN: bad, loc: "fridge", keep: 7, label: "Unsealed " + o.label.toLowerCase().replace(/^⚠ \w+ /, ""), name: "Unsealed jars", cuft: fq * D.vol.fresh, form: "fresh-jar", safety: o.safety });
+        unsealed.name = unsealed.label;
+        if (p.waitHrs > 0) { st.processing = st.processing || []; st.processing.push({ at: L.abs(st) + Math.round(p.waitHrs * 60), res: unsealed, label: unsealed.label }); }
+        ev(evs, { t: "log", msg: bad + " jar" + (bad > 1 ? "s" : "") + " of " + o.label.toLowerCase() + " won't seal. They'll go in the fridge to eat this week." });
+      }
+    }
+    if (o.safety === "unsafe") ev(evs, { t: "toast", type: "bad", msg: "⚠ These jars are not safe to eat (" + (o.worry || []).join(", ") + "). They're marked in the Pantry and meals will skip them.", key: "unsafe" });
+    else if (o.safety === "questionable") ev(evs, { t: "toast", type: "warn", msg: "⚠ These jars are questionable (" + (o.worry || []).join(", ") + "). Meals will skip them; you decide.", key: "quest" });
     if (p.waitHrs > 0) { st.processing = st.processing || []; st.processing.push({ at: L.abs(st) + Math.round(p.waitHrs * 60), res: res, label: o.label }); ev(evs, { t: "toast", type: "info", msg: (m ? m.name : "Someone") + " set up the " + o.label.toLowerCase() + ". Ready in about " + Math.round(p.waitHrs) + " hours.", key: "batch" }); }
     else { addPantry(st, res, evs); ev(evs, { t: "toast", type: "good", msg: (m ? m.name : "Someone") + " put up " + o.label.toLowerCase() + " (" + (Math.round(o.qty * 10) / 10) + " lb)", key: "batch" }); }
     if (m) { m.xp.preserving = (m.xp.preserving || 0) + t.total; mood(st, m, "putFoodBy"); }
@@ -449,6 +462,7 @@ var Life = (function () {
   L.farmBudget = function (m) { if (!m.farms) return 0; return ((m.farmHours || 0) + (m.traits.indexOf("earlyriser") >= 0 ? 2 : 0)) * 60 / 7; };
   function desiredMode(st, m) {
     var min = st.time.min;
+    if (m.sickUntil && L.abs(st) < m.sickUntil) return "sleep"; // sick in bed
     if (st.controlled === m.id && (L.driving === m.id || !m.autopilot)) {
       if (m.mode === "sleep") return "sleep";
       // you're in control: you still have to go to work, unless you chose to stay home today
@@ -831,6 +845,21 @@ var Life = (function () {
   // radio: everyone at home enjoys the music
   L.radioOn = function (st) { return !!(st.radio && st.radio.on && st.objects.some(function (o) { return o.type === "radio"; })); };
   L.setRadio = function (st, station) { st.radio = { on: !!station, station: station || (st.radio && st.radio.station) || null }; };
+
+  // food marked unsafe or questionable: toss it, or eat it anyway and live with the odds
+  L.pantryGroup = function (st, name) { return st.pantry.filter(function (p) { return p.name === name; }); };
+  L.toss = function (st, name) { var g = L.pantryGroup(st, name), q = g.reduce(function (a, p) { return a + p.qty; }, 0); st.pantry = st.pantry.filter(function (p) { return p.name !== name; }); addStat(st, "spoiledLb", q); return { ok: g.length > 0, qty: q }; };
+  L.eatAnyway = function (st, m, name) {
+    var g = L.pantryGroup(st, name); if (!g.length) return { ok: false, reason: "It's gone" };
+    var worst = g.some(function (p) { return p.safety === "unsafe"; }) ? "unsafe" : g.some(function (p) { return p.safety === "questionable"; }) ? "questionable" : "safe", want = 1, evs = [];
+    g.forEach(function (p) { var t = Math.min(p.qty, want); p.qty -= t; want -= t; if (p.contN) p.contN = Math.max(0, Math.round(p.contN * (p.qty / (p.qty + t)))); });
+    st.pantry = st.pantry.filter(function (p) { return p.qty > 1e-6; });
+    m.needs.fed = Math.min(100, m.needs.fed + 30);
+    var sick = worst === "unsafe" ? true : worst === "questionable" ? rng(st) < 0.35 : false;
+    if (sick && worst === "unsafe") { m.sickUntil = L.abs(st) + 2 * DAY; mood(st, m, "sick"); m.needs.fed = Math.max(0, m.needs.fed - 30); return { ok: true, sick: "bad", msg: m.name + " got very sick. In real life, botulism from improperly canned food is a medical emergency. In the game, " + m.name + " is laid up in bed for two days." }; }
+    if (sick) { m.sickUntil = L.abs(st) + DAY; mood(st, m, "queasy"); return { ok: true, sick: "mild", msg: m.name + "'s stomach didn't agree with that. A day in bed." }; }
+    return { ok: true, sick: null, msg: worst === "questionable" ? m.name + " ate it and seems fine. This time." : m.name + " ate it" };
+  };
 
   L.skipDays = function (st, n) { var evs = [], was = st.time.held; st.time.held = false; for (var i = 0; i < n * DAY; i++) minute(st, evs); st.time.held = was && false; return evs; };
   L.queueTask = function (st, m, t) { if (!t) return; m.queue = m.queue.filter(function (x) { return x !== t.id; }); m.queue.unshift(t.id); if (t.by && t.by !== m.id) { var other = st.household.members.find(function (p) { return p.id === t.by; }); if (other) other.task = null; } t.by = m.id; };

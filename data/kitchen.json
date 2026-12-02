@@ -11,7 +11,12 @@
     "colander": {"name":"Colander","cost":15,"starter":1},
     "spinner": {"name":"Salad spinner","cost":25,"dryFast":0.5,"note":"Drying blanched food goes twice as fast."},
     "mandoline": {"name":"Mandoline slicer","cost":30,"prep":0.8,"note":"Even slices, faster: about 20% less prep."},
-    "processor": {"name":"Food processor","cost":100,"prep":0.65,"note":"Chops and slices fast: about 35% less prep."}
+    "processor": {"name":"Food processor","cost":100,"prep":0.65,"note":"Chops and slices fast: about 35% less prep."},
+    "wbcanner": {"name":"Water-bath canner with rack","cost":40,"canner":"wb","note":"Holds 7 quarts or 9 pints. For high-acid food: fruit, jams, pickles and acidified tomatoes."},
+    "pcanner": {"name":"Pressure canner, dial gauge","cost":150,"canner":"pc","gauge":"dial","note":"Needed for vegetables, beans, meat and anything low-acid. Have the dial gauge tested every year (many county Extension offices do it free). Also works as a water-bath canner with the lid loose."},
+    "pcannerw": {"name":"Pressure canner, weighted gauge","cost":330,"canner":"pc","gauge":"weighted","note":"The weight jiggles at the right pressure, so it never needs testing. Also works as a water-bath canner with the lid loose."},
+    "cantools": {"name":"Canning tools (jar lifter, funnel, headspace tool)","cost":15,"note":"The jar lifter is the one you really can't skip. Hot jars are slippery."},
+    "crock": {"name":"Fermenting crock with weights (5 gal)","cost":60,"crock":true,"note":"Holds about 15 lb of shredded cabbage. Wide-mouth jars with fermenting weights work for small batches."}
   },
   "supplies": {
     "zipbag": {"name":"Zipper bags (quart)","cost":0.12,"per":1,"holdLb":1,"reuse":false,"starter":30,"cuftPerLb":0.045,"quality":0,"life":1},
@@ -19,7 +24,11 @@
     "tub": {"name":"Plastic tubs","cost":2.5,"per":1,"holdLb":1.5,"reuse":true,"starter":4,"cuftPerLb":0.055,"quality":2,"life":1.1},
     "silicone": {"name":"Silicone bags","cost":9,"per":1,"holdLb":1,"reuse":true,"cuftPerLb":0.045,"quality":3,"life":1.15},
     "jar": {"name":"Freezer-safe jars (pint)","cost":1.5,"per":1,"holdLb":1,"reuse":true,"cuftPerLb":0.065,"quality":4,"life":1.2,"note":"Wide mouth, straight sides, leave headspace. Fill them to the top and they crack."},
-    "vacbag": {"name":"Vacuum sealer bags","cost":0.35,"per":1,"holdLb":1,"reuse":false,"needs":"sealer","cuftPerLb":0.032,"quality":8,"life":1.6}
+    "vacbag": {"name":"Vacuum sealer bags","cost":0.35,"per":1,"holdLb":1,"reuse":false,"needs":"sealer","cuftPerLb":0.032,"quality":8,"life":1.6},
+    "jarqt": {"name":"Canning jars, quart (with rings)","cost":1.5,"per":1,"reuse":true,"can":true,"note":"Jars and rings last for years. Check rims for nicks."},
+    "jarpt": {"name":"Canning jars, pint (with rings)","cost":1.25,"per":1,"reuse":true,"can":true,"note":"Jars and rings last for years."},
+    "jarhalf": {"name":"Canning jars, half-pint (with rings)","cost":1.1,"per":1,"reuse":true,"can":true,"note":"For jams and jellies."},
+    "lids": {"name":"Canning lids (flat)","cost":0.35,"per":1,"can":true,"note":"Use each flat lid once. The sealing compound only seals reliably the first time."}
   },
   "vol": {"fresh":0.05,"eggs":0.0025,"meat":0.03,"dairy":0.15,"dried":0.015,"cured":0.04,"loose":0.06},
   "cabinetCuft": 10,

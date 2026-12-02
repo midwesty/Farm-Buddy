@@ -6,14 +6,22 @@
   function money(v) { return F.money(v); }
   function career() { return st().mode === "career"; }
   var kp = App.kp = { src: null, lbs: 4, method: "freeze", container: "zipbag", tray: false, dryer: "dehydrator", who: null };
-  var PACKS = { zipbag: 25, freezebag: 25, tub: 6, silicone: 4, jar: 12, vacbag: 50 };
-  var METHOD_NAMES = { freeze: "Freeze (the proper way)", raw: "Toss it in the freezer as-is", dry: "Dry it", cure: "Cure for storage", fridge: "Just put it in the fridge" };
+  var PACKS = { zipbag: 25, freezebag: 25, tub: 6, silicone: 4, jar: 12, vacbag: 50, jarqt: 12, jarpt: 12, jarhalf: 12, lids: 24 };
+  var METHOD_NAMES = { freeze: "Freeze (the proper way)", raw: "Toss it in the freezer as-is", dry: "Dry it", cure: "Cure for storage", can: "Can it (tested recipe)", ferment: "Ferment it", fridge: "Just put it in the fridge" };
+  var UNSAFE = [
+    ["wbLowAcid", "Water-bath it instead of pressure canning", "Grandma's way, and how people get botulism. Boiling water can't get low-acid food hot enough.", "pc"],
+    ["skipAcid", "Skip the lemon juice", "Tomatoes can be too low in acid on their own. The jars may look fine and still not be safe.", "acid"],
+    ["shortTime", "Cut the processing time in half", "Heat needs the full time to reach the center of every jar.", "any"],
+    ["reuseLids", "Reuse old flat lids", "Old sealing compound often fails, so lots of jars won't seal.", "any"]
+  ];
 
   function methodsFor(c) {
     var m = [];
     if (c.prepMin != null && c.cat !== "grain") { m.push("freeze"); m.push("raw"); }
     if (c.methods.indexOf("dehydrate") >= 0 || c.cat === "herb") m.push("dry");
     if (c.cures) m.push("cure");
+    if (Sim.canRecipesFor(c.id).length) m.push("can");
+    if (Sim.fermentRecipesFor(c.id).length) m.push("ferment");
     m.push("fridge");
     return m;
   }
@@ -56,12 +64,33 @@
       kp.lbs = Math.max(0.5, Math.min(kp.lbs, src.max));
       h += '<div class="row"><label>Food<select data-kbind="src">' + srcs.map(function (x) { return '<option value="' + x.id + '"' + (x.id === kp.src ? " selected" : "") + ">" + esc(x.label) + "</option>"; }).join("") + '</select></label><label>Pounds<input type="number" min="0.5" step="0.5" data-kbind="lbs" value="' + (Math.round(kp.lbs * 10) / 10) + '"></label></div>';
       h += '<div class="row"><label>How<select data-kbind="method">' + ms.map(function (m) { return '<option value="' + m + '"' + (m === kp.method ? " selected" : "") + ">" + METHOD_NAMES[m] + "</option>"; }).join("") + "</select></label>";
-      if (kp.method === "freeze" || kp.method === "raw") h += '<label>Container<select data-kbind="container">' + Object.keys(D.supplies).map(function (k) { return '<option value="' + k + '"' + (k === kp.container ? " selected" : "") + ">" + esc(D.supplies[k].name) + " (" + Sim.supplyAvail(s, k) + " on hand)</option>"; }).join("") + "</select></label>";
+      if (kp.method === "freeze" || kp.method === "raw") h += '<label>Container<select data-kbind="container">' + Object.keys(D.supplies).filter(function (k) { return !D.supplies[k].can; }).map(function (k) { return '<option value="' + k + '"' + (k === kp.container ? " selected" : "") + ">" + esc(D.supplies[k].name) + " (" + Sim.supplyAvail(s, k) + " on hand)</option>"; }).join("") + "</select></label>";
       if (kp.method === "dry") h += '<label>Dry in<select data-kbind="dryer"><option value="dehydrator"' + (kp.dryer === "dehydrator" ? " selected" : "") + '>Dehydrator</option><option value="oven"' + (kp.dryer === "oven" ? " selected" : "") + ">Oven</option></select></label>";
       h += "</div>";
       if (kp.method === "freeze") h += '<div class="row"><button class="chip ' + (kp.tray ? "on" : "") + '" data-cmd="kpTray" aria-pressed="' + kp.tray + '">Tray-freeze first (no clumps)</button></div>';
+      if (kp.method === "can") {
+        var recs = Sim.canRecipesFor(c.id); if (!recs.some(function (r) { return r.id === kp.recipe; })) kp.recipe = recs[0].id;
+        var rec = D.canRecipes[kp.recipe], sizes = Object.keys(rec.jars); if (sizes.indexOf(kp.jar) < 0) kp.jar = sizes.indexOf("quart") >= 0 ? "quart" : sizes[0];
+        var pcs = Object.keys(s.kit || {}).filter(function (k) { return s.kit[k] && D.kit[k].canner === "pc"; }).map(function (k) { return D.kit[k].gauge; });
+        h += '<div class="row">' + (recs.length > 1 ? '<label>Recipe<select data-kbind="recipe">' + recs.map(function (r) { return '<option value="' + r.id + '"' + (r.id === kp.recipe ? " selected" : "") + ">" + esc(r.name) + "</option>"; }).join("") + "</select></label>" : "") +
+          '<label>Jars<select data-kbind="jar">' + sizes.map(function (z) { return '<option value="' + z + '"' + (z === kp.jar ? " selected" : "") + ">" + ({ quart: "Quarts", pint: "Pints", half: "Half-pints" })[z] + " (" + rec.jars[z] + " min)</option>"; }).join("") + "</select></label>" +
+          (rec.method === "pc" && pcs.length > 1 ? '<label>Canner<select data-kbind="gauge"><option value="dial"' + (kp.gauge === "dial" ? " selected" : "") + '>Dial gauge</option><option value="weighted"' + (kp.gauge === "weighted" ? " selected" : "") + ">Weighted gauge</option></select></label>" : "") + "</div>";
+        h += '<p class="note"><b>' + (rec.method === "pc" ? "Pressure canner" : "Boiling water bath") + ".</b> " + esc(rec.why) + (Sim.altitudeKnown(s) ? " Times are set for " + Sim.altitude(s).toLocaleString() + " ft." : ' <b>Your altitude isn\'t set</b>, so this assumes under 1,000 ft. <button class="btn sm" data-cmd="rail" data-arg="lot">Set it</button>') + "</p>";
+        if (career()) {
+          kp.unsafe = kp.unsafe || {};
+          var shown = UNSAFE.filter(function (u) { return u[3] === "any" || (u[3] === "pc" && rec.method === "pc") || (u[3] === "acid" && rec.acid && rec.crops.indexOf("tomato") >= 0); });
+          h += '<details class="unsafe"' + (Object.keys(kp.unsafe).some(function (k) { return kp.unsafe[k]; }) ? " open" : "") + '><summary>Do it my way (not recommended)</summary><p class="muted">Shortcuts people really take. The game lets you, warns you, and marks the jars so nobody eats them by accident. The planning tool only shows tested methods.</p>' +
+            shown.map(function (u) { var on = !!kp.unsafe[u[0]]; return '<button class="chip ' + (on ? "on warn" : "") + '" data-cmd="kpUnsafe" data-arg="' + u[0] + '" aria-pressed="' + on + '">' + esc(u[1]) + '</button><p class="muted" style="margin:2px 0 8px">' + esc(u[2]) + "</p>"; }).join("") + "</details>";
+        }
+      }
+      if (kp.method === "ferment") {
+        var frs = Sim.fermentRecipesFor(c.id); if (!frs.some(function (r) { return r.id === kp.frecipe; })) kp.frecipe = frs[0].id;
+        if (frs.length > 1) h += '<div class="row"><label>Recipe<select data-kbind="frecipe">' + frs.map(function (r) { return '<option value="' + r.id + '"' + (r.id === kp.frecipe ? " selected" : "") + ">" + esc(r.name) + "</option>"; }).join("") + "</select></label></div>";
+        h += '<p class="note">' + esc(D.fermentRecipes[kp.frecipe].why) + "</p>";
+        if (career()) { kp.unsafe = kp.unsafe || {}; var ls = !!kp.unsafe.lowSalt; h += '<details class="unsafe"' + (ls ? " open" : "") + '><summary>Do it my way (not recommended)</summary><button class="chip ' + (ls ? "on warn" : "") + '" data-cmd="kpUnsafe" data-arg="lowSalt" aria-pressed="' + ls + '">Go light on the salt</button><p class="muted">Less salt lets the wrong bacteria win: soft, slimy or spoiled.</p></details>'; }
+      }
       var me = s.household.members.find(function (m) { return m.id === (kp.who || s.controlled); }) || s.household.members[0];
-      var plan = Sim.planBatch(s, src.crop, kp.lbs, kp.method, { container: kp.container, tray: kp.tray, dryer: kp.dryer, skill: me.xp ? Life.levelOf(me.xp.preserving || 0) : me.skill });
+      var plan = Sim.planBatch(s, src.crop, kp.lbs, kp.method, batchOpts({ skill: me.xp ? Life.levelOf(me.xp.preserving || 0) : me.skill }));
       if (!plan.ok && plan.reason) h += '<p class="warnnote">' + esc(plan.reason) + "</p>";
       else {
         h += '<div class="mcard"><b>Steps</b><table>' + plan.steps.map(function (x) { return "<tr><td>" + esc(x.name) + '<br><span class="muted">' + esc(x.why) + '</span></td><td class="n">' + x.min + " min</td></tr>"; }).join("") + "</table>";
@@ -100,16 +129,18 @@
     return { title: "Kitchen", html: h };
   };
 
+  function batchOpts(o) { return Object.assign({ container: kp.container, tray: kp.tray, dryer: kp.dryer, recipe: kp.method === "ferment" ? kp.frecipe : kp.recipe, jar: kp.jar, gauge: kp.gauge, unsafe: kp.unsafe, game: career() }, o); }
   // ---- commands ----
   var Cmd = {
+    kpUnsafe: function (k) { kp.unsafe = kp.unsafe || {}; kp.unsafe[k] = !kp.unsafe[k]; App.renderSheet(); },
     kpTray: function () { kp.tray = !kp.tray; App.renderSheet(); },
     kpDo: function () {
-      var r = Life.startBatch(st(), kp.src, kp.lbs, kp.method, { container: kp.container, tray: kp.tray, dryer: kp.dryer }, kp.who || st().controlled);
+      var r = Life.startBatch(st(), kp.src, kp.lbs, kp.method, batchOpts({}), kp.who || st().controlled);
       if (!r.ok) { App.Toast.show(r.reason, { type: "warn", key: "kp" }); return; }
       App.Toast.show("Added to the chores: " + r.plan.out.label.toLowerCase() + " (" + Math.round(r.plan.activeMin) + " min)", { type: "good", key: "kp" }); Audio2.play("sizzle"); App.changed({});
     },
     kpOut: function (kind) {
-      var r = Life.outsource(st(), kp.src, kp.lbs, kp.method, { container: kp.container, tray: kp.tray, dryer: kp.dryer }, kind);
+      var r = Life.outsource(st(), kp.src, kp.lbs, kp.method, batchOpts({ unsafe: {} }), kind);
       if (!r.ok) { App.Toast.show(r.reason, { type: "warn", key: "kp" }); return; }
       App.Toast.show(r.msg + (r.cost ? " " + money(r.cost) + "." : ""), { type: "good", key: "kp" }); App.changed({});
     },
