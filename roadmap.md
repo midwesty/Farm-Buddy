@@ -59,7 +59,16 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
   - Meat chickens, big turkeys, feeder pigs and steers don't breed, and the game explains why.
 - **Milk comes after birth.** A doe or cow is in milk for about 10 months and needs milking twice a day. Too many missed milkings and she dries up. Bought dairy animals arrive in milk.
 - **Dairy in the kitchen:** yogurt (overnight), soft cheese (cheese kit, about a day), aged farmhouse cheddar (cheese press, 2 months of aging), and butter. Yields and prices are typical.
-**Next:** Stage B (health, sickness, the vet, death setting, predators and defenses, crop pests); Stage C (processing shed, plucker, van, meat canning, pasture, hay, scraps and grown feed).
+**Stage B, done: health and threats.**
+- **Health:** each animal has health that goes up with food and care and down when it goes unfed, its water stays frozen, its bedding is dirty, or the pen is crowded.
+- **Sickness:** sickness is more likely when health is low. Each group has its own common illnesses (poultry: coccidiosis, respiratory, mites, bumblefoot; rabbits: snuffles, GI stasis; goats and sheep: barber pole worms, hoof rot, bloat; cattle: mastitis, pinkeye; camelids: worms). You decide: treat at home (cost and a chore), call the vet (more money, faster), or wait and watch.
+- **Old age** comes with each kind's lifespan.
+- **People** catch a bug now and then, mostly in winter and when run down, and spend 2–3 days in bed.
+- **Settings:** animals can die (on by default), trouble level (gentle, normal, tough), predators on/off, pests on/off.
+- **Predators by state:** fox, raccoon, hawk, owl, opossum, rat snake, weasel, coyote, loose dog, bobcat, plus black bear and wolf where they live. They leave **signs first** (tracks, feathers, a hawk circling) with ideas for fixing it, then come back.
+- **Defenses:** lock up at dusk (a chore), an automatic coop door ($180, no chore), hardware cloth ($120), a covered run ($90), a motion light ($35), fence type (wood, field fence with hot wire, 8 ft deer fence, priced by perimeter), electric poultry netting ($280), a guardian dog, a donkey or llama with goats and sheep, and roosters and guineas sounding the alarm. Predators take eggs, young first, or an animal; with deaths off they only hurt.
+- **Crop pests:** tomato hornworms, cabbage worms, squash bugs, cucumber beetles, potato beetles, Japanese beetles, aphids, slugs (worse after rain; ducks help), birds on ripe fruit, deer and wild rabbits. Each shows up with its real sign and fix, grows daily, eats into the harvest, and makes a "pick off pests" chore. Fixes: row cover ($12), bird netting ($15), Bt ($12, caterpillars), insecticidal soap ($9), ladybugs ($25 a season), better fences. Row covers and nets show on the beds.
+**Next:** Stage C (processing shed, plucker, van, meat canning, pasture, hay, scraps and grown feed).
 
 ## Build 3.5 — done (home life, winter, canning)
 **Stage A, done: home actions and radio.** The action button follows what's in reach (Eat, Sleep/Nap, Relax, Radio, Start seeds, or the nearest chore). The person card has Eat now, Relax, Nap/Sleep and Radio. Radio: 7 made-up stations with synthesized music, Morale for everyone at home, captions.

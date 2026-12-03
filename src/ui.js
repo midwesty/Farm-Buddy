@@ -157,6 +157,7 @@
     h += '<div class="row">' + fld("zone", "Zone", cl.zone) + fld("lastFrost", "Last frost (day of year)", cl.lastFrost) + '</div><div class="row">' + fld("firstFrost", "First frost (day of year)", cl.firstFrost) + fld("rainIn", "Rain in/yr", cl.rainIn) + '</div><div class="row">' + fld("elec", "Power $/kWh", cl.elec) + "</div>";
     h += '<h3>Altitude</h3><div class="row"><label>Altitude (feet above sea level)<input type="number" inputmode="numeric" data-bind="altitude" value="' + esc(st.location.altitude != null ? st.location.altitude : "") + '" placeholder="not set"></label></div>' +
       '<p class="muted">Canning times and pressures change above 1,000 feet, because water boils cooler up high. Most people don\'t know theirs: search "my elevation" on your phone, or look up your town (Springfield, MO is about 1,300 ft). ' + (Sim.altitudeKnown(st) ? "" : "<b>Not set yet, so canning assumes under 1,000 ft.</b>") + "</p>";
+    if (window.Threats) { var ft = Threats.fenceType(st); h += '<h3>Fence</h3><div class="row"><label>Around the lot<select id="fenceSel" aria-label="Fence type">' + Object.keys(D.defenses.fence).map(function (k) { var f = D.defenses.fence[k], c = Threats.fenceCost(st, k); return '<option value="' + k + '"' + (k === ft ? " selected" : "") + ">" + esc(f.name) + (c ? " (about " + money(c) + ")" : "") + "</option>"; }).join("") + '</select></label><button class="btn sm" data-cmd="fenceSet">' + (st.mode === "career" ? "Build it" : "Use this") + '</button></div><p class="muted">Better fences keep out foxes, coyotes, dogs and wild rabbits. Only a tall fence stops deer.</p>'; }
     h += '<h3>Lot shape</h3><p class="muted">Drag the gold corner handles on the blueprint. Snaps to 1 foot.</p>';
     h += '<div class="row"><label>Width (' + (u() === "metric" ? "ft for now" : "ft") + ')<input type="number" id="lotW" value="' + Math.round(bb.x1 - bb.x0) + '"></label><label>Depth (ft)<input type="number" id="lotD" value="' + Math.round(bb.z1 - bb.z0) + '"></label></div>';
     h += '<div class="row"><button class="btn sm" data-cmd="lotRect">Make it a rectangle this size</button><button class="btn sm" data-cmd="lotAddCorner">Add a corner</button><button class="btn sm" data-cmd="lotRemoveCorner">Remove a corner</button></div>';
@@ -380,11 +381,15 @@
     if (App.st.mode === "career") h += '<h3>Career</h3><div class="row"><label>Morning almanac' + sel("set.almanac", s.almanac, [["popup", "Pops up each morning"], ["log", "Goes to the log"]]) + '</label></div><div class="row">' + [["hold4am", "Hold at 4 AM until I sleep"], ["autoGroceries", "Buy groceries when short"], ["autoPause", "Pause for decisions"]].map(function (c) { return '<button class="chip ' + (s[c[0]] ? "on" : "") + '" data-cmd="toggleSet" data-arg="' + c[0] + '" aria-pressed="' + !!s[c[0]] + '">' + c[1] + "</button>"; }).join("") + '</div><p class="muted">Keys: P pauses, [ and ] change speed, F does the nearest job in first person.</p>';
     h += '<h3>Numbers</h3><div class="row"><label>Units' + sel("set.units", s.units, [["imperial", "Imperial (lb, ft, gal)"], ["metric", "Metric (kg, m, L)"]]) + '</label><label>Value of an hour of your time ($)<input type="number" min="0" step="1" data-bind="set.laborRate" value="' + s.laborRate + '"></label></div>';
     h += '<div class="row"><label>Animal processing' + sel("set.processing", s.processing, [["pay", "Pay a processor"], ["diy", "Do it yourself"]]) + "</label></div>";
+    var onoff = function (k) { return s[k] === false ? "off" : "on"; };
+    h += '<h3>Challenge</h3><div class="row"><label>Animals can die' + sel("set.animalDeath", onoff("animalDeath"), [["on", "Yes (old age, sickness, predators)"], ["off", "No, they always pull through"]]) + '</label><label>Trouble' + sel("set.threat", s.threat || "normal", [["low", "Gentle"], ["normal", "Normal"], ["high", "Tough"]]) + "</label></div>" +
+      '<div class="row"><label>Predators' + sel("set.predators", onoff("predators"), [["on", "On"], ["off", "Off"]]) + '</label><label>Garden pests' + sel("set.pests", onoff("pests"), [["on", "On"], ["off", "Off"]]) + "</label></div>" +
+      '<p class="muted">Trouble sets how often animals get sick, predators come around and pests show up.</p>';
     h += '<h3>Help</h3><div class="row"><label>Teaching tips' + sel("set.tips", s.tips, [["always", "Always"], ["new", "New things only"], ["off", "Off"]]) + '</label><label>Pop-up messages' + sel("set.toasts", s.toasts ? "on" : "off", [["on", "On"], ["off", "Only problems"]]) + '</label></div><div class="row"><button class="btn sm" data-cmd="tipsReset">Show all tips again</button></div>';
     h += '<h3>Sound</h3>' + [["master", "Everything"], ["music", "Music"], ["sfx", "Farm sounds"], ["amb", "Birds and wind"], ["ui", "Buttons"]].map(function (v) { return '<div class="row"><label style="flex:0 0 120px">' + v[1] + '</label><input type="range" min="0" max="1" step="0.05" aria-label="' + v[1] + ' volume" data-bind="vol.' + v[0] + '" value="' + s.vol[v[0]] + '" style="flex:1"></div>'; }).join("");
     h += '<h3>Display</h3><div class="row"><span class="chip ' + (s.showFootprints ? "on" : "") + '" data-cmd="toggleSet" data-arg="showFootprints">Footprints in 3D</span><span class="chip ' + (R.outlines ? "on" : "") + '" data-cmd="toggleOutlines">Ink outlines</span><span class="chip ' + (s.autosave ? "on" : "") + '" data-cmd="toggleSet" data-arg="autosave">Autosave</span></div>';
     h += '<h3>Install</h3><p class="muted">On iPhone: tap Share, then Add to Home Screen. It opens full screen and keeps your saves safer.</p>';
-    h += '<h3>About</h3><p>' + esc(D.disclaimer) + '</p><p class="muted" data-cmd="verTap" style="cursor:default;user-select:none">Farm Buddy · Build 1.5 · data v' + D.version + " · save v" + Sim.SAVE_VERSION + "</p>";
+    h += '<h3>About</h3><p>' + esc(D.disclaimer) + '</p><p class="muted" data-cmd="verTap" style="cursor:default;user-select:none">Farm Buddy · Build ' + esc(D.build || "") + ' · data v' + D.version + " · save v" + Sim.SAVE_VERSION + "</p>";
     return { title: "Settings", html: h };
   };
 
@@ -507,7 +512,7 @@
     else if (k === "cannabisLimit") { st.household.cannabisLimit = Math.max(0, Math.round(v)); opts.scene = true; }
     else if (parts[0] === "sp") st.household.special[parts[1]] = Math.max(0, v);
     else if (parts[0] === "bo") st.household.budgetOverrides[parts[1]] = v;
-    else if (parts[0] === "set") { st.settings[parts[1]] = parts[1] === "toasts" ? v === "on" : v; }
+    else if (parts[0] === "set") { st.settings[parts[1]] = ["toasts", "animalDeath", "predators", "pests"].indexOf(parts[1]) >= 0 ? v === "on" : v; }
     else if (parts[0] === "vol") { st.settings.vol[parts[1]] = v; Audio2.setVolumes(st.settings.vol); opts.sheet = false; }
     else if (parts[0] === "pref") { Prefs[parts[1]] = parseFloat(el.value); if (parts[1] === "fov") { var fv = $("#fovVal"); if (fv) fv.textContent = el.value + "°"; } applyPrefs(parts[1] === "ink"); Prefs.save(); return; }
     else if (k === "wlMember") App.wlMember = v;
@@ -668,6 +673,7 @@
     fpTurn: function (d) { R.turnBy(-parseInt(d, 10) * Math.PI / 6); },
     fpSprint: function () { App.sprintLatch = !App.sprintLatch; var b = $("#sprintBtn"); b.setAttribute("aria-pressed", App.sprintLatch ? "true" : "false"); },
     fpJump: function () { doJump(); },
+    fenceSet: function () { var v = $("#fenceSel").value; if (v === Threats.fenceType(App.st)) { Toast.show("That's the fence you have", { type: "info", key: "fence" }); return; } var r = Threats.setFence(App.st, v); Toast.show(r.name + (r.cost && App.st.mode === "career" ? " built for " + money(r.cost) : r.cost ? " would cost about " + money(r.cost) : ""), { type: "good", key: "fence" }); App.changed({ scene: true }); },
     camToggle: function () { Prefs.camOpen = !Prefs.camOpen; Prefs.save(); applyPrefs(); },
     placeExact: function () {
       if (!App.placing) return; var bb = R.lotBox(App.st), o = App.placing.o;

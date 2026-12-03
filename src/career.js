@@ -205,6 +205,13 @@
   SH.attention = function () {
     var s = st(), h = "", inbox = s.inbox.filter(function (i) { return !i.snooze || i.snooze <= s.time.day; });
     if (inbox.length) h += "<h3>Decisions</h3>" + inbox.map(function (i) {
+      if (i.kind === "sick") {
+        var f = Herd.find(s, i.animalId), X = f && Threats.illness(s, f.h); if (!X) return "";
+        return '<div class="mcard"><b>' + esc(i.msg) + '</b><p class="muted" style="margin:4px 0">' + esc(X.why) + '</p><div class="row">' +
+          '<button class="btn sm pri" data-cmd="sickDo" data-arg="' + i.id + ':home">Treat at home: ' + esc(X.home.name.toLowerCase()) + " (" + money(X.home.cost) + ", " + X.home.min + " min)</button>" +
+          '<button class="btn sm" data-cmd="sickDo" data-arg="' + i.id + ':vet">Call the vet (' + money(Math.max(D.health.vetVisit, D.health.vetVisit + X.vet - D.health.vetVisit * 0.5)) + ", faster)</button>" +
+          '<button class="btn sm" data-cmd="sickDo" data-arg="' + i.id + ':wait">Wait and watch</button></div>' + (X.die && Threats.deathsOn(s) ? '<span class="muted">Left alone, this can be fatal.</span>' : "") + "</div>";
+      }
       var a = D.animals[i.animal];
       return '<div class="mcard"><b>' + esc(a.name) + "</b>: " + i.head + " ready, about " + F.weight(i.meatLb, s.settings.units) + " of meat.<div class=\"row\">" +
         '<button class="btn sm pri" data-cmd="inbox" data-arg="' + i.id + ':pay">Pay a processor (' + money(i.fee) + ")</button>" +
@@ -249,8 +256,27 @@
       h += "</div>";
     }
     if (o.herd) h += herdPanel(s, o);
+    if (o.animals && window.Threats) h += defensePanel(s, o);
+    if (o.crop && o.g && window.Threats) h += pestPanel(s, o);
     return h;
   };
+  function defensePanel(s, o) {
+    var ups = Threats.upgrades(o), up = o.upg || {}, h = "<h3>Keeping them safe</h3>";
+    var preds = Threats.predatorsHere(s).filter(function (p) { var pr = p.prey; return Object.keys(o.animals).some(function (k) { var g = D.animals[k].group; return o.animals[k] && (pr.indexOf(g) >= 0 || (g === "poultry" && (pr.indexOf("eggs") >= 0 || pr.indexOf("young") >= 0))); }); });
+    if (preds.length) h += '<p class="muted">Around here: ' + esc(preds.map(function (p) { return p.name.replace(/^(A|An) /, "").toLowerCase(); }).join(", ")) + ".</p>";
+    if (ups.indexOf("autodoor") >= 0) h += '<p class="note">' + (up.autodoor ? "The automatic door closes at dusk. ✓" : o.a && o.a.lockedDay === s.time.day - 1 ? "Locked up last night. ✓" : "Wasn't locked up last night. Night predators love an open door.") + "</p>";
+    h += '<div class="row">' + ups.map(function (k) { var u = D.defenses[k]; return up[k] ? '<span class="chip on">' + esc(u.name) + " ✓</span>" : '<button class="btn sm" data-cmd="penUpgrade" data-arg="' + k + '">' + esc(u.name) + " (" + money(u.cost) + ")</button>"; }).join("") + "</div>";
+    var fz = D.defenses.fence[Threats.fenceType(s)];
+    h += '<p class="muted">Fence: ' + esc(fz.name) + ". " + (s.objects.some(function (q) { return q.type === "electricnet"; }) ? "Electric netting is up. " : "") + (s.objects.some(function (q) { return q.animals && q.animals.lgd; }) ? "A guardian dog is on duty." : "A guardian dog, donkey or llama helps a lot.") + "</p>";
+    return h;
+  }
+  function pestPanel(s, o) {
+    var g = o.g, fx = o.fix || {}, h = "", P = g.pest && Threats.pestById(g.pest.id);
+    if (P) h += '<p class="note"><b>' + esc(P.name) + ": " + (g.pest.lvl > 60 ? "bad" : g.pest.lvl > 30 ? "getting worse" : "a few") + ".</b> " + esc(P.sign) + ". " + esc(P.fix) + '</p><div class="row"><button class="btn sm pri" data-cmd="objTask" data-arg="pests">Deal with them next</button></div>';
+    var fixes = ["cover", "net", "bt", "soap", "ladybugs"];
+    h += '<div class="row">' + fixes.map(function (k) { var F = D.pestFixes[k], on = (k === "cover" || k === "net") && fx[k], sprayed = (k === "bt" || k === "soap") && fx.sprayUntil >= s.time.day && fx.sprayVs === F.vs; return '<button class="btn sm ' + (on ? "on" : "") + '" data-cmd="bedFix" data-arg="' + k + '" aria-pressed="' + !!on + '" title="' + esc(F.note) + '">' + esc(F.name) + (on ? " ✓ (remove)" : " (" + money(F.cost) + ")") + "</button>"; }).join("") + "</div>";
+    return h;
+  }
   // the herd: every animal by name, with breeding controls
   function herdPanel(s, o) {
     Herd.ensureHerd(s, o); var sp0 = o.herd.map(function (x) { return x.sp; }).find(function (sp) { return Herd.breedInfo(sp); }), b = sp0 && Herd.breedInfo(sp0);
@@ -313,6 +339,9 @@
     radioSet: function (id) { var s = st(); Audio2.unlock(); Life.setRadio(s, id || null); C.syncRadio(); App.closeModal(); var r = D.radioStations.find(function (x) { return x.id === id; }); App.Toast.show(r ? "Radio on: " + r.name : "Radio off", { type: "info", key: "radio" }); },
     buyWood: function (kind) { var s = st(), r = Life.buyWood(s, kind, 0.5); if (!r.ok) { App.Toast.show(r.reason, { type: "warn", key: "wood" }); return; } App.Toast.show("Half a cord " + (kind === "split" ? "of split firewood delivered" : "of logs delivered. Splitting it is on the chore list") + " (" + money(r.cost) + ")", { type: "good", key: "wood" }); R.rebuildObj(s, r.obj.id); App.changed({}); },
     orderSeeds: function () { var s = st(), r = Life.orderSeeds(s); if (!r.ok) { App.Toast.show(r.reason, { type: "info", key: "seeds" }); return; } App.Toast.show("Seeds ordered for " + r.n + " crops (" + money(r.cost) + "). They'll be here when it's time.", { type: "good", key: "seeds" }); App.changed({}); },
+    sickDo: function (a) { var p = a.split(":"), r = Threats.treat(st(), p[0], p[1]); if (r && r.evs) C.handle(r.evs); App.renderSheet(); C.renderRailBadges(); },
+    penUpgrade: function (k) { var s = st(), o = Sim.getObj(s, App.sel), r = Threats.buyUpgrade(s, o, k); if (!r.ok) { App.Toast.show(r.reason || "Can't", { type: "info", key: "upg" }); return; } App.Toast.show(r.name + " done (" + money(r.cost) + ")", { type: "good", key: "upg" }); R.rebuildObj(s, o.id); App.changed({}); },
+    bedFix: function (k) { var s = st(), o = Sim.getObj(s, App.sel), r = Threats.bedFix(s, o, k); if (!r.ok) return; App.Toast.show(r.off ? r.name + " taken off" : r.name + (r.cost ? " (" + money(r.cost) + ")" : ""), { type: "good", key: "fix" }); R.rebuildObj(s, o.id); App.changed({}); },
     penBreed: function () { var o = Sim.getObj(st(), App.sel); if (!o) return; o.breed = !o.breed; App.Toast.show("Breeding " + (o.breed ? "on" : "off"), { type: "info", key: "breed" }); App.changed({}); },
     penMale: function () { var s = st(), o = Sim.getObj(s, App.sel), r = Herd.buyMale(s, o); if (!r.ok) { App.Toast.show(r.reason, { type: "warn", key: "male" }); return; } o.breed = true; App.Toast.show("A new " + r.noun + " joined (" + money(r.cost) + "). Breeding is on.", { type: "good", key: "male" }); R.rebuildObj(s, o.id); App.changed({}); },
     penStud: function () { var s = st(), o = Sim.getObj(s, App.sel), r = Herd.bookStud(s, o); if (!r.ok) { App.Toast.show(r.reason, { type: "warn", key: "stud" }); return; } o.breed = true; App.Toast.show("Booked " + r.what + " for the next 30 days (" + money(r.cost) + ")", { type: "good", key: "stud" }); App.changed({}); },

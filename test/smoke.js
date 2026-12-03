@@ -148,6 +148,9 @@ const shots = path.join(__dirname, "shots", MODE); fs.mkdirSync(shots, { recursi
       const html = document.getElementById("sheet").innerHTML; return { steps: /lb pressure/.test(html), shortcuts: /Do it my way/.test(html), alt: /altitude isn/.test(html) };
     });
     console.log(vp.name, "canning planner:", JSON.stringify(canUI));
+    const herdUI = await page.evaluate(async () => { App.closeSheet(); const s = App.st, c = s.objects.find(o => o.type === "coop"); const b = s.objects.find(o => o.type === "bed48"); Threats.bedFix(s, b, "cover"); R.rebuildObj(s, b.id); App.select(c.id); await new Promise(f => setTimeout(f, 400)); const html = document.getElementById("sheet").innerHTML; return { herd: /class="herd"/.test(html), safe: /Keeping them safe/.test(html), names: (html.match(/Rename /g) || []).length }; });
+    console.log(vp.name, "herd + defenses:", JSON.stringify(herdUI));
+    await page.screenshot({ path: `${shots}/${vp.name}-19-herd.png` });
     await page.evaluate(() => { const d = document.querySelector("details.unsafe"); if (d) d.open = true; const hh = [...document.querySelectorAll("#sheet h3")].find(x => /Preserve/.test(x.textContent)); if (hh) hh.scrollIntoView(); });
     await page.screenshot({ path: `${shots}/${vp.name}-18-canning.png` }); await page.evaluate(() => App.closeSheet());
     await page.evaluate(() => { App.personId = App.st.controlled; App.openSheet("person"); }); await page.waitForTimeout(300);

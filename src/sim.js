@@ -83,7 +83,7 @@ var Sim = (function () {
     var st = {
       v: S.SAVE_VERSION, mode: opts.mode || "tool", name: opts.name || "My farm", created: Date.now(), cheats: false,
       startDate: opts.startDate || new Date().toISOString().slice(0, 10),
-      settings: { units: "imperial", laborRate: D.meta.laborRateDefault, tips: "new", processing: "pay",
+      settings: { units: "imperial", laborRate: D.meta.laborRateDefault, tips: "new", processing: "pay", animalDeath: true, predators: true, pests: true, threat: "normal",
         vol: { master: 0.8, music: 0.35, sfx: 0.8, amb: 0.5, ui: 0.6 }, toasts: true, autosave: true, showFootprints: false },
       location: { zip: opts.zip || "658", state: S.zipToState(opts.zip || "658") || "MO", overrides: {} },
       lot: { pts: [[-W / 2, -Dp / 2], [W / 2, -Dp / 2], [W / 2, Dp / 2], [-W / 2, Dp / 2]], north: 0 },

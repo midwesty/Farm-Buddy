@@ -1,5 +1,5 @@
 // Life sim tests: node test/life_test.js
-global.FB_DATA = require("../src/loaddata.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js"); global.Herd = require("../src/animals.js");
+global.FB_DATA = require("../src/loaddata.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js"); global.Herd = require("../src/animals.js"); global.Threats = require("../src/threats.js");
 const S = Sim, L = Life, D = FB_DATA;
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };
 function farm(date) {
@@ -204,4 +204,28 @@ let hq = farm(); const s1 = L.homeScore(hq); const hrx = Sim.room(hq, "living");
   f.household.members.forEach(m => m.queue = []); L.queueTask(f, me, r.task); for (let i = 0; i < 1000 && !r.task.done; i++) L.tick(f, 1); L.tick(f, 25 * 60);
   const ch = f.pantry.find(p => p.item === "softcheese"); ok(ch && Math.abs(ch.qty - 3) < 0.01 && ch.price === 10, "2 gallons make 3 lb of soft cheese, worth store prices");
   ok(S.planBatch(f, "milk", 2, "hardcheese", {}).missing.some(x => /press/.test(x)), "aged cheese needs a press"); }
+// ---- health, predators, pests ----
+{ let f = farm("2027-05-01"); f.settings.threat = "high"; const coop = Sim.addObject(f, { type: "coop", x: 30, z: -44, rot: 0 }).obj; coop.animals = { layer: 8 }; L.initObj(f, coop); L.ensure(f);
+  let sick = null; for (let d = 0; d < 400 && !sick; d++) { L.tick(f, 1440); sick = f.inbox.find(i => i.kind === "sick"); }
+  ok(sick, "animals get sick now and then (more when run down)");
+  const fh = Herd.find(f, sick.animalId); ok(fh && fh.h.sick, "the sick animal is marked");
+  const m0 = f.money; const tr = Threats.treat(f, sick.id, "vet"); ok(tr.ok && f.money < m0 && fh.h.sick.treated === "vet", "the vet treats it, for a fee");
+  for (let d = 0; d < 10 && fh.h.sick; d++) L.tick(f, 1440); ok(!fh.h.sick, "treated animals get better"); }
+{ let f = farm("2027-05-01"); const coop = Sim.addObject(f, { type: "coop", x: 30, z: -44, rot: 0 }).obj; coop.animals = { layer: 6 }; L.initObj(f, coop); L.ensure(f);
+  const fox = D.predators.find(p => p.id === "fox"), open = Threats.defense(f, coop, fox); coop.a.lockedDay = f.time.day - 1; const shut = Threats.defense(f, coop, fox);
+  ok(shut < open * 0.5, "locking the coop at night cuts fox odds a lot"); coop.upg = { hw: true }; const rac = D.predators.find(p => p.id === "raccoon"); ok(Threats.defense(f, coop, rac) < 0.1, "hardware cloth + a locked coop stops raccoons");
+  f.time.min = 1150; L.genTasks(f); ok(f.tasks.some(t => t.type === "lockup" && t.objId === coop.id), "locking up the coop is a dusk chore");
+  coop.upg.autodoor = true; f.tasks = []; coop.a.lockDayGen = null; L.genTasks(f); ok(!f.tasks.some(t => t.type === "lockup"), "an automatic door makes the lock-up chore go away");
+  // predators: first a warning sign, then a loss
+  let f2 = farm("2027-04-01"); f2.settings.threat = "high"; const c2 = Sim.addObject(f2, { type: "coop", x: 30, z: -44, rot: 0 }).obj; c2.animals = { layer: 6 }; L.initObj(f2, c2); L.ensure(f2);
+  let warned = false, lost = false; for (let d = 0; d < 300 && !lost; d++) { const evs = L.tick(f2, 1440); if (evs.some(e => /will be back/.test(e.msg || ""))) warned = true; if (warned && c2.herd.length < 6) lost = true; }
+  ok(warned, "predators leave signs first"); ok(lost, "an unprotected coop eventually loses a bird");
+  let f3 = farm("2027-04-01"); f3.settings.threat = "high"; f3.settings.animalDeath = false; const c3 = Sim.addObject(f3, { type: "coop", x: 30, z: -44, rot: 0 }).obj; c3.animals = { layer: 6 }; L.initObj(f3, c3); L.ensure(f3);
+  for (let d = 0; d < 300; d++) L.tick(f3, 1440); ok(c3.herd.length >= 6, "with animal deaths off, nobody dies"); }
+{ let f = farm("2027-06-10"); const bed = Sim.addObject(f, { type: "bed48", x: -36, z: -46, rot: 0 }).obj; bed.crop = "tomato"; L.initObj(f, bed); bed.g.st = "growing"; bed.g.stage = 0.5; f.settings.threat = "high";
+  let got = false; for (let d = 0; d < 100 && !got; d++) { const evs = L.tick(f, 1440); got = evs.some(e => /hornworm/i.test(e.msg || "")); } ok(got, "tomatoes get hornworms in summer");
+  bed.g.pest = { id: "hornworm", lvl: 40, since: f.time.day }; f.time.min = 500; L.genTasks(f); ok(f.tasks.some(t => t.type === "pests" && t.objId === bed.id), "picking off pests is a chore");
+  const before = bed.g.pest.lvl; Threats.bedFix(f, bed, "bt"); ok(bed.g.pest.lvl < before, "Bt knocks caterpillars back");
+  const kale = Sim.addObject(f, { type: "bed48", x: 20, z: 10, rot: 0 }).obj; kale.crop = "kale"; L.initObj(f, kale); kale.g.st = "growing"; kale.g.stage = 0.3; Threats.bedFix(f, kale, "cover");
+  for (let d = 0; d < 60; d++) { L.tick(f, 1440); if (kale.g.st !== "growing") { kale.g.st = "growing"; kale.g.stage = 0.3; } } ok(!kale.g.pest || kale.g.pest.id !== "cabbageworm", "a row cover keeps cabbage worms off kale"); }
 console.log(`${pass} passed, ${fail} failed`); process.exitCode = fail ? 1 : 0;

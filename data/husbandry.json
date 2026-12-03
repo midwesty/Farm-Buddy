@@ -331,5 +331,870 @@
  "stage": {
   "youngFeed": 0.4
  },
- "breedNote": "Gestation, incubation and maturity are typical figures from extension-service and breed-club guides; real animals vary."
+ "breedNote": "Gestation, incubation and maturity are typical figures from extension-service and breed-club guides; real animals vary.",
+ "illnesses": {
+  "poultry": [
+   {
+    "id": "cocci",
+    "name": "Coccidiosis",
+    "w": 3,
+    "days": 7,
+    "die": 0.04,
+    "home": {
+     "name": "Medicated water (amprolium)",
+     "cost": 14,
+     "min": 10
+    },
+    "vet": 95,
+    "why": "A gut parasite that loves damp, dirty bedding. Young birds get it worst."
+   },
+   {
+    "id": "resp",
+    "name": "Respiratory infection",
+    "w": 2,
+    "wet": 2,
+    "days": 10,
+    "die": 0.02,
+    "home": {
+     "name": "Isolate, keep warm, vitamins in the water",
+     "cost": 10,
+     "min": 15
+    },
+    "vet": 110,
+    "why": "Sneezing and bubbly eyes. Damp, drafty coops and cold rain bring it on."
+   },
+   {
+    "id": "mites",
+    "name": "Mites",
+    "w": 3,
+    "days": 10,
+    "die": 0,
+    "home": {
+     "name": "Dust the birds and coop (poultry dust or wood ash)",
+     "cost": 15,
+     "min": 30
+    },
+    "vet": 80,
+    "why": "Tiny bloodsuckers that hide in the coop. They drag the whole flock down."
+   },
+   {
+    "id": "bumble",
+    "name": "Bumblefoot",
+    "w": 1,
+    "days": 14,
+    "die": 0,
+    "home": {
+     "name": "Soak the foot, clean it out, bandage",
+     "cost": 8,
+     "min": 25
+    },
+    "vet": 90,
+    "why": "An infected foot from a scrape or hard landing off a high roost."
+   }
+  ],
+  "small": [
+   {
+    "id": "snuffles",
+    "name": "Snuffles",
+    "w": 2,
+    "wet": 2,
+    "days": 12,
+    "die": 0.02,
+    "home": {
+     "name": "Isolate and keep clean and dry",
+     "cost": 5,
+     "min": 15
+    },
+    "vet": 120,
+    "why": "A rabbit respiratory infection. Ammonia from a dirty hutch makes it worse."
+   },
+   {
+    "id": "gistasis",
+    "name": "GI stasis",
+    "w": 1,
+    "days": 4,
+    "die": 0.08,
+    "home": {
+     "name": "Lots of hay, water, belly rubs",
+     "cost": 5,
+     "min": 20
+    },
+    "vet": 150,
+    "why": "The gut slows down. Usually from too little hay. Serious if it lasts."
+   }
+  ],
+  "goat": [
+   {
+    "id": "worms",
+    "name": "Barber pole worms",
+    "w": 3,
+    "days": 10,
+    "die": 0.02,
+    "home": {
+     "name": "Dewormer from the farm store",
+     "cost": 28,
+     "min": 15
+    },
+    "vet": 85,
+    "why": "Blood-sucking stomach worms from grazing too close to the ground. Check eyelids: pale pink means anemia."
+   },
+   {
+    "id": "hoofrot",
+    "name": "Hoof rot",
+    "w": 1,
+    "wet": 2,
+    "days": 12,
+    "die": 0,
+    "home": {
+     "name": "Trim and treat the hooves",
+     "cost": 12,
+     "min": 30
+    },
+    "vet": 90,
+    "why": "Wet, muddy pens soften hooves and let infection in."
+   },
+   {
+    "id": "bloat",
+    "name": "Bloat",
+    "w": 1,
+    "days": 2,
+    "die": 0.15,
+    "home": {
+     "name": "Baking soda drench and walking",
+     "cost": 5,
+     "min": 30
+    },
+    "vet": 160,
+    "why": "Gas trapped in the rumen, often from rich green feed. Fast and dangerous."
+   }
+  ],
+  "cattle": [
+   {
+    "id": "mastitis",
+    "name": "Mastitis",
+    "w": 2,
+    "days": 8,
+    "die": 0.01,
+    "home": {
+     "name": "Strip the quarter often, keep it clean",
+     "cost": 20,
+     "min": 30
+    },
+    "vet": 140,
+    "why": "An udder infection. Missed or rushed milkings are the usual cause."
+   },
+   {
+    "id": "pinkeye",
+    "name": "Pinkeye",
+    "w": 2,
+    "days": 10,
+    "die": 0,
+    "home": {
+     "name": "Eye patch and fly control",
+     "cost": 15,
+     "min": 15
+    },
+    "vet": 110,
+    "why": "Spread by face flies in summer."
+   }
+  ],
+  "camelid": [
+   {
+    "id": "worms",
+    "name": "Stomach worms",
+    "w": 3,
+    "days": 10,
+    "die": 0.01,
+    "home": {
+     "name": "Dewormer",
+     "cost": 30,
+     "min": 15
+    },
+    "vet": 110,
+    "why": "Parasites from pasture. Rotating paddocks helps."
+   }
+  ]
+ },
+ "illnessGroup": {
+  "poultry": "poultry",
+  "small": "small",
+  "goat": "goat",
+  "sheep": "goat",
+  "cattle": "cattle",
+  "camelid": "camelid"
+ },
+ "health": {
+  "sickBase": 0.0007,
+  "oldAgeDie": 0.004,
+  "vetVisit": 85,
+  "crowdHit": 2,
+  "unfedHit": 8,
+  "dirtyBeddingDays": 10
+ },
+ "predators": [
+  {
+   "id": "fox",
+   "name": "A fox",
+   "night": true,
+   "prey": [
+    "poultry",
+    "small"
+   ],
+   "base": 0.01,
+   "sign": "Fox tracks and a few feathers by the run",
+   "fixes": [
+    "lock the coop at dusk",
+    "an electric net or better fence",
+    "a guardian dog"
+   ]
+  },
+  {
+   "id": "raccoon",
+   "name": "A raccoon",
+   "night": true,
+   "prey": [
+    "poultry",
+    "eggs"
+   ],
+   "base": 0.012,
+   "reach": true,
+   "sign": "Little hand-shaped prints in the mud by the coop",
+   "fixes": [
+    "lock the coop at dusk",
+    "hardware cloth instead of chicken wire (raccoons reach through)"
+   ]
+  },
+  {
+   "id": "hawk",
+   "name": "A hawk",
+   "night": false,
+   "prey": [
+    "poultry"
+   ],
+   "small": true,
+   "base": 0.006,
+   "sign": "A hawk circling low over the yard",
+   "fixes": [
+    "a covered run",
+    "a rooster or guineas to sound the alarm"
+   ]
+  },
+  {
+   "id": "owl",
+   "name": "An owl",
+   "night": true,
+   "prey": [
+    "poultry"
+   ],
+   "small": true,
+   "base": 0.004,
+   "sign": "Hooting in the trees right at dusk",
+   "fixes": [
+    "lock the coop at dusk",
+    "a covered run"
+   ]
+  },
+  {
+   "id": "opossum",
+   "name": "An opossum",
+   "night": true,
+   "prey": [
+    "eggs",
+    "young"
+   ],
+   "base": 0.01,
+   "sign": "Eggs missing and a funny smell in the nest boxes",
+   "fixes": [
+    "lock the coop at dusk",
+    "hardware cloth"
+   ]
+  },
+  {
+   "id": "snake",
+   "name": "A rat snake",
+   "night": false,
+   "prey": [
+    "eggs",
+    "young"
+   ],
+   "summer": true,
+   "base": 0.008,
+   "sign": "Eggs vanishing whole from the nest boxes",
+   "fixes": [
+    "hardware cloth over gaps",
+    "collect eggs more often"
+   ]
+  },
+  {
+   "id": "weasel",
+   "name": "A weasel",
+   "night": true,
+   "prey": [
+    "poultry"
+   ],
+   "base": 0.003,
+   "reach": true,
+   "sign": "A hole the size of a quarter chewed by the coop",
+   "fixes": [
+    "hardware cloth",
+    "lock the coop at dusk"
+   ]
+  },
+  {
+   "id": "coyote",
+   "name": "Coyotes",
+   "night": true,
+   "prey": [
+    "poultry",
+    "small",
+    "goat",
+    "sheep"
+   ],
+   "base": 0.007,
+   "sign": "Coyotes yipping close by after dark",
+   "fixes": [
+    "an electric net or better fence",
+    "a guardian dog, donkey or llama"
+   ]
+  },
+  {
+   "id": "dog",
+   "name": "A loose dog",
+   "night": false,
+   "prey": [
+    "poultry",
+    "small",
+    "goat",
+    "sheep"
+   ],
+   "base": 0.003,
+   "sign": "A neighborhood dog nosing along the fence",
+   "fixes": [
+    "a better fence",
+    "a guardian dog"
+   ]
+  },
+  {
+   "id": "bobcat",
+   "name": "A bobcat",
+   "night": true,
+   "prey": [
+    "poultry",
+    "small"
+   ],
+   "base": 0.002,
+   "sign": "Big cat tracks, no claw marks",
+   "fixes": [
+    "lock the coop at dusk",
+    "an electric net"
+   ],
+   "notStates": [
+    "IL",
+    "IN",
+    "IA",
+    "OH",
+    "DE"
+   ]
+  },
+  {
+   "id": "bear",
+   "name": "A black bear",
+   "night": true,
+   "prey": [
+    "bees",
+    "feed"
+   ],
+   "base": 0.004,
+   "sign": "Claw marks on a tree and a knocked-over trash can",
+   "fixes": [
+    "an electric fence around the hives"
+   ],
+   "states": [
+    "AK",
+    "AL",
+    "AR",
+    "AZ",
+    "CA",
+    "CO",
+    "CT",
+    "FL",
+    "GA",
+    "ID",
+    "KY",
+    "LA",
+    "MA",
+    "MD",
+    "ME",
+    "MI",
+    "MN",
+    "MO",
+    "MS",
+    "MT",
+    "NC",
+    "NH",
+    "NJ",
+    "NM",
+    "NY",
+    "OK",
+    "OR",
+    "PA",
+    "SC",
+    "TN",
+    "TX",
+    "UT",
+    "VA",
+    "VT",
+    "WA",
+    "WI",
+    "WV",
+    "WY"
+   ]
+  },
+  {
+   "id": "wolf",
+   "name": "Wolves",
+   "night": true,
+   "prey": [
+    "goat",
+    "sheep",
+    "cattle"
+   ],
+   "base": 0.002,
+   "sign": "Big canine tracks and a howl far off",
+   "fixes": [
+    "a guardian dog",
+    "electric fencing"
+   ],
+   "states": [
+    "MN",
+    "WI",
+    "MI",
+    "MT",
+    "WY",
+    "ID",
+    "WA",
+    "OR",
+    "AK"
+   ]
+  }
+ ],
+ "defenses": {
+  "locked": {
+   "night": 0.15,
+   "for": [
+    "poultry"
+   ]
+  },
+  "hw": {
+   "name": "Hardware cloth on the coop and run",
+   "cost": 120,
+   "mult": 0.25,
+   "vs": [
+    "raccoon",
+    "weasel",
+    "snake",
+    "opossum"
+   ]
+  },
+  "cover": {
+   "name": "Covered run (netting roof)",
+   "cost": 90,
+   "mult": 0.15,
+   "vs": [
+    "hawk",
+    "owl"
+   ]
+  },
+  "light": {
+   "name": "Motion light",
+   "cost": 35,
+   "mult": 0.7,
+   "night": true
+  },
+  "autodoor": {
+   "name": "Automatic coop door",
+   "cost": 180,
+   "note": "Opens at dawn and closes at dusk, so the lock-up chore goes away."
+  },
+  "fence": {
+   "wood": {
+    "name": "4 ft wood fence",
+    "mult": 0.7,
+    "vs": [
+     "fox",
+     "coyote",
+     "dog",
+     "rabbits",
+     "deer"
+    ],
+    "deer": 0.8
+   },
+   "field": {
+    "name": "Field fence with a hot wire",
+    "costFt": 3,
+    "mult": 0.35,
+    "vs": [
+     "fox",
+     "coyote",
+     "dog",
+     "rabbits",
+     "deer",
+     "raccoon",
+     "bear"
+    ],
+    "deer": 0.5
+   },
+   "deer": {
+    "name": "8 ft deer fence",
+    "costFt": 4.5,
+    "mult": 0.4,
+    "vs": [
+     "fox",
+     "coyote",
+     "dog",
+     "rabbits",
+     "deer"
+    ],
+    "deer": 0.05
+   }
+  },
+  "electricnet": {
+   "mult": 0.25,
+   "vs": [
+    "fox",
+    "coyote",
+    "dog",
+    "raccoon",
+    "bear",
+    "bobcat",
+    "wolf"
+   ]
+  },
+  "lgd": {
+   "mult": 0.12,
+   "vs": [
+    "fox",
+    "coyote",
+    "dog",
+    "raccoon",
+    "bobcat",
+    "bear",
+    "wolf",
+    "opossum"
+   ]
+  },
+  "guardian": {
+   "mult": 0.3,
+   "vs": [
+    "coyote",
+    "dog",
+    "fox",
+    "wolf"
+   ],
+   "for": [
+    "goat",
+    "sheep"
+   ]
+  },
+  "alarm": {
+   "mult": 0.7,
+   "vs": [
+    "hawk",
+    "owl"
+   ]
+  }
+ },
+ "threat": {
+  "low": 0.4,
+  "normal": 1,
+  "high": 2
+ },
+ "pests": [
+  {
+   "id": "hornworm",
+   "name": "Tomato hornworms",
+   "hosts": [
+    "tomato",
+    "pepper",
+    "hotpepper",
+    "eggplant"
+   ],
+   "months": [
+    6,
+    9
+   ],
+   "appear": 0.05,
+   "grow": 12,
+   "cat": "caterpillar",
+   "sign": "Big green caterpillars stripping the leaves (and their droppings on the leaves below)",
+   "fix": "Handpick them every day. Bt spray works on young ones. Leave any with white cocoons on their backs: those are wasps eating them for you."
+  },
+  {
+   "id": "cabbageworm",
+   "name": "Cabbage worms",
+   "hosts": [
+    "cabbage",
+    "kale",
+    "broccoli",
+    "cauliflower",
+    "turnip",
+    "radish"
+   ],
+   "months": [
+    5,
+    10
+   ],
+   "appear": 0.06,
+   "grow": 9,
+   "cat": "caterpillar",
+   "cover": true,
+   "sign": "Little white butterflies, then holes and green worms",
+   "fix": "Row covers keep the butterflies off. Handpick or spray Bt."
+  },
+  {
+   "id": "squashbug",
+   "name": "Squash bugs",
+   "hosts": [
+    "zucchini",
+    "wintersquash",
+    "pumpkin",
+    "cucumber",
+    "cantaloupe",
+    "watermelon"
+   ],
+   "months": [
+    6,
+    9
+   ],
+   "appear": 0.05,
+   "grow": 8,
+   "cat": "bug",
+   "cover": true,
+   "sign": "Gray bugs and bronze egg clusters under the leaves",
+   "fix": "Check under leaves and squash the eggs. Row covers until flowering."
+  },
+  {
+   "id": "cukebeetle",
+   "name": "Cucumber beetles",
+   "hosts": [
+    "cucumber",
+    "cantaloupe",
+    "watermelon",
+    "zucchini"
+   ],
+   "months": [
+    5,
+    8
+   ],
+   "appear": 0.04,
+   "grow": 8,
+   "cat": "bug",
+   "cover": true,
+   "sign": "Yellow-and-black striped beetles on the vines",
+   "fix": "Row covers early, handpick, yellow sticky traps."
+  },
+  {
+   "id": "potatobeetle",
+   "name": "Colorado potato beetles",
+   "hosts": [
+    "potato",
+    "eggplant"
+   ],
+   "months": [
+    5,
+    8
+   ],
+   "appear": 0.05,
+   "grow": 9,
+   "cat": "bug",
+   "sign": "Striped beetles and orange egg clusters",
+   "fix": "Handpick adults and squash the eggs. Straw mulch helps."
+  },
+  {
+   "id": "japbeetle",
+   "name": "Japanese beetles",
+   "hosts": [
+    "greenbean",
+    "grape",
+    "raspberry",
+    "blackberry",
+    "apple",
+    "basil"
+   ],
+   "months": [
+    6,
+    8
+   ],
+   "appear": 0.04,
+   "grow": 10,
+   "cat": "bug",
+   "sign": "Shiny green beetles skeletonizing leaves",
+   "fix": "Knock them into soapy water in the morning while they're sluggish."
+  },
+  {
+   "id": "aphids",
+   "name": "Aphids",
+   "hosts": [
+    "kale",
+    "cabbage",
+    "broccoli",
+    "lettuce",
+    "pepper",
+    "peas",
+    "spinach",
+    "chard",
+    "hops"
+   ],
+   "months": [
+    4,
+    10
+   ],
+   "appear": 0.05,
+   "grow": 7,
+   "cat": "aphid",
+   "sign": "Clusters of tiny bugs and sticky leaves",
+   "fix": "Blast them off with water, insecticidal soap, or bring in ladybugs."
+  },
+  {
+   "id": "slugs",
+   "name": "Slugs",
+   "hosts": [
+    "lettuce",
+    "spinach",
+    "strawberry",
+    "kale",
+    "chard",
+    "cabbage"
+   ],
+   "months": [
+    4,
+    10
+   ],
+   "appear": 0.04,
+   "grow": 8,
+   "wet": true,
+   "cat": "slug",
+   "sign": "Ragged holes and slime trails after rain",
+   "fix": "Beer traps, handpicking at night, or ducks (they love slugs)."
+  },
+  {
+   "id": "birds",
+   "name": "Birds",
+   "hosts": [
+    "strawberry",
+    "blueberry",
+    "cherry",
+    "raspberry",
+    "blackberry",
+    "grape",
+    "sweetcorn"
+   ],
+   "months": [
+    5,
+    9
+   ],
+   "appear": 0.07,
+   "grow": 15,
+   "whenReady": true,
+   "cat": "bird",
+   "net": true,
+   "sign": "Pecked fruit, gone before you get there",
+   "fix": "Bird netting over the plants when fruit starts to color."
+  },
+  {
+   "id": "deer",
+   "name": "Deer",
+   "hosts": [
+    "lettuce",
+    "greenbean",
+    "peas",
+    "kale",
+    "chard",
+    "spinach",
+    "beet",
+    "sweetpotato",
+    "strawberry",
+    "apple",
+    "pumpkin"
+   ],
+   "months": [
+    4,
+    11
+   ],
+   "appear": 0.015,
+   "grow": 25,
+   "cat": "deer",
+   "fence": "deer",
+   "sign": "Hoof prints and plants chewed off clean",
+   "fix": "A tall fence (8 ft) is the only sure answer."
+  },
+  {
+   "id": "rabbits",
+   "name": "Wild rabbits",
+   "hosts": [
+    "lettuce",
+    "greenbean",
+    "peas",
+    "carrot",
+    "kale",
+    "spinach",
+    "beet",
+    "chard"
+   ],
+   "months": [
+    3,
+    10
+   ],
+   "appear": 0.03,
+   "grow": 15,
+   "cat": "rabbit",
+   "fence": "rabbits",
+   "sign": "Seedlings snipped off at a neat angle",
+   "fix": "A fence buried a few inches deep, or chicken wire around the beds."
+  }
+ ],
+ "pestFixes": {
+  "cover": {
+   "name": "Row cover",
+   "cost": 12,
+   "note": "Light fabric over the bed. Keeps flying pests off. Take it off when squash flowers need bees."
+  },
+  "net": {
+   "name": "Bird netting",
+   "cost": 15,
+   "note": "Over berries and fruit when it starts to color."
+  },
+  "bt": {
+   "name": "Bt spray (organic)",
+   "cost": 12,
+   "days": 10,
+   "vs": [
+    "caterpillar"
+   ],
+   "note": "A natural bacteria that only kills caterpillars."
+  },
+  "soap": {
+   "name": "Insecticidal soap",
+   "cost": 9,
+   "days": 7,
+   "vs": [
+    "aphid",
+    "bug"
+   ],
+   "note": "Kills soft-bodied bugs on contact. Spray in the evening."
+  },
+  "ladybugs": {
+   "name": "Release ladybugs",
+   "cost": 25,
+   "note": "Hungry for aphids for the rest of the season."
+  }
+ },
+ "peopleSick": {
+  "winter": 0.0025,
+  "other": 0.0006,
+  "days": [
+   2,
+   3
+  ]
+ }
 }

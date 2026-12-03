@@ -28,8 +28,8 @@
   "skillFamilies": ["Growing","Animals","Kitchen","Making","Building","Business"],
   "skillLevels": ["beginner","novice","competent","expert"],
   "xpLevels": {"beginner":0,"novice":600,"competent":3000,"expert":12000},
-  "taskSkill": {"preserve":"preserving","water":"gardening","weed":"gardening","plant":"gardening","harvest":"gardening","feed":"animalcare","eggs":"animalcare","process":"processing","honey":"beekeeping","shear":"animalcare","startseeds":"gardening","ice":"animalcare","bedding":"animalcare","splitwood":"woodworking","milk":"animalcare"},
-  "taskNames": {"preserve":"Preserve food","water":"Water","weed":"Weed","plant":"Plant","harvest":"Harvest","feed":"Feed and water","eggs":"Collect eggs","process":"Process","honey":"Harvest honey","shear":"Shear","startseeds":"Start seeds indoors","ice":"Break ice and refill water","bedding":"Fresh bedding","splitwood":"Split and stack firewood","milk":"Milk"},
+  "taskSkill": {"preserve":"preserving","water":"gardening","weed":"gardening","plant":"gardening","harvest":"gardening","feed":"animalcare","eggs":"animalcare","process":"processing","honey":"beekeeping","shear":"animalcare","startseeds":"gardening","ice":"animalcare","bedding":"animalcare","splitwood":"woodworking","milk":"animalcare","lockup":"animalcare","pests":"gardening","treat":"animalcare"},
+  "taskNames": {"preserve":"Preserve food","water":"Water","weed":"Weed","plant":"Plant","harvest":"Harvest","feed":"Feed and water","eggs":"Collect eggs","process":"Process","honey":"Harvest honey","shear":"Shear","startseeds":"Start seeds indoors","ice":"Break ice and refill water","bedding":"Fresh bedding","splitwood":"Split and stack firewood","milk":"Milk","lockup":"Lock up the coop","pests":"Pick off pests","treat":"Treat a sick animal"},
   "moods": {
     "homegrown": {"text":"Ate a homegrown meal","val":8,"hrs":6},
     "firstPick": {"text":"First harvest of the year","val":12,"hrs":24},
@@ -53,7 +53,9 @@
     "sick": {"text":"Sick from bad canned food","val":-25,"hrs":48},
     "queasy": {"text":"Stomach is off","val":-12,"hrs":24},
     "newborn": {"text":"New babies on the farm","val":10,"hrs":48},
-    "lostAnimal": {"text":"Lost one of the animals","val":-10,"hrs":48}
+    "lostAnimal": {"text":"Lost one of the animals","val":-10,"hrs":48},
+    "lostPet": {"text":"Lost a pet","val":-22,"hrs":96},
+    "fluBug": {"text":"Caught a bug going around","val":-10,"hrs":48}
   },
   "ageGroups": {
     "adult": {"name":"Adult","eat":1},

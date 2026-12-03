@@ -5,7 +5,7 @@ var Life = (function () {
   var S = (typeof Sim !== "undefined") ? Sim : require("./sim.js");
   var L = {};
   var DAY = 1440;
-  var TASK_PRI = { feed: 1, ice: 1, milk: 2, eggs: 2, process: 3, water: 4, harvest: 5, preserve: 5, startseeds: 6, honey: 6, shear: 6, bedding: 7, plant: 7, weed: 8, splitwood: 9 };
+  var TASK_PRI = { feed: 1, ice: 1, treat: 1, milk: 2, eggs: 2, lockup: 2, pests: 5, process: 3, water: 4, harvest: 5, preserve: 5, startseeds: 6, honey: 6, shear: 6, bedding: 7, plant: 7, weed: 8, splitwood: 9 };
 
   // ---------- helpers ----------
   function rng(st) { st.seed = (st.seed * 16807) % 2147483647; return st.seed / 2147483647; }
@@ -251,7 +251,9 @@ var Life = (function () {
   }
   // other modules (animals.js) plug in here
   L.hooks = {};
-  function hook(name, a, b, c, d, e) { var f = L.hooks[name]; return f ? f(a, b, c, d, e) : undefined; }
+  L.hookList = {};
+  L.on = function (name, f) { (L.hookList[name] = L.hookList[name] || []).push(f); };
+  function hook(name, a, b, c, d, e) { var r, f = L.hooks[name]; if (f) r = f(a, b, c, d, e); (L.hookList[name] || []).forEach(function (g) { var x = g(a, b, c, d, e); if (x !== undefined) r = x; }); return r; }
   L.genTasks = genTasks;
   function plantsIn(o, c) { var m = S.dims(o); return Math.max(1, Math.round(m.w * m.d / (c.sqftPerPlant || 1))); }
   L.plantsIn = plantsIn;
@@ -681,7 +683,7 @@ var Life = (function () {
         }
       });
       if (!A.fed) { /* production already skipped */ }
-      A.fed = false;
+      A.wasFed = A.fed; A.fed = false;
       // yearly events
       Object.keys(o.animals).forEach(function (k) {
         var a = D.animals[k], n = o.animals[k]; if (!n) return;
@@ -753,7 +755,7 @@ var Life = (function () {
     var out = [], open = {}, cl = S.climate(st);
     st.tasks.forEach(function (t) { if (!t.done && !t.by && t.day < st.time.day) open[t.type] = (open[t.type] || 0) + 1; });
     Object.keys(open).forEach(function (k) { out.push({ kind: "task", type: k, msg: open[k] + " " + D.taskNames[k].toLowerCase() + " job" + (open[k] > 1 ? "s" : "") + " overdue from earlier days" }); });
-    st.inbox.filter(function (i) { return !i.snooze || i.snooze <= st.time.day; }).forEach(function (i) { out.push({ kind: "inbox", id: i.id, msg: D.animals[i.animal].name + ": decide how to process" }); });
+    st.inbox.filter(function (i) { return !i.snooze || i.snooze <= st.time.day; }).forEach(function (i) { out.push({ kind: "inbox", id: i.id, msg: i.kind === "sick" ? i.msg : D.animals[i.animal].name + ": decide how to process" }); });
     st.household.members.forEach(function (m) { ["fed", "rested", "morale"].forEach(function (k) { if (m.needs && m.needs[k] < 25) out.push({ kind: "person", id: m.id, msg: m.name + " is low on " + (k === "fed" ? "food" : k === "rested" ? "rest" : "morale") }); }); });
     var soon = st.pantry.filter(function (p) { return p.home && p.spoil - st.time.day <= 1; });
     if (soon.length) out.push({ kind: "pantry", msg: soon.length + " food item" + (soon.length > 1 ? "s" : "") + " will spoil by tomorrow" });

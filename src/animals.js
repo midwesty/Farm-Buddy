@@ -70,7 +70,7 @@ var Herd = (function () {
   // ---------- eggs: only grown hens lay; old hens lay less ----------
   L.hooks.layers = function (st, o, sp, n) {
     if (!o.herd) return n; var b = B(sp);
-    return o.herd.filter(function (h) { return h.sp === sp && h.sex === "f" && adult(st, h) && !h.brood; }).reduce(function (s, h) { return s + (b && ageOf(st, h) > b.prodYrs * 365 ? 0.5 : 1); }, 0);
+    return o.herd.filter(function (h) { return h.sp === sp && h.sex === "f" && adult(st, h) && !h.brood && !h.sick; }).reduce(function (s, h) { return s + (b && ageOf(st, h) > b.prodYrs * 365 ? 0.5 : 1); }, 0);
   };
 
   // ---------- every day ----------
@@ -144,6 +144,8 @@ var Herd = (function () {
 
   // ---------- milking: morning and evening ----------
   function milkers(st, o) { return (o.herd || []).filter(function (h) { return h.sex === "f" && h.lact && adult(st, h); }); }
+  H.remove = function (st, o, h) { o.herd = o.herd.filter(function (x) { return x !== h; }); sync(o); };
+  H.all = allAnimals;
   H.milkers = milkers;
   function gallonsPerDay(h) { var a = D.animals[h.sp], r = a.products.milkGal; return r ? (r[0] + r[1]) / 2 / (B(h.sp).lactDays || 300) : 0; }
   L.hooks.gen = function (st) {
@@ -196,6 +198,8 @@ var Herd = (function () {
   H.status = function (st, h) {
     var out = [], b = B(h.sp), d = st.time.day;
     if (h.pet) out.push("pet");
+    if (h.sick) { var X = window.Threats ? Threats.illness(st, h) : null; out.push("sick" + (X ? ": " + X.name.toLowerCase() : "") + (h.sick.treated ? " (being treated)" : "")); }
+    if (h.health != null && h.health < 70) out.push("health " + Math.round(h.health) + "%");
     if (young(st, h)) out.push("young" + (h.brooder && d - h.born < 42 ? ", in the brooder" : ""));
     if (h.preg) out.push("expecting in " + Math.max(0, h.preg.due - d) + " days");
     if (h.brood) out.push("broody, hatching in " + Math.max(0, h.brood.due - d) + " days");

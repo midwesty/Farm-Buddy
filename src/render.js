@@ -475,6 +475,11 @@ var R = (function () {
       if (o.unsplit) for (var k = 0; k < Math.min(4, Math.ceil(o.unsplit * 6)); k++) P(g, G.cyl(0.55, 0.55, 1.4, 8), 0x7a5232, w / 2 - 0.7 - (k % 2) * 1.2, 0.7, (k < 2 ? -0.5 : 0.7));
       P(g, G.cyl(0.7, 0.75, 1.2, 9), 0x8a6a48, w / 2 + 0.5, 0.6, -d * 0.1); P(g, G.box(0.08, 1.6, 0.1, 0), 0x6b4a2a, w / 2 + 0.5, 1.6, -d * 0.1, { rz: 0.5 }); P(g, G.box(0.5, 0.35, 0.06, 0.02), 0x8d9096, w / 2 + 0.85, 2.15, -d * 0.1, { rz: 0.5 });
     },
+    electricnet: function (g, o, w, d) {
+      for (var i = 0; i <= 6; i++) P(g, G.cyl(0.04, 0.04, 4, 4), 0xf0c040, -w / 2 + i * w / 6, 2, 0, { ol: false });
+      var nm = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: gradMap, transparent: true, opacity: 0.45 }); P(g, G.box(w, 3.6, 0.03, 0), nm, 0, 1.9, 0, { ol: false });
+      P(g, G.box(0.7, 0.5, 0.4, 0.05), 0x2f6b3a, -w / 2 - 0.6, 0.25, 0); P(g, G.box(0.3, 0.1, 0.02, 0), 0xff4a2a, -w / 2 - 0.6, 0.4, 0.21, { ol: false, glow: true });
+    },
     incubator: function (g, o, w, d) {
       P(g, G.box(w * 0.6, 0.15, d * 0.6, 0), 0x8a6a48, 0, 1.4, 0); for (var x = -1; x <= 1; x += 2) P(g, G.box(0.1, 1.4, 0.1, 0), 0x6b4a2a, x * w * 0.25, 0.7, 0);
       P(g, G.box(w * 0.9, 0.7, d * 0.8, 0.12), 0xf1ede2, 0, 1.85, 0); P(g, G.box(w * 0.55, 0.3, 0.04, 0.03), 0xbfe3ee, 0, 2.05, d * 0.41, { ol: false });
@@ -540,12 +545,22 @@ var R = (function () {
   REC.solar4 = REC.solar;
   Rn.recipeTypes = function () { return Object.keys(REC); };
 
+  // add-ons you can see: row covers, bird netting, hardware cloth, covered runs, motion lights
+  function extras(g, o, w, d, it) {
+    var fx = o.fix || {}, up = o.upg || {};
+    if (fx.cover) { var cl = new THREE.MeshToonMaterial({ color: 0xf6f3ea, gradientMap: gradMap, transparent: true, opacity: 0.78 }); for (var i = 0; i < 3; i++) P(g, G.cyl(0.04, 0.04, w + 0.2, 4), 0xdddddd, 0, 1.2 + (i === 1 ? 0.5 : 0), (i - 1) * d * 0.3, { rz: Math.PI / 2, ol: false }); P(g, G.box(w * 0.98, 0.04, d * 0.98, 0), cl, 0, 1.75, 0, { ol: false }); P(g, G.box(w * 0.98, 1.3, 0.04, 0), cl, 0, 1.1, d * 0.49, { ol: false }); P(g, G.box(w * 0.98, 1.3, 0.04, 0), cl, 0, 1.1, -d * 0.49, { ol: false }); }
+    if (fx.net) { var nm = new THREE.MeshToonMaterial({ color: 0x223322, gradientMap: gradMap, transparent: true, opacity: 0.35 }); P(g, G.box(w * 1.02, 2.4, d * 1.02, 0), nm, 0, 1.3, 0, { ol: false }); }
+    if (up.cover && it.houses) { var cm = new THREE.MeshToonMaterial({ color: 0x3a4a3a, gradientMap: gradMap, transparent: true, opacity: 0.3 }); P(g, G.box(w * 0.98, 0.05, d * 0.98, 0), cm, 0, (it.h || 6) * 0.9, 0, { ol: false }); }
+    if (up.hw && it.houses) P(g, G.box(w * 1.01, 0.5, d * 1.01, 0), 0x8f9399, 0, 0.25, 0, { ol: false });
+    if (up.light && it.houses) { P(g, G.box(0.4, 0.3, 0.3, 0.05), 0x333333, w * 0.45, 5, -d * 0.45); P(g, G.sph(0.14, 6), 0xfff3b0, w * 0.45, 4.8, -d * 0.4, { ol: false, glow: true }); }
+  }
   Rn.buildItem = function (o) {
     var it = D.items[o.type], g = new THREE.Group();
     hashSeed(o.id || o.type);
     var w = o.w || it.w, d = o.d || it.d;
     var fn = REC[o.type]; if (!fn) throw new Error("No recipe for " + o.type);
     fn(g, o, w, d, it);
+    extras(g, o, w, d, it);
     g.position.set(o.x, 0, o.z); g.rotation.y = -(o.rot || 0) * Math.PI / 180;
     g.userData.objId = o.id;
     return g;
