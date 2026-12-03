@@ -48,6 +48,19 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
 - **Freezers / powered items:** for now the whole lot has power; anything can go anywhere. Without a roof over it, a freezer warns, wears faster and can break. Carport / lean-to roof item. Power lines and a real grid → roadmap.
 - **Backups:** GitHub repo (Mat links GitHub at claude.ai → Settings → Connectors, starting with this project) so every build is pushed with history.
 
+## Build 4 — in progress (animals in depth)
+**Mat's decisions:** breeding is a big part of the game. Processing is never graphic: the van takes animals and brings back packaged meat; doing it yourself happens inside a processing shed (with a feather plucker as its own machine), which shows it's working and then puts out a whole carcass like you'd buy. Cutting meat up in the kitchen can be shown. Animals, pets and people can get sick and die (not graphic), with a setting for whether animals can die. Predators and crop pests are part of it (thorough, balance later), with chores and later upgrades that prevent them. Pasture, hay, scraps and growing feed are gameplay.
+**Stage A, done: herds, breeding, milk.**
+- **Every animal is an individual** with a name (rename any of them), sex, age, and status. **Pets** are never sold or processed. Animals can be sold (young ones for less). Babies are drawn small.
+- **Breeding** (on or off per pen):
+  - **Birds:** with a rooster, drake or gander around, hens go broody in spring and summer and hatch their own clutch (chickens 21 days, ducks 28, geese 30). Or put fertile eggs in the **incubator** ($120, 24 eggs). Incubator chicks need a **brooder** ($60).
+  - **Mammals:** rabbits 31 days, goats about 5 months, sheep about 5 months, cows about 9 months, alpacas and llamas about 11 months. Litter sizes and fall breeding seasons follow common figures.
+  - No male? Book **stud service** (goats $50, sheep $60, a cow's AI visit $70) or buy a male.
+  - Meat chickens, big turkeys, feeder pigs and steers don't breed, and the game explains why.
+- **Milk comes after birth.** A doe or cow is in milk for about 10 months and needs milking twice a day. Too many missed milkings and she dries up. Bought dairy animals arrive in milk.
+- **Dairy in the kitchen:** yogurt (overnight), soft cheese (cheese kit, about a day), aged farmhouse cheddar (cheese press, 2 months of aging), and butter. Yields and prices are typical.
+**Next:** Stage B (health, sickness, the vet, death setting, predators and defenses, crop pests); Stage C (processing shed, plucker, van, meat canning, pasture, hay, scraps and grown feed).
+
 ## Build 3.5 — done (home life, winter, canning)
 **Stage A, done: home actions and radio.** The action button follows what's in reach (Eat, Sleep/Nap, Relax, Radio, Start seeds, or the nearest chore). The person card has Eat now, Relax, Nap/Sleep and Radio. Radio: 7 made-up stations with synthesized music, Morale for everyone at home, captions.
 **Stage B, done: winter.**

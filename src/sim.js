@@ -556,7 +556,7 @@ var Sim = (function () {
   // ---------- planning one preserving batch ----------
   // method: freeze | raw | dry | cure | fridge ; opts: { tray, container, dryer: "dehydrator"|"oven", skill }
   S.planBatch = function (st, crop, lbs, method, opts) {
-    opts = opts || {}; var c = D.crops[crop]; if (!c) return { ok: false, reason: "Unknown food" };
+    opts = opts || {}; var c = D.crops[crop] || (D.dairyFoods && D.dairyFoods[crop]); if (!c) return { ok: false, reason: "Unknown food" };
     var K = S.kitchen(st), kit = st.kit || {}, steps = [], missing = [], supplies = {}, power = 0, waitHrs = 0;
     var lvl = opts.skill || "beginner", sf = { beginner: 1.4, novice: 1.2, competent: 1.05, expert: 0.9 }[lvl];
     var prepF = 1; Object.keys(kit).forEach(function (k) { if (kit[k] && D.kit[k].prep) prepF = Math.min(prepF, D.kit[k].prep); });
@@ -647,6 +647,14 @@ var Sim = (function () {
       out.cuft = jars * jc; power = loads * (useWB ? 1.5 : 2) * S.climate(st).elec * 1.5;
       if (!kit.cantools) step("(No jar lifter: grabbing hot jars with tongs and a towel)", jars * 0.3, "It works, but a jar lifter is safer and cheap.");
     }
+    else if (D.dairyRecipes && D.dairyRecipes[method]) { // milk into yogurt, cheese, butter
+      var dr = D.dairyRecipes[method];
+      dr.kit.forEach(function (k) { if (!kit[k]) missing.push(D.kit[k].name.toLowerCase()); }); if (!K.burners) missing.push("a stove");
+      dr.steps.forEach(function (x, i) { step(x[0], x[1] * (i === 0 ? Math.max(1, lbs / 2) : 1), x[2]); });
+      waitHrs = dr.waitHrs;
+      out = { form: method, item: dr.item, price: dr.price, loc: dr.loc, keep: dr.keep, quality: 90, qty: lbs * dr.yield, recipe: dr.name, label: dr.name.replace(/ \(.*\)$/, "") + " (homemade)" };
+      out.cuft = out.qty * D.vol.fresh;
+    }
     else if (method === "ferment") {
       var fr = S.fermentRecipesFor(crop), fe = D.fermentRecipes[opts.recipe] || fr[0]; if (!fe) return { ok: false, reason: c.name + " has no fermenting recipe in the game yet" };
       var U2 = (opts.unsafe && opts.game) ? opts.unsafe : {};
@@ -676,6 +684,7 @@ var Sim = (function () {
   };
   S.batchLabel = function (c, method, out, opts) {
     var n = c.name.toLowerCase();
+    if (D.dairyRecipes && D.dairyRecipes[method]) return out.label;
     if (method === "can" || method === "ferment") return (out.safety === "unsafe" ? "⚠ Unsafe " : out.safety === "questionable" ? "⚠ Questionable " : method === "can" ? "Canned " : "") + (out.recipe || n).toLowerCase().replace(/^./, function (x) { return out.safety === "safe" && method === "ferment" ? x.toUpperCase() : x; }) + (method === "can" ? " (" + out.jars + " " + out.jar + "s)" : "");
     if (method === "raw") return out.quality < 55 ? "Freezer-burn-in-waiting " + n + " brick" : "Frozen " + n + " (tossed in whole)";
     if (method === "freeze") return (opts.container === "vacbag" ? "Vacuum-sealed " : opts.tray ? "Loose-pack frozen " : "Frozen ") + n;

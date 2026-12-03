@@ -267,6 +267,14 @@ var R = (function () {
   }
   function addAnimals(g, o, area, maxShow) {
     var x0 = area[0], z0 = area[1], w = area[2], d = area[3], n = 0;
+    // in Career the pen has named animals: babies are drawn small
+    if (o.herd && o.herd.length && window.Herd && Rn.lastSt) {
+      o.herd.slice(0, (maxShow || 8) + 4).forEach(function (h, i) {
+        var a = animal(h.sp, i); if (!a) return; var yg = Herd.isYoung(Rn.lastSt, h); if (yg) a.scale.multiplyScalar(0.5);
+        a.position.set(x0 + (rnd() - 0.5) * w * 0.8, 0, z0 + (rnd() - 0.5) * d * 0.8); a.userData.home = { x: a.position.x, z: a.position.z, r: Math.min(w, d) * 0.35 }; a.userData.animalId = h.id; g.add(a); n++;
+      });
+      return n;
+    }
     Object.keys(o.animals || {}).forEach(function (k) {
       var cnt = Math.min(o.animals[k] || 0, maxShow || 8);
       for (var i = 0; i < cnt; i++) {
@@ -467,6 +475,17 @@ var R = (function () {
       if (o.unsplit) for (var k = 0; k < Math.min(4, Math.ceil(o.unsplit * 6)); k++) P(g, G.cyl(0.55, 0.55, 1.4, 8), 0x7a5232, w / 2 - 0.7 - (k % 2) * 1.2, 0.7, (k < 2 ? -0.5 : 0.7));
       P(g, G.cyl(0.7, 0.75, 1.2, 9), 0x8a6a48, w / 2 + 0.5, 0.6, -d * 0.1); P(g, G.box(0.08, 1.6, 0.1, 0), 0x6b4a2a, w / 2 + 0.5, 1.6, -d * 0.1, { rz: 0.5 }); P(g, G.box(0.5, 0.35, 0.06, 0.02), 0x8d9096, w / 2 + 0.85, 2.15, -d * 0.1, { rz: 0.5 });
     },
+    incubator: function (g, o, w, d) {
+      P(g, G.box(w * 0.6, 0.15, d * 0.6, 0), 0x8a6a48, 0, 1.4, 0); for (var x = -1; x <= 1; x += 2) P(g, G.box(0.1, 1.4, 0.1, 0), 0x6b4a2a, x * w * 0.25, 0.7, 0);
+      P(g, G.box(w * 0.9, 0.7, d * 0.8, 0.12), 0xf1ede2, 0, 1.85, 0); P(g, G.box(w * 0.55, 0.3, 0.04, 0.03), 0xbfe3ee, 0, 2.05, d * 0.41, { ol: false });
+      for (var k = 0; k < 4; k++) P(g, G.sph(0.09, 6), 0xf3e2c4, -w * 0.2 + k * w * 0.13, 1.95, d * 0.38, { ol: false });
+      P(g, G.box(0.18, 0.08, 0.03, 0), 0xff6a3c, w * 0.32, 2.05, d * 0.41, { ol: false, glow: true });
+    },
+    brooder: function (g, o, w, d) {
+      P(g, G.box(w, 1.2, d, 0.05), 0x9c7a52, 0, 0.6, 0); P(g, G.box(w * 0.92, 0.1, d * 0.85, 0), 0xe6cf8a, 0, 1.0, 0, { ol: false });
+      P(g, G.cyl(0.03, 0.03, 1.4, 4), 0x6b6b6b, 0, 2.0, 0); P(g, G.cone(0.45, 0.4, 10), 0xc94f3a, 0, 2.6, 0); P(g, G.sph(0.18, 8), 0xffb347, 0, 2.4, 0, { ol: false, glow: true });
+      for (var k = 0; k < 5; k++) P(g, G.sph(0.18, 6), 0xf6d65a, -w * 0.3 + k * w * 0.15, 1.15, (k % 2 ? 0.2 : -0.2));
+    },
     seedshelf: function (g, o, w, d) {
       for (var x = -1; x <= 1; x += 2) for (var z = -1; z <= 1; z += 2) P(g, G.box(0.12, 6, 0.12, 0), 0xb8bcc4, x * (w / 2 - 0.1), 3, z * (d / 2 - 0.1));
       for (var k = 0; k < 3; k++) {
@@ -581,7 +600,7 @@ var R = (function () {
 
   // ---------- sync ----------
   Rn.sync = function (st, opts) {
-    opts = opts || {}; Rn.colliders = null;
+    opts = opts || {}; Rn.colliders = null; Rn.lastSt = st;
     if (opts.lot !== false) buildLot(st);
     if (objGroup) scene.remove(objGroup);
     objGroup = new THREE.Group(); scene.add(objGroup); objMap = {};
@@ -596,6 +615,7 @@ var R = (function () {
     Rn.applyInside();
   };
   Rn.rebuildObj = function (st, id) {
+    Rn.lastSt = st;
     Rn.colliders = null;
     var o = Sim.getObj(st, id), old = objMap[id]; if (!o || !objGroup) return;
     if (old) { objGroup.remove(old); }

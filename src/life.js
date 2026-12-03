@@ -5,7 +5,7 @@ var Life = (function () {
   var S = (typeof Sim !== "undefined") ? Sim : require("./sim.js");
   var L = {};
   var DAY = 1440;
-  var TASK_PRI = { feed: 1, ice: 1, eggs: 2, process: 3, water: 4, harvest: 5, preserve: 5, startseeds: 6, honey: 6, shear: 6, bedding: 7, plant: 7, weed: 8, splitwood: 9 };
+  var TASK_PRI = { feed: 1, ice: 1, milk: 2, eggs: 2, process: 3, water: 4, harvest: 5, preserve: 5, startseeds: 6, honey: 6, shear: 6, bedding: 7, plant: 7, weed: 8, splitwood: 9 };
 
   // ---------- helpers ----------
   function rng(st) { st.seed = (st.seed * 16807) % 2147483647; return st.seed / 2147483647; }
@@ -247,7 +247,11 @@ var Life = (function () {
         if (st.time.day - (o.a.beddingDay != null ? o.a.beddingDay : (o.a.beddingDay = st.time.day)) >= D.winter.beddingDays) addTask(st, "bedding", o, 10 + n);
       }
     });
+    hook("gen", st);
   }
+  // other modules (animals.js) plug in here
+  L.hooks = {};
+  function hook(name, a, b, c, d, e) { var f = L.hooks[name]; return f ? f(a, b, c, d, e) : undefined; }
   L.genTasks = genTasks;
   function plantsIn(o, c) { var m = S.dims(o); return Math.max(1, Math.round(m.w * m.d / (c.sqftPerPlant || 1))); }
   L.plantsIn = plantsIn;
@@ -355,7 +359,7 @@ var Life = (function () {
         var a = D.animals[k], n = o.animals[k]; if (!n) return;
         var lbDay = a.batchWeeks ? a.feedLbTotal / (a.batchWeeks * 7) : a.feedLbDay;
         cost += lbDay * n * a.feedPrice;
-        if (a.products.milkGal) { var mg = (a.products.milkGal[0] + a.products.milkGal[1]) / 2 / 365 * n; addPantry(st, { item: "milk", name: "Milk", bucket: "dairy", qty: mg, price: D.bucketPrice.dairy, keep: D.keepProducts.dairy, home: true }); }
+        if (a.products.milkGal && !o.herd) { var mg = (a.products.milkGal[0] + a.products.milkGal[1]) / 2 / 365 * n; addPantry(st, { item: "milk", name: "Milk", bucket: "dairy", qty: mg, price: D.bucketPrice.dairy, keep: D.keepProducts.dairy, home: true }); }
       });
       // feed you grew offsets feed you buy
       var grain = st.pantry.filter(function (p) { return p.bucket === "grain"; }), avail = grain.reduce(function (s, p) { return s + p.qty; }, 0);
@@ -375,6 +379,7 @@ var Life = (function () {
     if (t.type === "process" && t.meatLb) { addMeat(st, t.meatLb, t.animal); ev(evs, { t: "toast", type: "good", msg: m.name + " finished processing. " + Math.round(t.meatLb) + " lb of meat is in storage.", key: "proc" }); afterProcess(st, o, t.animal); }
     if (t.type === "preserve" && t.plan) finishPreserve(st, t, m, evs);
     if (t.type === "honey") { addPantry(st, { item: "honey", name: "Honey", bucket: "sweet", qty: t.qty, price: 10, keep: 9999, home: true }); ev(evs, { t: "toast", type: "good", msg: m.name + " harvested " + Math.round(t.qty) + " lb of honey", key: "honey" }); }
+    hook("done", st, t, m, o, evs);
     if (t.type === "shear") { addPantry(st, { item: t.product, name: D.products[t.product].name, bucket: "goods", qty: t.qty, price: D.products[t.product].price, keep: 9999, home: true }); ev(evs, { t: "toast", type: "good", msg: m.name + " sheared " + Math.round(t.qty) + " lb of " + D.products[t.product].name.toLowerCase(), key: "shear" }); }
   }
   // ---------- preserving ----------
@@ -397,7 +402,7 @@ var Life = (function () {
   function finishPreserve(st, t, m, evs) {
     var p = t.plan, o = p.out, c = D.crops[p.crop];
     st.money -= p.power || 0;
-    var res = { item: p.crop, label: o.label, name: o.label, bucket: p.bucket, qty: o.qty, price: o.form === "dried" ? p.price / (D.dryYield[c.cat] || 0.12) : p.price, keep: o.keep, quality: o.quality + (m ? ({ beginner: -6, novice: -2, competent: 2, expert: 5 })[levelOf(m.xp.preserving || 0)] : 0),
+    var res = { item: o.item || p.crop, label: o.label, name: o.label, bucket: p.bucket, qty: o.qty, price: o.price || (o.form === "dried" ? p.price / (D.dryYield[c.cat] || 0.12) : p.price), keep: o.keep, quality: o.quality + (m ? ({ beginner: -6, novice: -2, competent: 2, expert: 5 })[levelOf(m.xp.preserving || 0)] : 0),
       home: true, loc: o.loc, form: o.form, cuft: o.cuft, cont: o.cont, contN: o.contN, crop: p.crop, safety: o.safety, worry: o.worry };
     if (o.jars) { // some jars don't seal: those go in the fridge to eat soon
       var bad = 0; for (var j = 0; j < o.jars; j++) if (rng(st) < (o.sealFail || 0)) bad++;
@@ -666,7 +671,8 @@ var Life = (function () {
         if (A.fed) Object.keys(a.products).forEach(function (p) {
           var pr = D.products[p]; if (!pr || pr.bucket !== "eggs") return;
           var r = a.products[p], mid = (r[0] + r[1]) / 2, f = ((p === "gooseEggs" || p === "emuEggs") ? (doy > lf - 60 && doy < lf + 60 ? 3 : 0) : lay) * (A.thirsty ? 0.6 : 1);
-          A.eggs[p] = (A.eggs[p] || 0) + mid / 365 * n * f;
+          var nl = L.hooks.layers ? L.hooks.layers(st, o, k, n) : n;
+          A.eggs[p] = (A.eggs[p] || 0) + mid / 365 * nl * f;
           if (A.eggs[p] > n * 4) A.eggs[p] = n * 4; // eggs left too long get broken or go bad
         });
         if (a.batchWeeks) {
@@ -685,6 +691,7 @@ var Life = (function () {
         if (k === "catfish" && doy === ff - 30) { var fr = a.products.fishLb; addTask(st, "process", o, 4 * 60, { meatLb: (fr[0] + fr[1]) / 2 * n, animal: k }); }
       });
     });
+    hook("daily", st, evs);
     // power for everything you added (the starter kitchen is in the base utility bill)
     var kwh = 0; st.objects.forEach(function (o) { var it = D.items[o.type]; if (it.kwhYr && !o.starter && !o.broken) kwh += it.kwhYr; });
     if (kwh) { var pw = kwh / 365 * cl.elec; st.money -= pw; addStat(st, "living", pw); }
@@ -903,8 +910,10 @@ var Life = (function () {
     S.ensureKitchen(st);
     st.pantry.forEach(function (p) { if (!p.loc) { p.loc = freshLoc(p); p.form = p.form || "fresh"; p.vol = volOf(p, p.loc); } });
     if (!st.weather) rollWeather(st, []);
+    hook("ensure", st);
     return st;
   };
+  L._ = { mood: function (st, m, id) { mood(st, m, id); }, addStat: function (st, k, v) { addStat(st, k, v); }, rng: function (st) { return rng(st); }, ev: function (evs, e) { ev(evs, e); } };
   return L;
 })();
 if (typeof module !== "undefined") module.exports = Life;

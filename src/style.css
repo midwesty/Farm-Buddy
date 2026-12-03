@@ -239,3 +239,4 @@ details.unsafe summary{font-weight:800;cursor:pointer;min-height:32px;display:fl
 .chip.warn{background:var(--red)!important;color:#fff!important;border-color:var(--red)!important}
 .mcard.unsafe{border-color:var(--red);background:#fbe9e4}.mcard.questionable{border-color:var(--gold)}
 .hc details.unsafe{border-style:solid}
+ul.herd{list-style:none;padding:0;margin:6px 0}ul.herd li{margin-bottom:6px}

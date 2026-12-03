@@ -16,7 +16,9 @@
     "pcanner": {"name":"Pressure canner, dial gauge","cost":150,"canner":"pc","gauge":"dial","note":"Needed for vegetables, beans, meat and anything low-acid. Have the dial gauge tested every year (many county Extension offices do it free). Also works as a water-bath canner with the lid loose."},
     "pcannerw": {"name":"Pressure canner, weighted gauge","cost":330,"canner":"pc","gauge":"weighted","note":"The weight jiggles at the right pressure, so it never needs testing. Also works as a water-bath canner with the lid loose."},
     "cantools": {"name":"Canning tools (jar lifter, funnel, headspace tool)","cost":15,"note":"The jar lifter is the one you really can't skip. Hot jars are slippery."},
-    "crock": {"name":"Fermenting crock with weights (5 gal)","cost":60,"crock":true,"note":"Holds about 15 lb of shredded cabbage. Wide-mouth jars with fermenting weights work for small batches."}
+    "crock": {"name":"Fermenting crock with weights (5 gal)","cost":60,"crock":true,"note":"Holds about 15 lb of shredded cabbage. Wide-mouth jars with fermenting weights work for small batches."},
+    "cheesekit": {"name":"Cheese-making kit (thermometer, cultures, rennet, cloth, molds)","cost":45,"note":"Everything for soft cheese, and the start of hard cheese."},
+    "cheesepress": {"name":"Cheese press","cost":110,"note":"Presses curds into a firm wheel for aged cheeses."}
   },
   "supplies": {
     "zipbag": {"name":"Zipper bags (quart)","cost":0.12,"per":1,"holdLb":1,"reuse":false,"starter":30,"cuftPerLb":0.045,"quality":0,"life":1},

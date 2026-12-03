@@ -3,8 +3,8 @@
 // Every file is fetched with ?v=<build> so phones never mix an old file with a new one.
 // To add a data file: put it in data/ and add its name to DATA. To add a code file: add it to CODE.
 (function () {
-  var DATA = ["game", "crops", "animals", "items", "kitchen", "people", "places", "text", "fun", "canning"];
-  var CODE = ["sim", "house", "life", "render", "services", "ui", "career", "kitchen"];
+  var DATA = ["game", "crops", "animals", "items", "kitchen", "people", "places", "text", "fun", "canning", "husbandry"];
+  var CODE = ["sim", "house", "life", "animals", "render", "services", "ui", "career", "kitchen"];
   var v = window.FB_BUILD || "dev";
   function fail(msg) {
     var el = document.getElementById("loading");

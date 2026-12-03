@@ -1,5 +1,5 @@
 // Life sim tests: node test/life_test.js
-global.FB_DATA = require("../src/loaddata.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js");
+global.FB_DATA = require("../src/loaddata.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js"); global.Herd = require("../src/animals.js");
 const S = Sim, L = Life, D = FB_DATA;
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };
 function farm(date) {
@@ -170,4 +170,38 @@ let hq = farm(); const s1 = L.homeScore(hq); const hrx = Sim.room(hq, "living");
   me.sickUntil = 0; f.household.members.forEach(m => m.queue = []); L.queueTask(f, me, r3.task); for (let i = 0; i < 2000 && !r3.task.done; i++) L.tick(f, 1);
   for (let d = 0; d < 29; d++) L.tick(f, 1440); ok(f.pantry.some(p => p.form === "fermented" && p.loc === "fridge"), "finished kraut goes in the fridge");
   ok(S.planBatch(f, "greenbean", 6, "can", { unsafe: { wbLowAcid: true } }).out.safety === "safe", "the planning tool ignores unsafe shortcuts"); }
+// ---- herds and breeding ----
+{ let f = farm("2027-05-01"); const coop = Sim.addObject(f, { type: "coop", x: 30, z: -44, rot: 0 }).obj; coop.animals = { layer: 6, rooster: 1 }; L.initObj(f, coop); L.ensure(f);
+  ok(coop.herd && coop.herd.length === 7, "a coop of 6 hens and a rooster becomes 7 named birds");
+  ok(new Set(coop.herd.map(h => h.name)).size === 7, "every bird has its own name"); ok(coop.breed === true, "breeding starts on when there's a rooster");
+  let hatched = false; for (let d = 0; d < 120 && !hatched; d++) { L.tick(f, 1440); hatched = coop.herd.some(h => Herd.isYoung(f, h)); }
+  ok(hatched, "a hen goes broody and hatches chicks in spring and summer");
+  const chicks = coop.herd.filter(h => Herd.isYoung(f, h)); ok(chicks.every(h => h.sp === (h.sex === "m" ? "rooster" : "layer")), "chicks are hens or roosters");
+  ok(coop.animals.layer + (coop.animals.rooster || 0) === coop.herd.length, "counts follow the herd");
+  const lay0 = L.hooks.layers(f, coop, "layer", 99); ok(lay0 <= coop.herd.filter(h => h.sp === "layer" && !Herd.isYoung(f, h)).length, "chicks don't lay eggs");
+  for (let d = 0; d < 150; d++) L.tick(f, 1440); ok(!chicks.some(h => Herd.isYoung(f, h)), "chicks grow up in about 20 weeks");
+  coop.animals.layer += 2; L.genTasks(f); ok(coop.herd.filter(h => h.sp === "layer").length === coop.animals.layer, "adding hens in the build menu adds birds");
+  const pet = coop.herd[0]; Herd.setPet(f, pet.id); coop.animals.layer = 1; L.genTasks(f); ok(coop.herd.includes(pet), "selling birds never sells a pet"); }
+{ let f = farm("2027-09-01"); const shed = Sim.addObject(f, { type: "goatshed", x: 25, z: 20, rot: 0 }).obj; shed.animals = { goatdairy: 2 }; L.initObj(f, shed); L.ensure(f);
+  ok(shed.herd.every(h => h.lact), "bought dairy does come in milk");
+  f.time.min = 400; L.genTasks(f); const mt = f.tasks.find(t => t.type === "milk" && t.objId === shed.id); ok(mt && mt.session === "am", "morning milking is a chore");
+  const me = f.household.members[0]; f.household.members.forEach(m => m.queue = []); L.queueTask(f, me, mt); const milk0 = f.pantry.filter(p => p.item === "milk").reduce((s, p) => s + p.qty, 0); for (let i = 0; i < 300 && !mt.done; i++) L.tick(f, 1);
+  ok(f.pantry.filter(p => p.item === "milk").reduce((s, p) => s + p.qty, 0) > milk0, "milking puts milk in the fridge");
+  ok(!shed.herd.some(h => h.preg), "no buck, no stud: no kids"); shed.breed = true; const st0 = f.money; ok(Herd.bookStud(f, shed).ok && f.money < st0, "you can book a buck's stud service");
+  for (let d = 0; d < 30; d++) L.tick(f, 1440); ok(shed.herd.some(h => h.preg), "in fall, does get pregnant");
+  for (let d = 0; d < 170 && !shed.herd.some(h => h.lastBirth); d++) L.tick(f, 1440); ok(shed.herd.some(h => Herd.isYoung(f, h) && h.mom), "kids are born about 5 months later");
+  ok(shed.herd.filter(h => h.lastBirth).every(h => h.lact), "after kidding, the does are in milk");
+  const sold = Herd.sell(f, shed.herd.find(h => Herd.isYoung(f, h)).id); ok(sold.ok && sold.price > 0, "you can sell a kid"); }
+{ let f = farm("2027-04-01"); const coop = Sim.addObject(f, { type: "coop", x: 30, z: -44, rot: 0 }).obj; coop.animals = { layer: 4 }; L.initObj(f, coop); L.ensure(f); coop.a.eggs.eggs = 10;
+  ok(!Herd.incubate(f, coop, 6).ok, "no incubator yet"); Sim.placeInRoom(f, "incubator", "living"); ok(!Herd.incubate(f, coop, 6).ok, "no rooster: eggs aren't fertile");
+  Herd.buyMale(f, coop); const r = Herd.incubate(f, coop, 6); ok(r.ok && r.days === 21, "with a rooster, eggs go in the incubator for 21 days");
+  const before = coop.herd.length; for (let d = 0; d < 22; d++) L.tick(f, 1440); ok(coop.herd.length > before, "chicks hatch from the incubator"); }
+// ---- dairy ----
+{ let f = farm("2027-06-01"); const me = f.household.members[0]; const milk = L.addPantry(f, { item: "milk", name: "Milk", bucket: "dairy", qty: 3, price: 4.5, keep: 7, home: true });
+  ok(!S.planBatch(f, "milk", 2, "softcheese", {}).ok, "soft cheese needs a cheese kit"); f.kit.cheesekit = 1;
+  const y = S.planBatch(f, "milk", 1, "yogurt", {}); ok(y.ok && Math.abs(y.out.qty - 8) < 0.01 && y.waitHrs === 8, "a gallon of milk makes about 8 lb of yogurt overnight");
+  const r = L.startBatch(f, milk.id, 2, "softcheese", {}, me.id); ok(r.ok, "making soft cheese goes on the chore list");
+  f.household.members.forEach(m => m.queue = []); L.queueTask(f, me, r.task); for (let i = 0; i < 1000 && !r.task.done; i++) L.tick(f, 1); L.tick(f, 25 * 60);
+  const ch = f.pantry.find(p => p.item === "softcheese"); ok(ch && Math.abs(ch.qty - 3) < 0.01 && ch.price === 10, "2 gallons make 3 lb of soft cheese, worth store prices");
+  ok(S.planBatch(f, "milk", 2, "hardcheese", {}).missing.some(x => /press/.test(x)), "aged cheese needs a press"); }
 console.log(`${pass} passed, ${fail} failed`); process.exitCode = fail ? 1 : 0;
