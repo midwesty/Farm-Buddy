@@ -1196,5 +1196,95 @@
    2,
    3
   ]
+ },
+ "processing": {
+  "dressed": {
+   "broiler": 4,
+   "layer": 2.5,
+   "rooster": 3,
+   "duck": 3.5,
+   "goose": 9,
+   "turkey": 16,
+   "guinea": 2,
+   "quail": 0.25,
+   "rabbit": 2.5,
+   "goatmeat": 35,
+   "goatdairy": 30,
+   "sheep": 40,
+   "pig": 140,
+   "beef": 475,
+   "catfish": 0.75
+  },
+  "carcassName": {
+   "broiler": "Whole chicken",
+   "layer": "Stewing hen",
+   "rooster": "Whole rooster",
+   "duck": "Whole duck",
+   "goose": "Whole goose",
+   "turkey": "Whole turkey",
+   "guinea": "Whole guinea fowl",
+   "quail": "Whole quail",
+   "rabbit": "Whole rabbit",
+   "goatmeat": "Goat carcass",
+   "goatdairy": "Goat carcass",
+   "sheep": "Lamb carcass",
+   "pig": "Pork",
+   "beef": "Beef"
+  },
+  "diyMinPerHead": {
+   "poultry": 25,
+   "small": 30,
+   "goat": 180,
+   "sheep": 180
+  },
+  "plucker": 0.45,
+  "cutMinPerLb": 1.2,
+  "vanFee": {
+   "poultry": 6,
+   "small": 7,
+   "goat": 80,
+   "sheep": 90,
+   "pig": 250,
+   "cattle": 900
+  },
+  "vanCallout": 75,
+  "lockerDays": 10,
+  "diyGroups": [
+   "poultry",
+   "small",
+   "goat",
+   "sheep"
+  ],
+  "readyAge": {
+   "rooster": 120,
+   "rabbit": 70,
+   "goatmeat": 240,
+   "sheep": 200,
+   "duck": 56
+  },
+  "note": "Dressed weights are typical for backyard breeds. The shed hides the hard part; it still takes real time and skill."
+ },
+ "feed": {
+  "pastureLbPerSqftDay": 0.0009,
+  "pastureCapPerSqft": 0.06,
+  "grazers": [
+   "goatdairy",
+   "goatmeat",
+   "sheep",
+   "dairycow",
+   "beef",
+   "alpaca",
+   "llama",
+   "donkey"
+  ],
+  "pastureMax": 0.8,
+  "haySummer": 6,
+  "hayWinter": 10,
+  "baleLb": 50,
+  "tarpBales": 40,
+  "tarpSpoil": 0.003,
+  "scrapShare": 0.2,
+  "scrapsOfHarvest": 0.06,
+  "note": "An acre of decent pasture grows roughly 4,000–8,000 lb of forage a year, so a goat needs about 6,000 sq ft to live on grass alone. Small lots mostly supplement."
  }
 }

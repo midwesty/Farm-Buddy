@@ -48,7 +48,7 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
 - **Freezers / powered items:** for now the whole lot has power; anything can go anywhere. Without a roof over it, a freezer warns, wears faster and can break. Carport / lean-to roof item. Power lines and a real grid → roadmap.
 - **Backups:** GitHub repo (Mat links GitHub at claude.ai → Settings → Connectors, starting with this project) so every build is pushed with history.
 
-## Build 4 — in progress (animals in depth)
+## Build 4 — done (animals in depth)
 **Mat's decisions:** breeding is a big part of the game. Processing is never graphic: the van takes animals and brings back packaged meat; doing it yourself happens inside a processing shed (with a feather plucker as its own machine), which shows it's working and then puts out a whole carcass like you'd buy. Cutting meat up in the kitchen can be shown. Animals, pets and people can get sick and die (not graphic), with a setting for whether animals can die. Predators and crop pests are part of it (thorough, balance later), with chores and later upgrades that prevent them. Pasture, hay, scraps and growing feed are gameplay.
 **Stage A, done: herds, breeding, milk.**
 - **Every animal is an individual** with a name (rename any of them), sex, age, and status. **Pets** are never sold or processed. Animals can be sold (young ones for less). Babies are drawn small.
@@ -68,7 +68,18 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
 - **Predators by state:** fox, raccoon, hawk, owl, opossum, rat snake, weasel, coyote, loose dog, bobcat, plus black bear and wolf where they live. They leave **signs first** (tracks, feathers, a hawk circling) with ideas for fixing it, then come back.
 - **Defenses:** lock up at dusk (a chore), an automatic coop door ($180, no chore), hardware cloth ($120), a covered run ($90), a motion light ($35), fence type (wood, field fence with hot wire, 8 ft deer fence, priced by perimeter), electric poultry netting ($280), a guardian dog, a donkey or llama with goats and sheep, and roosters and guineas sounding the alarm. Predators take eggs, young first, or an animal; with deaths off they only hurt.
 - **Crop pests:** tomato hornworms, cabbage worms, squash bugs, cucumber beetles, potato beetles, Japanese beetles, aphids, slugs (worse after rain; ducks help), birds on ripe fruit, deer and wild rabbits. Each shows up with its real sign and fix, grows daily, eats into the harvest, and makes a "pick off pests" chore. Fixes: row cover ($12), bird netting ($15), Bt ($12, caterpillars), insecticidal soap ($9), ladybugs ($25 a season), better fences. Row covers and nets show on the beds.
-**Next:** Stage C (processing shed, plucker, van, meat canning, pasture, hay, scraps and grown feed).
+**Stage C, done: processing and feed.**
+- **Processing:** mark animals in their pen (never pets), then do it yourselves or book the van.
+  - **Doing it yourselves** happens at the **processing shed** ($1,200), which hides the hard part. Someone carries the animals in, the shed rattles and puffs steam from its vent while it works, and whole birds or carcasses come out (typical dressed weights). The **feather plucker** ($450) spins and makes poultry more than twice as fast. "Cut and wrap ourselves" adds kitchen time. Covers poultry, rabbits, goats and sheep.
+  - **The mobile processor's van** drives up to the gate on the booked day, loads the animals, and brings back packaged meat the next day. Pigs and cattle go to the locker and come back in about 10 days. Fees are per head plus a call-out.
+  - Batch animals (meat chickens) get their next batch of chicks automatically.
+  - Young ones born on the farm and grown out for meat (cockerels, rabbit kits, ram lambs, buck kids, drakes) show up as a decision: keep, sell or process.
+- **Canning meat:** chicken or rabbit (pints 75 / quarts 90 min), meat chunks (same), and bone broth (20 / 25 min), all pressure canner, from USDA tested recipes.
+- **Pasture:** a paddock ($450, resizable) grows grass by season, stops in hard frost, and slows in heat. Grazers (goats, sheep, cattle, alpacas, llamas, donkeys) eat it instead of bought feed, up to 80%. Overgrazing slows regrowth and wears on health. With two or more paddocks there's a "move to fresh pasture" chore. Realistic numbers: a goat needs about 6,000 sq ft to live on grass alone.
+- **Hay:** $6 a bale in summer, $10 in winter. A hay shed ($1,400) holds 300 bales and a barn 200; the 40 on a tarp slowly spoil. Grazers eat stored hay before bought feed, and your own hay crop gets baled into the stack.
+- **Kitchen scraps** (a share of every harvest) feed chickens and pigs first.
+
+**Not yet:** a heritage turkey and pig breeding herd, a cow-calf herd, hive splitting, DIY processing of pigs and cattle, a rendered root cellar and smokehouse, a full fishing system.
 
 ## Build 3.5 — done (home life, winter, canning)
 **Stage A, done: home actions and radio.** The action button follows what's in reach (Eat, Sleep/Nap, Relax, Radio, Start seeds, or the nearest chore). The person card has Eat now, Relax, Nap/Sleep and Radio. Radio: 7 made-up stations with synthesized music, Morale for everyone at home, captions.

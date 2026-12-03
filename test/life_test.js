@@ -1,7 +1,8 @@
 // Life sim tests: node test/life_test.js
-global.FB_DATA = require("../src/loaddata.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js"); global.Herd = require("../src/animals.js"); global.Threats = require("../src/threats.js");
+global.FB_DATA = require("../src/loaddata.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js"); global.Herd = require("../src/animals.js"); global.Threats = require("../src/threats.js"); global.Farmwork = require("../src/farmwork.js");
 const S = Sim, L = Life, D = FB_DATA;
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };
+function placeFree(st, type) { for (let z = -60; z <= 60; z += 4) for (let x = -60; x <= 60; x += 4) { const r = S.addObject(st, { type, x, z, rot: 0 }); if (r.ok) return r.obj; } return null; }
 function farm(date) {
   const st = S.newState({ startDate: date || "2026-05-01" });
   const m = st.household.members[0]; m.skill = "competent"; m.farmHours = 12; m.job.hours = 0;
@@ -53,7 +54,7 @@ L.tick(p, 2 * 1440); ok(p.pantry.find(x => x.item === "jam").qty === 5, "food ma
 let b = farm(); const coop = b.objects.find(o => o.type === "coop"); const tr = S.addObject(b, { type: "broilertractor", x: 0, z: -20 }).obj; tr.animals = { broiler: 10 }; Life.initObj(b, tr);
 L.tick(b, 57 * 1440);
 const ask = b.inbox.find(i => i.animal === "broiler"); ok(!!ask, "broilers ready after 8 weeks");
-if (ask) { const before = b.money; L.resolveInbox(b, ask.id, "pay"); ok(b.money < before && b.pantry.some(x => x.bucket === "meat"), "paid processing puts meat in storage"); }
+if (ask) { const before = b.money; L.resolveInbox(b, ask.id, "pay"); ok(b.van && b.van.ids.length === 10, "paying a processor books the van"); L.tick(b, 4 * 1440); ok(b.money < before && b.pantry.some(x => x.bucket === "meat"), "the van takes them and brings back packaged meat"); ok(tr.herd.filter(h => h.sp === "broiler").length === 10 && tr.herd.every(h => b.time.day - h.born < 6), "the next batch of chicks arrives"); }
 // saves round trip with career fields
 const back = S.migrate(JSON.parse(S.serialize(st))); ok(back.ok && back.state.mode === "career" && back.state.time.day === st.time.day, "career save round trip");
 const v1 = JSON.parse(S.serialize(S.newState({}))); v1.v = 1; ok(S.migrate(v1).ok, "v1 tool save still loads");
@@ -228,4 +229,20 @@ let hq = farm(); const s1 = L.homeScore(hq); const hrx = Sim.room(hq, "living");
   const before = bed.g.pest.lvl; Threats.bedFix(f, bed, "bt"); ok(bed.g.pest.lvl < before, "Bt knocks caterpillars back");
   const kale = Sim.addObject(f, { type: "bed48", x: 20, z: 10, rot: 0 }).obj; kale.crop = "kale"; L.initObj(f, kale); kale.g.st = "growing"; kale.g.stage = 0.3; Threats.bedFix(f, kale, "cover");
   for (let d = 0; d < 60; d++) { L.tick(f, 1440); if (kale.g.st !== "growing") { kale.g.st = "growing"; kale.g.stage = 0.3; } } ok(!kale.g.pest || kale.g.pest.id !== "cabbageworm", "a row cover keeps cabbage worms off kale"); }
+// ---- processing shed, plucker, pasture, hay, scraps, meat canning ----
+{ let f = farm("2027-07-01"); const me = f.household.members[0]; const coop = f.objects.find(o => o.type === "coop"); L.ensure(f);
+  const ids = coop.herd.slice(0, 3).map(h => h.id); ok(!Farmwork.diy(f, ids, false).ok, "doing it yourself needs a processing shed");
+  const sh = placeFree(f, "procshed"); const p1 = Farmwork.plan(f, ids).mins; placeFree(f, "plucker"); ok(Farmwork.plan(f, ids).mins < p1 * 0.6, "a feather plucker more than halves poultry time");
+  const pet = coop.herd[0]; Herd.setPet(f, pet.id); ok(Farmwork.mark(f, pet.id).pet, "pets can't be marked for processing"); Herd.setPet(f, pet.id);
+  const r = Farmwork.diy(f, ids, true); ok(r.ok && r.task.objId === sh.id, "processing happens at the shed");
+  f.household.members.forEach(m => m.queue = []); L.queueTask(f, me, r.task); for (let i = 0; i < 1500 && !r.task.done; i++) L.tick(f, 1);
+  ok(r.task.done && !coop.herd.some(h => ids.includes(h.id)), "the birds went in"); ok(f.pantry.some(p => /^carcass_/.test(p.item)), "and meat came out");
+  const meat = f.pantry.find(p => /^carcass_/.test(p.item)); ok(Sim.canRecipesFor(meat.item).some(x => x.id === "chicken") && Sim.canRecipesFor(meat.item).some(x => x.id === "broth"), "chicken can be pressure canned, or made into broth");
+  f.kit.pcanner = 1; f.supplies.jarqt = 12; f.supplies.lids = 12; ok(Sim.planBatch(f, meat.item, 5, "can", {}).out.mins === 90, "quarts of chicken: 90 minutes at pressure"); }
+{ let f = farm("2027-05-01"); const shed = Sim.addObject(f, { type: "goatshed", x: 25, z: 20, rot: 0 }).obj; shed.animals = { goatmeat: 2 }; L.initObj(f, shed); L.ensure(f);
+  const pad = placeFree(f, "paddock"); L.tick(f, 1440);
+  ok(shed.paddock === pad.id && shed.a.pastureShare > 0, "goats graze the nearest paddock"); ok(pad.pasture < Farmwork.paddockCap(pad), "grazing eats the grass down");
+  const pad2 = placeFree(f, "paddock"); pad.pasture = 1; pad2.pasture = Farmwork.paddockCap(pad2); f.time.min = 500; L.genTasks(f); ok(f.tasks.some(t => t.type === "move" && t.to === pad2.id), "with two paddocks, moving them to fresh grass is a chore");
+  f.settings = f.settings; L.setToday(f, "2027-06-15"); const hb = Farmwork.buyHay(f, 20); ok(hb.ok && hb.cost === 20 * D.feed.haySummer, "hay is cheaper in summer"); ok(!Farmwork.buyHay(f, 500).ok || f.hay <= Farmwork.hayCap(f), "you can only store so much hay");
+  f.scraps = 10; const coop = f.objects.find(o => o.type === "coop"); const ft = L.addTask(f, "feed", coop, 5) || f.tasks.find(t => t.type === "feed" && t.objId === coop.id && !t.done); const before = f.stats.year.feed; ft.left = 0.1; f.household.members.forEach(m => m.queue = []); L.queueTask(f, f.household.members[0], ft); for (let i = 0; i < 200 && !ft.done; i++) L.tick(f, 1); ok(f.scraps < 10, "kitchen scraps go to the chickens and cut the feed bill"); }
 console.log(`${pass} passed, ${fail} failed`); process.exitCode = fail ? 1 : 0;

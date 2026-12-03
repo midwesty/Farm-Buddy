@@ -40,8 +40,14 @@
 
   // ---------- frame ----------
   var radioT = 0;
+  // the processing shed (and plucker) look busy while someone's working in there
+  function syncBusy() {
+    var s = st(); if (!s || !s.tasks || !R.setBusy) return; var ids = [];
+    s.tasks.forEach(function (t) { if (t.type === "process" && !t.done && t.by && t.left < t.total) { ids.push(t.objId); var pl = s.objects.find(function (o) { return o.type === "plucker"; }); if (pl) ids.push(pl.id); } });
+    var key = ids.join(","); if (key !== syncBusy.k) { syncBusy.k = key; R.setBusy(ids); }
+  }
   C.frame = function (dt) {
-    radioT += dt; if (radioT > 0.5) { radioT = 0; C.syncRadio(); }
+    radioT += dt; if (radioT > 0.5) { radioT = 0; C.syncRadio(); syncBusy(); }
     if (!isCareer() || App.title) return;
     var s = st(), paused = document.body.classList.contains("modalopen") && App.modalPauses;
     if (!paused && s.time.speed && !s.time.held) {
@@ -257,9 +263,28 @@
     }
     if (o.herd) h += herdPanel(s, o);
     if (o.animals && window.Threats) h += defensePanel(s, o);
+    if (window.Farmwork) h += feedPanel(s, o);
     if (o.crop && o.g && window.Threats) h += pestPanel(s, o);
     return h;
   };
+  function feedPanel(s, o) {
+    var h = "";
+    if (o.type === "paddock") {
+      var cap = Farmwork.paddockCap(o), pct = Math.round(100 * (o.pasture != null ? o.pasture : cap * 0.6) / cap), on = s.objects.filter(function (q) { return q.paddock === o.id && Farmwork.demand(s, q); });
+      h += "<h3>Pasture</h3>" + App.meterBar(pct) + '<p class="muted">Grass ' + pct + "%" + (o.over ? " · overgrazed: it grows back slowly and worms get worse" : "") + ". " + (on.length ? "Grazing here: " + on.map(function (q) { return D.items[q.type].name.toLowerCase(); }).join(", ") + "." : "Nobody's grazing here.") + " " + esc(D.feed.note) + "</p>";
+      var pens = s.objects.filter(function (q) { return q.herd && Farmwork.demand(s, q) && q.paddock !== o.id; });
+      if (pens.length) h += '<div class="row">' + pens.map(function (q) { return '<button class="btn sm" data-cmd="padMove" data-arg="' + q.id + '">Move the ' + esc(D.items[q.type].name.toLowerCase()) + " animals here</button>"; }).join("") + "</div>";
+      return h;
+    }
+    if (o.herd && Farmwork.demand(s, o)) {
+      var share = Math.round(((o.a && o.a.pastureShare) || 0) * 100);
+      h += "<h3>Feed</h3><p class=\"muted\">" + (o.paddock ? "Pasture covers about " + share + "% of what they eat." : "No paddock, so it's all bought feed and hay. A paddock lets them graze.") + " Hay on hand: " + Math.floor(s.hay || 0) + " of " + Farmwork.hayCap(s) + " bales" + ((s.hay || 0) > Farmwork.hayCap(s) - D.feed.tarpBales ? " (some under a tarp, slowly spoiling)" : "") + ".</p>" +
+        '<div class="row"><button class="btn sm" data-cmd="buyHay" data-arg="10">Buy 10 bales (' + money(10 * Farmwork.hayPrice(s)) + ')</button><button class="btn sm" data-cmd="buyHay" data-arg="50">Buy 50 bales (' + money(50 * Farmwork.hayPrice(s)) + ")</button></div><p class=\"muted\">Hay is about " + money(D.feed.haySummer) + " a bale in summer and " + money(D.feed.hayWinter) + " in winter. Stock up early.</p>";
+    }
+    if (o.animals && Object.keys(o.animals).some(function (k) { var g = D.animals[k] && D.animals[k].group; return g === "poultry" || g === "pig"; }) && (s.scraps || 0) > 1) h += '<p class="muted">Kitchen scraps on hand: about ' + Math.round(s.scraps) + " lb. The chickens and pigs get them before bought feed.</p>";
+    if (o.type === "procshed") { var act = s.tasks.find(function (t) { return t.type === "process" && t.objId === o.id && !t.done; }); h += '<p class="note">' + (act ? "Working: " + act.ids.length + " animal" + (act.ids.length > 1 ? "s" : "") + " in the queue, " + Math.round(act.left) + " minutes left." : "Nothing going on. Mark animals to process in their pen.") + "</p>"; }
+    return h;
+  }
   function defensePanel(s, o) {
     var ups = Threats.upgrades(o), up = o.upg || {}, h = "<h3>Keeping them safe</h3>";
     var preds = Threats.predatorsHere(s).filter(function (p) { var pr = p.prey; return Object.keys(o.animals).some(function (k) { var g = D.animals[k].group; return o.animals[k] && (pr.indexOf(g) >= 0 || (g === "poultry" && (pr.indexOf("eggs") >= 0 || pr.indexOf("young") >= 0))); }); });
@@ -296,9 +321,17 @@
       var st2 = Herd.status(s, x);
       return '<li class="mcard"><div class="row" style="margin:0"><b style="flex:1">' + esc(x.name) + ' <span class="muted">' + (x.sex === "m" ? "♂" : "♀") + " " + esc(Herd.noun(s, x)) + ", " + Herd.ageLabel(s, x) + "</span></b></div>" +
         (st2.length ? '<p class="muted" style="margin:2px 0">' + esc(st2.join(" · ")) + "</p>" : "") +
-        '<div class="row" style="margin:4px 0 0"><button class="btn sm" data-cmd="herdRename" data-arg="' + x.id + '" aria-label="Rename ' + esc(x.name) + '">Rename</button><button class="btn sm ' + (x.pet ? "on" : "") + '" data-cmd="herdPet" data-arg="' + x.id + '" aria-pressed="' + !!x.pet + '">' + (x.pet ? "Pet ♥" : "Make a pet") + '</button><button class="btn sm" data-cmd="herdSell" data-arg="' + x.id + '">Sell</button></div></li>';
+        '<div class="row" style="margin:4px 0 0"><button class="btn sm" data-cmd="herdRename" data-arg="' + x.id + '" aria-label="Rename ' + esc(x.name) + '">Rename</button><button class="btn sm ' + (x.pet ? "on" : "") + '" data-cmd="herdPet" data-arg="' + x.id + '" aria-pressed="' + !!x.pet + '">' + (x.pet ? "Pet ♥" : "Make a pet") + '</button><button class="btn sm" data-cmd="herdSell" data-arg="' + x.id + '">Sell</button>' + (window.Farmwork && !x.pet && !x.booked && D.processing.dressed[x.sp] ? '<button class="btn sm ' + (x.mark ? "on" : "") + '" data-cmd="herdMark" data-arg="' + x.id + '" aria-pressed="' + !!x.mark + '">' + (x.mark ? "Marked to process" : "Process") + "</button>" : x.booked ? '<span class="chip">' + (x.booked === "van" ? "going with the van" : "headed to the shed") + "</span>" : "") + "</div></li>";
     }).join("") + "</ul>";
     h += '<p class="muted">Pets never get sold or processed, and they keep eating after they retire.</p>';
+    if (window.Farmwork) {
+      var mk = Farmwork.marked(s, o);
+      if (mk.length) { var pl = Farmwork.plan(s, mk), cut = s.settings.cutMeat !== false;
+        h += '<div class="card note"><b>' + mk.length + " marked to process</b>, about " + F.weight(pl.lb, s.settings.units) + " of meat.<div class=\"row\">" +
+          (pl.diyOk ? '<button class="btn sm pri" data-cmd="procDiy">Do it ourselves in the shed (about ' + Math.round((pl.mins + (cut ? pl.lb * D.processing.cutMinPerLb : 0)) / 6) / 10 + " hr)</button>" : "") +
+          '<button class="btn sm" data-cmd="procVan">Book the mobile processor (' + money(pl.fee) + ")</button>" +
+          '<button class="chip ' + (cut ? "on" : "") + '" data-cmd="procCut" aria-pressed="' + cut + '">Cut and wrap ourselves</button></div><span class="muted">' + (pl.plucker ? "The feather plucker speeds up poultry. " : "A feather plucker would make poultry much faster. ") + "The shed keeps the hard part out of sight. Whole birds and carcasses go straight to the freezer if there's room.</span></div>"; }
+    }
     return h;
   }
   C.ledgerExtra = function () {
@@ -339,6 +372,12 @@
     radioSet: function (id) { var s = st(); Audio2.unlock(); Life.setRadio(s, id || null); C.syncRadio(); App.closeModal(); var r = D.radioStations.find(function (x) { return x.id === id; }); App.Toast.show(r ? "Radio on: " + r.name : "Radio off", { type: "info", key: "radio" }); },
     buyWood: function (kind) { var s = st(), r = Life.buyWood(s, kind, 0.5); if (!r.ok) { App.Toast.show(r.reason, { type: "warn", key: "wood" }); return; } App.Toast.show("Half a cord " + (kind === "split" ? "of split firewood delivered" : "of logs delivered. Splitting it is on the chore list") + " (" + money(r.cost) + ")", { type: "good", key: "wood" }); R.rebuildObj(s, r.obj.id); App.changed({}); },
     orderSeeds: function () { var s = st(), r = Life.orderSeeds(s); if (!r.ok) { App.Toast.show(r.reason, { type: "info", key: "seeds" }); return; } App.Toast.show("Seeds ordered for " + r.n + " crops (" + money(r.cost) + "). They'll be here when it's time.", { type: "good", key: "seeds" }); App.changed({}); },
+    herdMark: function (id) { var r = Farmwork.mark(st(), id); if (r && r.pet) App.Toast.show("Pets are never processed", { type: "info", key: "mark" }); App.changed({}); },
+    procDiy: function () { var s = st(), o = Sim.getObj(s, App.sel), r = Farmwork.diy(s, Farmwork.marked(s, o), s.settings.cutMeat !== false); App.Toast.show(r.ok ? "On the chore list at the processing shed (about " + Math.round(r.mins / 6) / 10 + " hours)." : r.reason, { type: r.ok ? "info" : "warn", key: "proc" }); App.changed({}); },
+    procVan: function () { var s = st(), o = Sim.getObj(s, App.sel), r = Farmwork.bookVan(s, Farmwork.marked(s, o)); App.Toast.show(r.ok ? "The mobile processor is booked for " + Life.dateLabel(s, r.day) + " (" + money(r.fee) + ")." : r.reason, { type: r.ok ? "good" : "warn", key: "van" }); App.changed({}); },
+    procCut: function () { var s = st(); s.settings.cutMeat = s.settings.cutMeat === false; App.changed({}); },
+    padMove: function (id) { var s = st(), q = Sim.getObj(s, id); Farmwork.moveTo(s, q, App.sel); App.Toast.show("Moved them to this paddock", { type: "good", key: "pad" }); App.changed({}); },
+    buyHay: function (n) { var s = st(), r = Farmwork.buyHay(s, +n); App.Toast.show(r.ok ? r.n + " bales stacked (" + money(r.cost) + ")" : r.reason, { type: r.ok ? "good" : "warn", key: "hay" }); s.objects.forEach(function (q) { if (q.type === "hayshed" || q.type === "barn") R.rebuildObj(s, q.id); }); App.changed({}); },
     sickDo: function (a) { var p = a.split(":"), r = Threats.treat(st(), p[0], p[1]); if (r && r.evs) C.handle(r.evs); App.renderSheet(); C.renderRailBadges(); },
     penUpgrade: function (k) { var s = st(), o = Sim.getObj(s, App.sel), r = Threats.buyUpgrade(s, o, k); if (!r.ok) { App.Toast.show(r.reason || "Can't", { type: "info", key: "upg" }); return; } App.Toast.show(r.name + " done (" + money(r.cost) + ")", { type: "good", key: "upg" }); R.rebuildObj(s, o.id); App.changed({}); },
     bedFix: function (k) { var s = st(), o = Sim.getObj(s, App.sel), r = Threats.bedFix(s, o, k); if (!r.ok) return; App.Toast.show(r.off ? r.name + " taken off" : r.name + (r.cost ? " (" + money(r.cost) + ")" : ""), { type: "good", key: "fix" }); R.rebuildObj(s, o.id); App.changed({}); },

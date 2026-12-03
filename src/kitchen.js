@@ -16,10 +16,11 @@
   ];
 
   function methodsFor(c) {
+    if (c.dairy) return Object.keys(D.dairyRecipes);
+    if (c.meat) return ["can"];
     var m = [];
     if (c.prepMin != null && c.cat !== "grain") { m.push("freeze"); m.push("raw"); }
     if (c.methods.indexOf("dehydrate") >= 0 || c.cat === "herb") m.push("dry");
-    if (c.dairy) return Object.keys(D.dairyRecipes);
     if (c.cures) m.push("cure");
     if (Sim.canRecipesFor(c.id).length) m.push("can");
     if (Sim.fermentRecipesFor(c.id).length) m.push("ferment");
@@ -28,9 +29,10 @@
   }
   // what can be preserved right now: fresh homegrown food in storage (career), or any crop in the plan (tool)
   function sources() {
-    if (career()) return st().pantry.filter(function (p) { return p.home && p.form === "fresh" && (D.crops[p.item] || D.dairyFoods[p.item]); }).map(function (p) { return { id: p.id, crop: p.item, label: p.name + " (" + (D.dairyFoods[p.item] ? (Math.round(p.qty * 10) / 10) + " gal" : F.weight(p.qty, st().settings.units)) + ")", max: p.qty }; });
+    if (career()) return st().pantry.filter(function (p) { return p.home && ((p.form === "fresh" && (D.crops[p.item] || D.dairyFoods[p.item])) || (Sim.meatFood && Sim.meatFood(p.item))); }).map(function (p) { return { id: p.id, crop: p.item, label: p.name + " (" + (D.dairyFoods[p.item] ? (Math.round(p.qty * 10) / 10) + " gal" : F.weight(p.qty, st().settings.units)) + ")", max: p.qty }; });
     var seen = {}; return st().objects.filter(function (o) { return o.crop && !seen[o.crop] && (seen[o.crop] = 1); }).map(function (o) { return { id: o.crop, crop: o.crop, label: D.crops[o.crop].name, max: 500 }; });
   }
+  App.meterBar = function (pct) { return bar(pct, 100); };
   function bar(used, cap) { var pct = cap > 0 ? Math.min(100, Math.round(used / cap * 100)) : 0; return '<div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + "%;background:" + (pct > 90 ? "var(--red)" : pct > 70 ? "var(--gold)" : "var(--green)") + '"></i></div>'; }
   App.storageBars = function () {
     var cap = Sim.storage(st());
@@ -60,7 +62,7 @@
     if (!srcs.length) h += '<p class="muted">' + (career() ? "No fresh homegrown food in storage right now. Harvests land in the Pantry." : "Plant something first, then plan how you'd keep it.") + "</p>";
     else {
       if (!srcs.some(function (x) { return x.id === kp.src; })) kp.src = srcs[0].id;
-      var src = srcs.find(function (x) { return x.id === kp.src; }), c = D.crops[src.crop] || D.dairyFoods[src.crop], ms = methodsFor(c);
+      var src = srcs.find(function (x) { return x.id === kp.src; }), c = D.crops[src.crop] || D.dairyFoods[src.crop] || Sim.meatFood(src.crop), ms = methodsFor(c);
       if (ms.indexOf(kp.method) < 0) kp.method = ms[0];
       kp.lbs = Math.max(0.5, Math.min(kp.lbs, src.max));
       h += '<div class="row"><label>Food<select data-kbind="src">' + srcs.map(function (x) { return '<option value="' + x.id + '"' + (x.id === kp.src ? " selected" : "") + ">" + esc(x.label) + "</option>"; }).join("") + '</select></label><label>' + (c.dairy ? "Gallons" : "Pounds") + '<input type="number" min="0.5" step="0.5" data-kbind="lbs" value="' + (Math.round(kp.lbs * 10) / 10) + '"></label></div>';

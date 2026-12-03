@@ -14,7 +14,7 @@ var Life = (function () {
   L.doy = function (st, day) { var d = L.date(st, day), s = new Date(d.getFullYear(), 0, 0); return Math.floor((d - s) / 864e5); };
   L.weekday = function (st) { return L.date(st).getDay(); };
   L.clock = function (min) { var h = Math.floor(min / 60), m = min % 60, ap = h >= 12 ? "PM" : "AM", hh = h % 12 || 12; return hh + ":" + (m < 10 ? "0" : "") + m + " " + ap; };
-  L.dateLabel = function (st) { return L.date(st).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }); };
+  L.dateLabel = function (st, day) { var d = L.date(st); if (day != null) d.setDate(d.getDate() + (day - st.time.day)); return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }); };
   L.dayLength = function (doy) { return 12 + 3 * Math.sin(2 * Math.PI * (doy - 80) / 365); };
   function blankStats() { return { harvestLb: 0, eggs: 0, saved: 0, groceries: 0, feed: 0, income: 0, living: 0, spoiledLb: 0, fees: 0, tasksDone: 0, homeMeals: 0, meals: 0, seeds: 0, heatSaved: 0 }; }
   function addStat(st, k, v) { st.stats.today[k] = (st.stats.today[k] || 0) + v; st.stats.year[k] = (st.stats.year[k] || 0) + v; }
@@ -785,6 +785,7 @@ var Life = (function () {
     if (tm.min >= DAY) { tm.min = 0; tm.day++; daily(st, evs); }
     if (tm.min === 300) genTasks(st);
     if (tm.min % 60 === 0 && tm.min >= 360 && tm.min <= 1200) genTasks(st);
+    if (st._pendingEvs) { st._pendingEvs.forEach(function (e) { evs.push(e); }); st._pendingEvs = null; }
     if (tm.min % 60 === 0 && st.fireToday && (tm.min >= 1020 || tm.min < 480)) st.household.members.forEach(function (m) { if (m.where === "in" && m.mode !== "sleep") mood(st, m, "cozyFire"); });
     if (tm.min % 60 === 0 && L.radioOn(st)) st.household.members.forEach(function (m) { if (m.where === "in" && m.mode !== "sleep") mood(st, m, "music"); }); // new harvests and eggs show up through the day
     if (tm.min === 360 && tm.day > 0) { var a = makeAlmanac(st); ev(evs, { t: "almanac", a: a }); }

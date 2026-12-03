@@ -556,7 +556,7 @@ var Sim = (function () {
   // ---------- planning one preserving batch ----------
   // method: freeze | raw | dry | cure | fridge ; opts: { tray, container, dryer: "dehydrator"|"oven", skill }
   S.planBatch = function (st, crop, lbs, method, opts) {
-    opts = opts || {}; var c = D.crops[crop] || (D.dairyFoods && D.dairyFoods[crop]); if (!c) return { ok: false, reason: "Unknown food" };
+    opts = opts || {}; var c = D.crops[crop] || (D.dairyFoods && D.dairyFoods[crop]) || (S.meatFood && S.meatFood(crop)); if (!c) return { ok: false, reason: "Unknown food" };
     var K = S.kitchen(st), kit = st.kit || {}, steps = [], missing = [], supplies = {}, power = 0, waitHrs = 0;
     var lvl = opts.skill || "beginner", sf = { beginner: 1.4, novice: 1.2, competent: 1.05, expert: 0.9 }[lvl];
     var prepF = 1; Object.keys(kit).forEach(function (k) { if (kit[k] && D.kit[k].prep) prepF = Math.min(prepF, D.kit[k].prep); });

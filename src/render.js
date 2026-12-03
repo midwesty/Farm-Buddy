@@ -475,6 +475,37 @@ var R = (function () {
       if (o.unsplit) for (var k = 0; k < Math.min(4, Math.ceil(o.unsplit * 6)); k++) P(g, G.cyl(0.55, 0.55, 1.4, 8), 0x7a5232, w / 2 - 0.7 - (k % 2) * 1.2, 0.7, (k < 2 ? -0.5 : 0.7));
       P(g, G.cyl(0.7, 0.75, 1.2, 9), 0x8a6a48, w / 2 + 0.5, 0.6, -d * 0.1); P(g, G.box(0.08, 1.6, 0.1, 0), 0x6b4a2a, w / 2 + 0.5, 1.6, -d * 0.1, { rz: 0.5 }); P(g, G.box(0.5, 0.35, 0.06, 0.02), 0x8d9096, w / 2 + 0.85, 2.15, -d * 0.1, { rz: 0.5 });
     },
+    // the processing shed: everything happens inside; a vent stack puffs steam when it's working
+    procshed: function (g, o, w, d) {
+      houseBody(g, w, d, 7, 0xd9cdb4, 0x7a5a44);
+      P(g, G.box(2.6, 5.4, 0.15, 0.04), 0x8a6a48, -w * 0.2, 2.7, d / 2 + 0.05); P(g, G.sph(0.1, 6), 0xd4b25a, -w * 0.2 + 1, 2.7, d / 2 + 0.15);
+      P(g, G.box(1.6, 1.2, 0.08, 0.04), 0xbfe3ee, w * 0.22, 4.2, d / 2 + 0.05, { ol: false });
+      var stack = P(g, G.cyl(0.25, 0.25, 2.2, 8), 0x9a9a9a, w * 0.3, 9, -d * 0.2); stack.userData.vent = true;
+      P(g, G.cyl(0.9, 0.9, 1.4, 10), 0x6a7a8a, -w / 2 - 1.1, 0.7, d * 0.25); P(g, G.box(1.2, 0.1, 0.1, 0), 0x3a3a3a, -w / 2 - 1.1, 1.45, d * 0.25); // hose bib and water barrel
+    },
+    plucker: function (g, o, w, d) {
+      for (var x = -1; x <= 1; x += 2) for (var z = -1; z <= 1; z += 2) P(g, G.box(0.18, 6, 0.18, 0), 0x8a6a48, x * (w / 2 - 0.2), 3, z * (d / 2 - 0.2));
+      var rf = P(g, G.box(w + 0.8, 0.2, d + 0.8, 0.03), 0x7a8a9a, 0, 6.1, 0); rf.rotation.x = 0.12;
+      for (var k = -1; k <= 1; k += 2) P(g, G.box(0.12, 2.2, 0.12, 0), 0x666a70, k * 0.8, 1.1, 0);
+      var drum = new THREE.Group(); drum.position.set(0, 2.8, 0); g.add(drum); drum.userData.spin = true;
+      P(drum, G.cyl(1.05, 1.0, 1.5, 14), 0xd6dadf, 0, 0, 0); for (var f = 0; f < 10; f++) P(drum, G.cyl(0.06, 0.06, 0.4, 4), 0xc0392b, Math.cos(f) * 0.6, 0.6, Math.sin(f) * 0.6, { ol: false });
+      P(g, G.box(0.5, 0.4, 0.4, 0.05), 0x2b2b2b, 0, 1.5, 0.95);
+    },
+    paddock: function (g, o, w, d) {
+      var fill = o.pasture == null ? 0.6 : Math.max(0, Math.min(1, o.pasture / (w * d * D.feed.pastureCapPerSqft)));
+      var col = new THREE.Color(0xb8a86a).lerp(new THREE.Color(0x6fa84a), fill);
+      P(g, G.box(w, 0.06, d, 0), col.getHex(), 0, 0.05, 0, { ol: false, cast: false });
+      for (var i = 0; i < Math.round(12 * fill * w * d / 1200); i++) P(g, G.cone(0.25, 0.7, 4), 0x5f9a3e, (rnd() - 0.5) * w * 0.9, 0.35, (rnd() - 0.5) * d * 0.9, { ol: false });
+      var posts = function (x0, z0, x1, z1) { var L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(2, Math.round(L / 8)); for (var k = 0; k <= n; k++) P(g, G.box(0.25, 3.2, 0.25, 0), 0x8a6a48, x0 + (x1 - x0) * k / n, 1.6, z0 + (z1 - z0) * k / n); var ang = Math.atan2(z1 - z0, x1 - x0); [1.2, 2.6].forEach(function (y) { P(g, G.box(L, 0.08, 0.08, 0), 0xb5b9bf, (x0 + x1) / 2, y, (z0 + z1) / 2, { ry: -ang, ol: false }); }); };
+      posts(-w / 2, -d / 2, w / 2, -d / 2); posts(w / 2, -d / 2, w / 2, d / 2); posts(w / 2, d / 2, -w / 2, d / 2); posts(-w / 2, d / 2, -w / 2, -d / 2);
+      P(g, G.box(4, 2.6, 0.12, 0.02), 0xa07c52, 0, 1.4, d / 2 + 0.1);
+    },
+    hayshed: function (g, o, w, d) {
+      for (var x = -1; x <= 1; x += 2) for (var z = -1; z <= 1; z += 2) P(g, G.box(0.35, 9, 0.35, 0), 0x8a6a48, x * (w / 2 - 0.3), 4.5, z * (d / 2 - 0.3));
+      var rf = P(g, G.roof(d + 1.2, 2.4, w + 1.2), 0x9a4a3a, 0, 9, 0); rf.rotation.y = Math.PI / 2;
+      var bales = Math.min(60, Math.round(((Rn.lastSt && Rn.lastSt.hay) || 0) / 5));
+      for (var b = 0; b < bales; b++) { var lay = Math.floor(b / 12), r = b % 12; P(g, G.box(3, 1.3, 1.5, 0.08), 0xe2c76a, -w / 2 + 2.2 + (r % 3) * 3.3, 0.65 + lay * 1.35, -d / 2 + 1.6 + Math.floor(r / 3) * 1.7); }
+    },
     electricnet: function (g, o, w, d) {
       for (var i = 0; i <= 6; i++) P(g, G.cyl(0.04, 0.04, 4, 4), 0xf0c040, -w / 2 + i * w / 6, 2, 0, { ol: false });
       var nm = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: gradMap, transparent: true, opacity: 0.45 }); P(g, G.box(w, 3.6, 0.03, 0), nm, 0, 1.9, 0, { ol: false });
@@ -931,6 +962,37 @@ var R = (function () {
       var sw = still ? 0 : Math.sin(t * 8 + i) * 0.45; u.legs[0].rotation.x = sw; u.legs[1].rotation.x = -sw;
     });
   }
+  // ---------- things that show work is happening ----------
+  var busy = {}, puffs = [], van = null, vanT = 0;
+  Rn.setBusy = function (ids) { Object.keys(busy).forEach(function (id) { var g = objMap[id]; if (g && g.userData.baseX != null) { g.position.x = g.userData.baseX; g.userData.baseX = null; } }); busy = {}; (ids || []).forEach(function (id) { busy[id] = true; }); };
+  function animateBusy(dt, t) {
+    Object.keys(busy).forEach(function (id) {
+      var g = objMap[id]; if (!g) return;
+      g.traverse(function (m) {
+        if (m.userData.spin) m.rotation.y += dt * 14;
+        if (m.userData.vent && Math.random() < dt * 3) { var wp = new THREE.Vector3(); m.getWorldPosition(wp); var pf = new THREE.Mesh(G.sph(0.35, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 })); pf.position.copy(wp); pf.position.y += 1.2; pf.userData.life = 0; scene.add(pf); puffs.push(pf); }
+      });
+      if (g.userData.baseX == null) g.userData.baseX = g.position.x; g.position.x = g.userData.baseX + Math.sin(t * 40) * 0.03; // a little rattle
+    });
+    puffs = puffs.filter(function (p) { p.userData.life += dt; p.position.y += dt * 2.2; p.position.x += dt * 0.6; p.scale.multiplyScalar(1 + dt * 0.8); p.material.opacity = Math.max(0, 0.7 - p.userData.life * 0.45); if (p.userData.life > 1.6) { scene.remove(p); return false; } return true; });
+  }
+  // the mobile processor's van: drives up to the gate on its day, waits, and leaves
+  function buildVan() {
+    var g = new THREE.Group();
+    P(g, G.box(6, 3.2, 3, 0.25), 0xf4f1ea, 0, 2, 0); P(g, G.box(2.2, 2.2, 2.9, 0.2), 0xf4f1ea, 3.8, 1.5, 0);
+    P(g, G.box(1.2, 1, 2.92, 0.05), 0x8fb8cc, 4.4, 2.1, 0, { ol: false }); P(g, G.box(6.02, 0.5, 3.02, 0), 0x3f7a4a, 0, 2.6, 0, { ol: false });
+    [-2, 2.6].forEach(function (x) { [-1.4, 1.4].forEach(function (z) { P(g, G.cyl(0.6, 0.6, 0.4, 10), 0x2b2b2b, x, 0.6, z, { rx: Math.PI / 2 }); }); });
+    return g;
+  }
+  function animateVan(dt, st) {
+    var want = !!(st && st.van && (st.van.day === st.time.day) && st.time.min >= 500 && (!st.van.gone || st.time.min < (st.van.leftMin || 540) + 90));
+    if (want && !van) { van = buildVan(); scene.add(van); vanT = 0; }
+    if (!want && van) { vanT -= dt * 0.5; if (vanT <= 0) { scene.remove(van); van = null; return; } }
+    if (!van) return; if (want) vanT = Math.min(1, vanT + dt * 0.4);
+    var bb = Rn.lotBox(st), gx = (bb.x0 + bb.x1) / 2, gz = bb.z1 + 6, e = 1 - Math.pow(1 - vanT, 3);
+    van.position.set(gx - 70 * (1 - e), 0, gz); van.rotation.y = 0;
+  }
+  Rn.vanVisible = function () { return !!van; };
   Rn.frame = function (dt, st) {
     var t = performance.now() / 1000;
     frames++; acc += dt; if (acc > 0.5) { fps = frames / acc; frames = 0; acc = 0; }
@@ -938,6 +1000,7 @@ var R = (function () {
     if (Rn.reduceMotion) { placeCams(); if (st) movePeople(st, dt, t, true); renderer.render(scene, activeCam()); return; }
     anim.birds.forEach(function (b, i) { var h = b.userData.head; if (!h) return; var p = Math.max(0, Math.sin(t * 2.2 + i * 1.7)); h.position.y = b.userData.headY - p * 0.4; h.position.z = b.userData.headZ + p * 0.2; });
     anim.quads.forEach(function (q, i) { q.rotation.y += Math.sin(t * 0.3 + i) * 0.002; });
+    animateBusy(dt, t); animateVan(dt, st);
     anim.plants.forEach(function (p, i) { p.rotation.z = Math.sin(t * 1.3 + i) * 0.035; });
     if (st) movePeople(st, dt, t, false);
     placeCams();

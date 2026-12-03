@@ -413,6 +413,78 @@
     "Pack spears with dill and garlic, then pour in the hot vinegar brine"
    ],
    "why": "The vinegar makes cucumbers high-acid. The brine strength is what keeps them safe."
+  },
+  "chicken": {
+   "name": "Chicken or rabbit, boneless",
+   "crops": [],
+   "meat": [
+    "poultry",
+    "small"
+   ],
+   "method": "pc",
+   "jars": {
+    "pint": 75,
+    "quart": 90
+   },
+   "head": "1¼ inch",
+   "lbPerQuart": 2.5,
+   "prepMin": 3,
+   "pack": "raw",
+   "steps": [
+    "Cut the meat off the bone into jar-size pieces (save the bones for broth)",
+    "Pack the raw pieces loosely. No liquid needed; it makes its own juice"
+   ],
+   "why": "Meat is low-acid: pressure canner only. Canned chicken is ready-to-eat for soups, salads and casseroles."
+  },
+  "meat_chunks": {
+   "name": "Meat in chunks (goat, lamb, pork, beef)",
+   "crops": [],
+   "meat": [
+    "goat",
+    "sheep",
+    "pig",
+    "cattle"
+   ],
+   "method": "pc",
+   "jars": {
+    "pint": 75,
+    "quart": 90
+   },
+   "head": "1 inch",
+   "lbPerQuart": 2.5,
+   "prepMin": 3,
+   "pack": "raw",
+   "steps": [
+    "Trim the fat and cut into 1-inch cubes",
+    "Pack raw, loosely, with ½ teaspoon salt per pint if you like"
+   ],
+   "why": "Low-acid: pressure canner only. Fat can keep lids from sealing, so trim it well."
+  },
+  "broth": {
+   "name": "Bone broth (stock)",
+   "crops": [],
+   "meat": [
+    "poultry",
+    "small",
+    "goat",
+    "sheep",
+    "pig",
+    "cattle"
+   ],
+   "method": "pc",
+   "jars": {
+    "pint": 20,
+    "quart": 25
+   },
+   "head": "1 inch",
+   "lbPerQuart": 1.5,
+   "prepMin": 1,
+   "pack": "hot",
+   "steps": [
+    "Simmer bones with water (and onion, carrot, celery) for several hours",
+    "Strain, chill, skim off the fat, then bring back to a boil"
+   ],
+   "why": "Low-acid: pressure canner only. A way to use every part of the animal."
   }
  },
  "fermentRecipes": {

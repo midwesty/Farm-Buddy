@@ -59,7 +59,7 @@ var Herd = (function () {
   };
   // a bought animal is a young adult; dairy animals come in milk
   function bought(st, sp, sex) {
-    var b = B(sp), a = D.animals[sp], ageD = b ? b.mature + 60 + Math.floor(_.rng(st) * 200) : (a.minAge || 6) * 30;
+    var b = B(sp), a = D.animals[sp], ageD = a.batchWeeks ? 2 : b ? b.mature + 60 + Math.floor(_.rng(st) * 200) : (a.minAge || 6) * 30; // batch animals arrive as chicks or piglets
     var h = mk(st, sp, sex, st.time.day - ageD);
     if (b && b.lactDays && sex === "f") h.lact = { until: st.time.day + Math.round(b.lactDays * 0.6), missed: 0 };
     return h;

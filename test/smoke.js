@@ -151,6 +151,15 @@ const shots = path.join(__dirname, "shots", MODE); fs.mkdirSync(shots, { recursi
     const herdUI = await page.evaluate(async () => { App.closeSheet(); const s = App.st, c = s.objects.find(o => o.type === "coop"); const b = s.objects.find(o => o.type === "bed48"); Threats.bedFix(s, b, "cover"); R.rebuildObj(s, b.id); App.select(c.id); await new Promise(f => setTimeout(f, 400)); const html = document.getElementById("sheet").innerHTML; return { herd: /class="herd"/.test(html), safe: /Keeping them safe/.test(html), names: (html.match(/Rename /g) || []).length }; });
     console.log(vp.name, "herd + defenses:", JSON.stringify(herdUI));
     await page.screenshot({ path: `${shots}/${vp.name}-19-herd.png` });
+    const yard = await page.evaluate(async () => {
+      App.closeSheet(); const s = App.st; const put = (type) => { for (let z = -50; z <= 60; z += 4) for (let x = -60; x <= 60; x += 4) { const r = Sim.addObject(s, { type, x, z, rot: 0 }); if (r.ok) return r.obj; } return null; };
+      const sh = put("procshed"), pl = put("plucker"), pd = put("paddock"), hs = put("hayshed"); s.hay = 120; R.sync(s);
+      R.setBusy([sh.id, pl.id]); s.van = { day: s.time.day, ids: [], fee: 0 }; s.time.min = 560;
+      const bb = R.lotBox(s); R.focusOn((bb.x0 + bb.x1) / 2, bb.z1 - 10, 120); for (let i = 0; i < 40; i++) { R.frame(0.05, s); await new Promise(f => requestAnimationFrame(f)); }
+      return { shed: !!sh, plucker: !!pl, paddock: !!pd, hayshed: !!hs, van: R.vanVisible() };
+    });
+    console.log(vp.name, "processing yard:", JSON.stringify(yard));
+    await page.screenshot({ path: `${shots}/${vp.name}-20-yard.png` });
     await page.evaluate(() => { const d = document.querySelector("details.unsafe"); if (d) d.open = true; const hh = [...document.querySelectorAll("#sheet h3")].find(x => /Preserve/.test(x.textContent)); if (hh) hh.scrollIntoView(); });
     await page.screenshot({ path: `${shots}/${vp.name}-18-canning.png` }); await page.evaluate(() => App.closeSheet());
     await page.evaluate(() => { App.personId = App.st.controlled; App.openSheet("person"); }); await page.waitForTimeout(300);
