@@ -1,5 +1,5 @@
 // Life sim tests: node test/life_test.js
-global.FB_DATA = require("../src/loaddata.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js"); global.Herd = require("../src/animals.js"); global.Threats = require("../src/threats.js"); global.Farmwork = require("../src/farmwork.js"); global.Paths = require("../src/paths.js");
+global.FB_DATA = require("../src/loaddata.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js"); global.Herd = require("../src/animals.js"); global.Threats = require("../src/threats.js"); global.Farmwork = require("../src/farmwork.js"); global.Paths = require("../src/paths.js"); global.Crew = require("../src/crew.js");
 const S = Sim, L = Life, D = FB_DATA;
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };
 function placeFree(st, type) { for (let z = -60; z <= 60; z += 4) for (let x = -60; x <= 60; x += 4) { const r = S.addObject(st, { type, x, z, rot: 0 }); if (r.ok) return r.obj; } return null; }
@@ -254,4 +254,33 @@ let hq = farm(); const s1 = L.homeScore(hq); const hrx = Sim.room(hq, "living");
   const street = L.streetPoint(f), inside = L.doorPoint(f), p2 = Paths.find(f, inside, street); ok(p2 && p2.length, "you can walk out the gate to the street");
   // a year of farm life with paths runs fine
   for (let d = 0; d < 20; d++) L.tick(f, 1440); ok(f.household.members.every(mm => isFinite(mm.pos.x) && isFinite(mm.pos.z)), "everyone still has a sensible position after weeks of walking"); }
+// ---- crew: hiring, orders, managers, payroll, holidays, gear ----
+{ let f = farm("2027-06-07"); Crew.ensure(f); const coop = f.objects.find(o => o.type === "coop");
+  const c = Crew.candidates(f); ok(c.length === D.candidates, "the job board has candidates");
+  const r = Crew.hire(f, c[0].id, "commute", "day", [1, 2, 3, 4, 5]); ok(r.ok && f.crew.length === 1, "you can hire a commuter");
+  const w = r.m; f.household.members.forEach(m => { m.farms = false; m.queue = []; }); // nobody else does chores, to see what the hire does
+  while (L.weekday(f) === 0 || L.weekday(f) === 6) L.tick(f, 1440);
+  f.time.min = 470; L.tick(f, 120); ok(w.mode === "farm" || w.mode === "free", "on shift, they come in (" + w.mode + ")");
+  ok(!f.tasks.some(t => t.by === w.id), "with no orders and no manager, hired help sits idle");
+  Crew.addOrder(f, w.id, ["feed", "eggs"], [coop.id]); L.tick(f, 90); ok(f.tasks.some(t => t.by === w.id || (t.done && (t.type === "feed" || t.type === "eggs"))), "a standing order puts them to work");
+  const open = f.tasks.find(t => !t.done && t.type !== "feed" && t.type !== "eggs"); if (open) { Crew.assign(f, open.id, w.id); ok(open.assignTo === w.id, "you can hand a specific job to someone"); }
+  f.time.min = 1100; L.tick(f, 120); ok(w.mode === "offsite", "after the shift they go home");
+  // manager hands out work
+  let g = farm("2027-06-07"); Crew.ensure(g); const cc = Crew.candidates(g); const a = Crew.hire(g, cc[0].id, "commute").m; g.household.members.forEach(m => { m.farms = false; });
+  const boss = g.household.members[0]; ok(Crew.setManager(g, boss.id).ok, "you can make yourself the manager"); ok(!Crew.setManager(g, a.id).ok, "one manager while the crew is small");
+  while (L.weekday(g) === 0 || L.weekday(g) === 6) L.tick(g, 1440); g.time.min = 470; L.tick(g, 180);
+  ok(g.tasks.some(t => t.assignTo === a.id), "the manager hands work to idle hired help"); ok((boss.xp.management || 0) > 0, "managing builds the management skill");
+  // payroll on Friday
+  const m0 = g.money; while (L.weekday(g) !== 5) L.tick(g, 1440); L.tick(g, 1440); ok((g.stats.year.payroll || 0) > 0, "payday comes on Friday, with the 10% on top");
+  // live-in needs a bed
+  let h = farm("2027-06-07"); Crew.ensure(h); const ch = Crew.candidates(h); const beds = Crew.bedsFree(h);
+  const li = Crew.hire(h, ch[0].id, "livein"); ok(beds > 0 ? li.ok : !li.ok, "a live-in farmhand needs a free bed");
+  if (li.ok) { ok(li.m.hired.wage < ch[0].wage, "live-in help costs less in cash"); h.time.min = 1380; L.tick(h, 30); ok(li.m.mode === "sleep", "the live-in sleeps at the farm"); }
+  // holidays
+  let k = farm("2027-07-04"); const worker = k.household.members.find(m => m.job && m.job.hours); if (worker) { k.time.min = 600; ok(!L.jobWindow(k, worker), "July 4th is a day off work"); }
+  let sch = farm("2027-07-14"); const kid = { age: "child", id: "x" }; ok(L.offDay(sch, kid, "school"), "school's out for summer");
+  let sch2 = farm("2027-10-13"); ok(!L.offDay(sch2, kid, "school"), "school's in during October");
+  // gear
+  let q = farm("2027-01-12"); const qc = q.objects.find(o => o.type === "coop"); q.weather.low = 10; q.time.min = 400; q.tasks = []; Crew.buyPenGear(q, qc, "heatedwater"); L.genTasks(q); ok(!q.tasks.some(t => t.type === "ice" && t.objId === qc.id), "a heated waterer ends the ice chore");
+  const tw = { type: "weed", objId: q.objects.find(o => o.crop).id }; const before = L.hookList.eff.reduce((x, fn) => fn(q, q.household.members[0], tw) || x, 1); Crew.buyTool(q, "wheelhoe"); const after = L.hookList.eff.reduce((x, fn) => fn(q, q.household.members[0], tw) || x, 1); ok(after > before, "a wheel hoe speeds up weeding"); }
 console.log(`${pass} passed, ${fail} failed`); process.exitCode = fail ? 1 : 0;

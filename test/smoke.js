@@ -159,6 +159,13 @@ const shots = path.join(__dirname, "shots", MODE); fs.mkdirSync(shots, { recursi
       return { shed: !!sh, plucker: !!pl, paddock: !!pd, hayshed: !!hs, van: R.vanVisible() };
     });
     console.log(vp.name, "processing yard:", JSON.stringify(yard));
+    const phone = await page.evaluate(async () => {
+      const s = App.st; App.Cmd.phoneOpen(); const tabs = {}; for (const t of ["crew", "jobs", "schedule", "hire", "gear"]) { App.Cmd.phoneTab(t); await new Promise(f => setTimeout(f, 100)); tabs[t] = document.getElementById("sheet").innerHTML.length > 300; }
+      const c = Crew.candidates(s)[0]; App.Cmd.hire(c.id + ":commute"); App.Cmd.phoneTab("crew"); await new Promise(f => setTimeout(f, 200));
+      return { tabs, hired: s.crew.length, inStrip: !!document.querySelector('#people [data-arg="' + s.crew[0].id + '"]') };
+    });
+    console.log(vp.name, "phone:", JSON.stringify(phone));
+    await page.screenshot({ path: `${shots}/${vp.name}-21-phone.png` }); await page.evaluate(() => App.closeSheet());
     await page.screenshot({ path: `${shots}/${vp.name}-20-yard.png` });
     await page.evaluate(() => { const d = document.querySelector("details.unsafe"); if (d) d.open = true; const hh = [...document.querySelectorAll("#sheet h3")].find(x => /Preserve/.test(x.textContent)); if (hh) hh.scrollIntoView(); });
     await page.screenshot({ path: `${shots}/${vp.name}-18-canning.png` }); await page.evaluate(() => App.closeSheet());

@@ -25,6 +25,8 @@ var Life = (function () {
     if (ex) ex.until = until; else m.moods.push({ id: id, until: until });
   }
   L.moodSum = function (st, m) { var now = L.abs(st), s = 0; m.moods = m.moods.filter(function (x) { return x.until > now; }); m.moods.forEach(function (x) { s += D.moods[x.id].val; }); return s; };
+  L.allPeople = function (st) { return st.household.members.concat(st.crew || []); };
+  L.person = function (st, id) { return L.allPeople(st).find(function (m) { return m.id === id; }) || null; };
   function houseObj(st) { return st.objects.find(function (o) { return o.type === "house"; }); }
   L.doorPoint = function (st) { var h = houseObj(st); if (!h) return { x: 0, z: 0 }; var m = S.dims(h); return { x: h.x, z: h.z + m.d / 2 + 4 }; };
   L.streetPoint = function (st) { var d = st.objects.find(function (o) { return o.type === "driveway"; }); if (d) { var m = S.dims(d); return { x: d.x, z: d.z + m.d / 2 - 2 }; } var bb = lotBox(st); return { x: (bb.x0 + bb.x1) / 2, z: bb.z1 - 2 }; };
@@ -209,6 +211,7 @@ var Life = (function () {
   // ---------- tasks ----------
   function cropMinutes(st, o) { var cl = S.cropLine(st, o, undefined, S.climate(st)); return Math.max(10, cl.laborHrs * 60); }
   function addTask(st, type, o, minutes, extra) {
+    if (hook("skipTask", st, type, o) === true) return null; // gear like auto feeders can make a chore unnecessary
     var daily = type === "water" || type === "feed" || type === "weed" || type === "plant" || type === "ice" || type === "startseeds" || type === "bedding";
     if (!(extra && extra.unique) && st.tasks.some(function (t) { return t.type === type && t.objId === o.id && (!t.done || (daily && t.day === st.time.day)); })) return null;
     var who = (st.chores[type] && st.chores[type].who) || "any";
@@ -305,6 +308,7 @@ var Life = (function () {
       if (t.done || (t.by && t.by !== m.id)) return;
       if (t.who !== "any" && t.who !== m.id) return;
       if (!taskAllowed(st, m, t)) return;
+      if (hook("canClaim", st, m, t) === false) return; // standing orders, assignments, managers
       var o = S.getObj(st, t.objId); if (!o) { t.done = true; return; }
       var p = L.taskPoint(st, o), d = Math.hypot(p.x - m.pos.x, p.z - m.pos.z);
       var score = TASK_PRI[t.type] * 1000 + d;
@@ -455,14 +459,17 @@ var Life = (function () {
   function sleepWindow(m) { return m.age === "child" ? [1230, 420] : m.age === "teen" ? [1350, 390] : m.age === "elder" ? [1290, 360] : [1320, 360]; }
   function inWindow(min, w) { return w[0] > w[1] ? (min >= w[0] || min < w[1]) : (min >= w[0] && min < w[1]); }
   function jobDays(m) { return m.job && m.job.hours ? Math.min(6, Math.max(1, Math.ceil(m.job.hours / 9))) : 0; }
+  L.jobWindow = function (st, m) { return jobWindow(st, m); };
   function jobWindow(st, m) {
     var days = jobDays(m); if (!days) return null; var wd = L.weekday(st); if (wd === 0 || wd > days) return null;
+    if (L.offDay && L.offDay(st, m, "job")) return null; // holiday or a day off
     var hrs = m.job.hours / days, c = m.job.commuteMin || 0;
     return [540 - c, Math.min(1430, Math.round(540 + hrs * 60 + c))];
   }
   function schoolWindow(st, m) {
     if (m.age !== "child" && m.age !== "teen") return null;
-    var wd = L.weekday(st), mo = L.date(st).getMonth(); if (wd === 0 || wd === 6 || (mo >= 5 && mo <= 7)) return null;
+    var wd = L.weekday(st), mo = L.date(st).getMonth(); if (wd === 0 || wd === 6) return null;
+    if (L.offDay ? L.offDay(st, m, "school") : (mo >= 5 && mo <= 7)) return null; // breaks and holidays
     return [465, 915];
   }
   function mealNow(min) { return (min >= 420 && min < 440) || (min >= 720 && min < 745) || (min >= 1080 && min < 1120); }
@@ -470,6 +477,7 @@ var Life = (function () {
   function desiredMode(st, m) {
     var min = st.time.min;
     if (m.sickUntil && L.abs(st) < m.sickUntil) return "sleep"; // sick in bed
+    var hm = hook("mode", st, m, min); if (hm) return hm; // hired help and days off
     if (st.controlled === m.id && (L.driving === m.id || !m.autopilot)) {
       if (m.mode === "sleep") return "sleep";
       // you're in control: you still have to go to work, unless you chose to stay home today
@@ -525,13 +533,13 @@ var Life = (function () {
       if (mode === "free") m.freeMin++;
       return;
     }
-    if (mode === "job" || mode === "school") {
+    if (mode === "job" || mode === "school" || mode === "offsite") {
       if (m.where === "in") { m.pos = Object.assign({}, door); m.where = "out"; }
       if (m.where !== "away" && moveToward(m, L.streetPoint(st), 180)) {
         m.where = "away";
-        if (mode === "job") { var th = S.takeHome(st, m); m.payToday = th.yr / (52 * Math.max(1, jobDays(m))); }
+        if (mode === "job" && !m.hired) { var th = S.takeHome(st, m); m.payToday = th.yr / (52 * Math.max(1, jobDays(m))); }
       }
-      if (st.time.min === 720) eat(st, m, evs); // packed lunch at work or school
+      if (st.time.min === 720 && mode !== "offsite") eat(st, m, evs); // packed lunch at work or school
       return;
     }
     if (m.where === "away") { m.pos = Object.assign({}, L.streetPoint(st)); m.where = "out"; if (m.payToday) { st.money += m.payToday; addStat(st, "income", m.payToday); m.payToday = 0; } }
@@ -559,6 +567,7 @@ var Life = (function () {
   }
   function workOn(st, m, t, evs) {
     var eff = (0.6 + 0.4 * m.needs.rested / 100) * (m.traits.indexOf("badback") >= 0 && (t.type === "weed" || t.type === "plant") ? 0.8 : 1);
+    var ge = hook("eff", st, m, t); if (ge) eff *= ge; // tools and gear
     t.left -= eff; m.doing = t.type; m.farmUsed++;
     if (m.farmUsed === Math.round(L.farmBudget(m)) + 60) mood(st, m, "overworked");
     var sk = D.taskSkill[t.type] || "gardening", mult = 1;
@@ -793,6 +802,7 @@ var Life = (function () {
     if (tm.min % 60 === 0 && L.radioOn(st)) st.household.members.forEach(function (m) { if (m.where === "in" && m.mode !== "sleep") mood(st, m, "music"); }); // new harvests and eggs show up through the day
     if (tm.min === 360 && tm.day > 0) { var a = makeAlmanac(st); ev(evs, { t: "almanac", a: a }); }
     st.household.members.forEach(function (m) { L.ensurePerson(st, m); personMinute(st, m, evs); });
+    (st.crew || []).forEach(function (m) { L.ensurePerson(st, m); personMinute(st, m, evs); }); // hired help
     if (st.processing && st.processing.length) { var now = L.abs(st); st.processing = st.processing.filter(function (b) { if (b.at <= now) { addPantry(st, b.res, evs); ev(evs, { t: "toast", type: "good", msg: b.label + " is done and put away", key: "batchdone" }); return false; } return true; }); }
     if (st.settings.hold4am && tm.min === 240) { var me = st.household.members.find(function (m) { return m.id === st.controlled; }); if (me && me.mode !== "sleep") { tm.held = true; ev(evs, { t: "held" }); } }
   }

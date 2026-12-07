@@ -9,8 +9,9 @@
   function isCareer() { return App.st && App.st.mode === "career"; }
   C.isCareer = isCareer;
   var SPEEDS = [0, 1, 2, 4, 16];
-  var ACT = { sleep: "Zz", job: "Work", school: "School", meal: "Eat", farm: "Farm", free: "Free", manual: "You" };
-  var ACT_LONG = { sleep: "sleeping", job: "at work", school: "at school", meal: "eating", farm: "doing chores", free: "having some free time", manual: "under your control" };
+  var ACT = { sleep: "Zz", job: "Work", school: "School", meal: "Eat", farm: "Farm", free: "Free", manual: "You", offsite: "Off" };
+  var ACT_LONG = { sleep: "sleeping", job: "at work", school: "at school", meal: "eating", farm: "doing chores", free: "having some free time", manual: "under your control", offsite: "off the clock" };
+  C.ACT_LONG = ACT_LONG;
 
   // ---------- clock ----------
   C.renderClock = function () {
@@ -30,7 +31,7 @@
   C.renderPeople = function () {
     var el = $("#people"); if (!isCareer()) { el.innerHTML = ""; return; }
     var s = st(), L2 = D.looks;
-    el.innerHTML = s.household.members.map(function (m) {
+    el.innerHTML = Life.allPeople(s).map(function (m) {
       var low = m.needs && (m.needs.fed < 25 || m.needs.rested < 25 || m.needs.morale < 25), act = ACT[m.mode] || "";
       var task = m.task && s.tasks.find(function (t) { return t.id === m.task; }), what = task ? D.taskNames[task.type].toLowerCase() : ACT_LONG[m.mode] || "";
       return '<button class="pp' + (s.controlled === m.id ? " me" : "") + (R.follow === m.id ? " follow" : "") + (low ? " low" : "") + '" data-cmd="person" data-arg="' + m.id + '" aria-label="' + esc(m.name) + ", " + esc(what) + ", morale " + Math.round(m.needs ? m.needs.morale : 0) + (s.controlled === m.id ? ", this is you" : "") + '">' +
@@ -156,9 +157,14 @@
   // ---------- sheets ----------
   var SH = App.SHEETS;
   SH.person = function () {
-    var s = st(), m = s.household.members.find(function (x) { return x.id === App.personId; }); if (!m) return { title: "Person", html: "" };
+    var s = st(), m = Life.person(s, App.personId); if (!m) return { title: "Person", html: "" };
     var task = m.task && s.tasks.find(function (t) { return t.id === m.task; }), o = task && Sim.getObj(s, task.objId), h = "";
     h += "<p><b>" + esc(m.name) + "</b> is " + esc(ACT_LONG[m.mode] || m.mode) + (task && o ? ": " + D.taskNames[task.type].toLowerCase() + " at the " + esc(D.items[o.type].name.toLowerCase()) : "") + ".</p>";
+    if (m.hired) {
+      var sh = D.shifts[m.hired.shift];
+      h += '<p class="muted">Hired help: ' + (m.hired.kind === "livein" ? "lives on the farm (room and board), " : "commutes in, ") + esc(sh.name.toLowerCase()) + ", " + window.Phone.daysLabel(m.hired.days) + ", " + money(m.hired.wage) + "/hr" + (Crew.isManager(s, m) ? " plus a manager's bonus" : "") + ". " + (window.Crew && Crew.onShift(s, m) ? "On the clock now." : "Off the clock.") + "</p>";
+      h += '<div class="row"><button class="btn sm pri" data-cmd="phoneFor" data-arg="' + m.id + '">Give work</button><button class="btn sm" data-cmd="follow" data-arg="' + m.id + '" aria-pressed="' + (R.follow === m.id) + '">' + (R.follow === m.id ? "Stop following" : "Follow") + '</button><button class="btn sm ' + (Crew.isManager(s, m) ? "on" : "") + '" data-cmd="crewManager" data-arg="' + m.id + '" aria-pressed="' + Crew.isManager(s, m) + '">' + (Crew.isManager(s, m) ? "Manager ✓" : "Make manager") + "</button></div>";
+    } else
     h += '<div class="row">' + (s.controlled === m.id ? '<span class="chip on">This is you</span>' : '<button class="btn sm" data-cmd="makeMe" data-arg="' + m.id + '">Make this you</button>') +
       '<button class="btn sm" data-cmd="follow" data-arg="' + m.id + '" aria-pressed="' + (R.follow === m.id) + '">' + (R.follow === m.id ? "Stop following" : "Follow") + "</button>" +
       '<button class="btn sm pri" data-cmd="takeControl" data-arg="' + m.id + '">Walk as ' + esc(m.name) + "</button>" +
@@ -269,6 +275,7 @@
     if (o.herd) h += herdPanel(s, o);
     if (o.animals && window.Threats) h += defensePanel(s, o);
     if (window.Farmwork) h += feedPanel(s, o);
+    if (window.Phone) h += Phone.objGear(s, o);
     if (o.crop && o.g && window.Threats) h += pestPanel(s, o);
     return h;
   };
@@ -366,7 +373,7 @@
     person: function (id) { App.personId = id; App.openSheet("person"); },
     follow: function (id) { R.follow = R.follow === id ? null : id; if (R.follow && R.view === "fp") App.setView("diorama"); App.renderSheet(); C.renderPeople(); },
     makeMe: function (id) { st().controlled = id; App.renderSheet(); C.renderPeople(); },
-    homeAct: function (arg) { var p = String(arg).split("|"), s = st(), m = s.household.members.find(function (x) { return x.id === (p[1] || s.controlled); }); if (m) doHome(p[0], m); },
+    homeAct: function (arg) { var p = String(arg).split("|"), s = st(), m = Life.person(s, p[1] || s.controlled); if (m) doHome(p[0], m); },
     radioOpen: function () {
       var s = st(); if (!s.objects.some(function (o) { return o.type === "radio"; })) { App.Toast.show("Buy a radio first (Build, Furniture)", { type: "info", key: "radio" }); return; }
       var cur = s.radio && s.radio.on ? s.radio.station : null;
@@ -410,7 +417,7 @@
       R.cam.walk.x = m.pos.x; R.cam.walk.z = m.pos.z; App.closeSheet(); App.setView("fp");
       App.Toast.show("You're walking as " + m.name + ". Walk up to something and press Do job.", { type: "info", key: "ctl" });
     },
-    doNext: function (a) { var p = a.split(":"), s = st(), m = s.household.members.find(function (x) { return x.id === p[0]; }), t = s.tasks.find(function (x) { return x.id === p[1]; }); if (m && t) { Life.queueTask(s, m, t); App.Toast.show(m.name + " will do that next", { type: "info", key: "q" }); App.renderSheet(); } },
+    doNext: function (a) { var p = a.split(":"), s = st(), m = Life.person(s, p[0]), t = s.tasks.find(function (x) { return x.id === p[1]; }); if (m && t) { Life.queueTask(s, m, t); App.Toast.show(m.name + " will do that next", { type: "info", key: "q" }); App.renderSheet(); } },
     objTask: function (type) {
       var s = st(), o = Sim.getObj(s, App.sel); if (!o) return; var t = Life.taskFor(s, o, type); if (!t) { App.Toast.show("Nothing to do there right now", { type: "info" }); return; }
       var m = s.household.members.find(function (x) { return x.id === s.controlled; });

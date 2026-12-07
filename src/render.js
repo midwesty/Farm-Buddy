@@ -506,6 +506,12 @@ var R = (function () {
       var bales = Math.min(60, Math.round(((Rn.lastSt && Rn.lastSt.hay) || 0) / 5));
       for (var b = 0; b < bales; b++) { var lay = Math.floor(b / 12), r = b % 12; P(g, G.box(3, 1.3, 1.5, 0.08), 0xe2c76a, -w / 2 + 2.2 + (r % 3) * 3.3, 0.65 + lay * 1.35, -d / 2 + 1.6 + Math.floor(r / 3) * 1.7); }
     },
+    cabin: function (g, o, w, d) {
+      houseBody(g, w, d, 8, 0x9c6b45, 0x5a4a3a);
+      for (var y = 1; y < 8; y += 1.1) P(g, G.box(w + 0.2, 0.12, 0.08, 0), 0x7a5232, 0, y, d / 2 + 0.06, { ol: false }); // log lines
+      P(g, G.box(2.4, 5, 0.15, 0.04), 0x6b4a2a, 0, 2.5, d / 2 + 0.08); P(g, G.box(1.8, 1.4, 0.1, 0.03), 0xbfe3ee, w * 0.3, 4, d / 2 + 0.08, { ol: false });
+      P(g, G.box(w * 0.9, 0.3, 2.4, 0.04), 0x8a6a48, 0, 0.15, d / 2 + 1.3); P(g, G.box(0.6, 3, 0.6, 0.04), 0x8a8a8a, -w * 0.3, 10.5, -d * 0.2); // porch and chimney
+    },
     electricnet: function (g, o, w, d) {
       for (var i = 0; i <= 6; i++) P(g, G.cyl(0.04, 0.04, 4, 4), 0xf0c040, -w / 2 + i * w / 6, 2, 0, { ol: false });
       var nm = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: gradMap, transparent: true, opacity: 0.45 }); P(g, G.box(w, 3.6, 0.03, 0), nm, 0, 1.9, 0, { ol: false });
@@ -671,7 +677,7 @@ var R = (function () {
     if (peopleGroup) scene.remove(peopleGroup);
     peopleGroup = new THREE.Group(); scene.add(peopleGroup); anim.people = [];
     var house = st.objects.find(function (o) { return o.type === "house"; });
-    st.household.members.forEach(function (m, i) {
+    Life.allPeople(st).forEach(function (m, i) {
       var p = person(m); var hx = house ? house.x : 0, hz = house ? house.z + (S_dims(house).d / 2 + 6) : 0;
       p.position.set(hx - 6 + i * 3, 0, hz); p.userData.member = m.id; p.userData.target = null; p.userData.wait = 1 + i;
       if (m.pos) p.position.set(m.pos.x, 0, m.pos.z);
@@ -939,7 +945,7 @@ var R = (function () {
   function movePeople(st, dt, t, still) {
     if (st.mode === "career") {
       anim.people.forEach(function (p, i) {
-        var m = st.household.members.find(function (x) { return x.id === p.userData.member; }); if (!m || !m.pos) return;
+        var m = Life.person(st, p.userData.member); if (!m || !m.pos) return;
         var hideMe = Rn.view === "fp" && st.controlled === m.id;
         p.visible = m.where === "out" && !hideMe;
         var dx = m.pos.x - p.position.x, dz = m.pos.z - p.position.z, d = Math.hypot(dx, dz);

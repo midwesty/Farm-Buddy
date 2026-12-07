@@ -1,0 +1,235 @@
+{
+ "shifts": {
+  "early": {
+   "name": "Early (5 AM – 1 PM)",
+   "start": 300,
+   "end": 780
+  },
+  "day": {
+   "name": "Day (8 AM – 4:30 PM)",
+   "start": 480,
+   "end": 990
+  },
+  "evening": {
+   "name": "Evening (2 – 10 PM)",
+   "start": 840,
+   "end": 1320
+  },
+  "night": {
+   "name": "Overnight (10 PM – 6 AM)",
+   "start": 1320,
+   "end": 360,
+   "bonus": 0.15
+  }
+ },
+ "payroll": {
+  "extra": 0.1,
+  "payDay": 5,
+  "overtimeAfter": 40,
+  "overtimeMult": 1.5,
+  "liveInShare": 0.5,
+  "note": "About 10% on top of wages covers the employer's share of payroll taxes and workers' comp insurance. Real rates vary by state."
+ },
+ "wages": {
+  "base": 14,
+  "perSkill": 1.5,
+  "max": 24,
+  "managerBonus": 4
+ },
+ "hireNames": [
+  "Dana",
+  "Luis",
+  "Priya",
+  "Wade",
+  "Hollis",
+  "Marisol",
+  "Tobias",
+  "Jun",
+  "Rhonda",
+  "Eli",
+  "Kezia",
+  "Burt",
+  "Anita",
+  "Rowan",
+  "Sunny",
+  "Gil",
+  "Tamsin",
+  "Omar",
+  "Lacey",
+  "Floyd",
+  "Ines",
+  "Darnell",
+  "Opal",
+  "Rusty",
+  "Yuki",
+  "Bea",
+  "Cormac",
+  "Della",
+  "Haskell",
+  "Nell"
+ ],
+ "candidates": 4,
+ "refreshDays": 7,
+ "manager": {
+  "base": 2,
+  "perLevel": 1.5,
+  "behind": 6
+ },
+ "quitMorale": 25,
+ "quitDays": 5,
+ "holidays": {
+  "job": [
+   "newyear",
+   "memorial",
+   "july4",
+   "labor",
+   "thanksgiving",
+   "thanksgivingFri",
+   "christmasEve",
+   "christmas"
+  ],
+  "school": [
+   "newyear",
+   "mlk",
+   "presidents",
+   "memorial",
+   "july4",
+   "labor",
+   "thanksgiving",
+   "thanksgivingFri"
+  ],
+  "schoolBreaks": [
+   [
+    "06-01",
+    "08-19"
+   ],
+   [
+    "12-20",
+    "01-02"
+   ]
+  ],
+  "springBreakWeek": "3rd Monday of March",
+  "names": {
+   "newyear": "New Year's Day",
+   "mlk": "Martin Luther King Jr. Day",
+   "presidents": "Presidents' Day",
+   "memorial": "Memorial Day",
+   "july4": "Independence Day",
+   "labor": "Labor Day",
+   "thanksgiving": "Thanksgiving",
+   "thanksgivingFri": "Day after Thanksgiving",
+   "christmasEve": "Christmas Eve",
+   "christmas": "Christmas Day"
+  }
+ },
+ "vacationDays": 10,
+ "gear": {
+  "pen": {
+   "waterer": {
+    "name": "Automatic waterer",
+    "cost": 90,
+    "note": "Float valve keeps water topped up. Feeding takes less time.",
+    "feedMult": 0.7
+   },
+   "heatedwater": {
+    "name": "Heated waterer",
+    "cost": 140,
+    "kwhYr": 150,
+    "note": "Never freezes, so the break-the-ice chore goes away.",
+    "noIce": true
+   },
+   "autofeeder": {
+    "name": "Gravity feeder (holds 3 days)",
+    "cost": 75,
+    "note": "Fill it every third day instead of every day.",
+    "feedEvery": 3
+   },
+   "rollaway": {
+    "name": "Rollaway nest boxes",
+    "cost": 160,
+    "note": "Eggs roll out of reach: cleaner eggs, quicker collecting, no egg-eating.",
+    "eggMult": 0.5,
+    "for": "poultry"
+   },
+   "hayfeeder": {
+    "name": "Hay feeder",
+    "cost": 120,
+    "note": "Less hay trampled and wasted, quicker feeding.",
+    "feedMult": 0.8,
+    "for": "grazer"
+   },
+   "milker": {
+    "name": "Milking machine",
+    "cost": 1100,
+    "note": "A bucket milker: milking takes a third of the time.",
+    "milkMult": 0.35,
+    "for": "dairy"
+   }
+  },
+  "bed": {
+   "sprinkler": {
+    "name": "Sprinkler on a timer",
+    "cost": 25,
+    "note": "Waters this bed on its own. Hand-watering only on the hottest dry days.",
+    "noWater": true
+   }
+  },
+  "tools": {
+   "wheelhoe": {
+    "name": "Wheel hoe",
+    "cost": 180,
+    "note": "Push-weeding between rows. Weeding goes much faster.",
+    "mult": {
+     "weed": 0.6
+    }
+   },
+   "broadfork": {
+    "name": "Broadfork",
+    "cost": 150,
+    "note": "Loosens beds without tilling. Planting is quicker.",
+    "mult": {
+     "plant": 0.8
+    }
+   },
+   "tiller": {
+    "name": "Walk-behind tiller",
+    "cost": 650,
+    "note": "Turns soil fast. Adults and teens only.",
+    "mult": {
+     "plant": 0.6
+    },
+    "machine": true
+   },
+   "wagon": {
+    "name": "Garden wagon",
+    "cost": 140,
+    "note": "Hauls harvests, feed and tools. Harvest and feeding go faster.",
+    "mult": {
+     "harvest": 0.8,
+     "feed": 0.9
+    }
+   },
+   "mower": {
+    "name": "Paddock mower",
+    "cost": 900,
+    "note": "Mowing after grazing evens out regrowth: pasture recovers faster.",
+    "machine": true
+   },
+   "yardlights": {
+    "name": "Yard lights",
+    "cost": 250,
+    "kwhYr": 200,
+    "note": "Lets overnight shifts work outdoors at full speed."
+   },
+   "eggwasher": {
+    "name": "Egg washer",
+    "cost": 220,
+    "note": "Washing and packing eggs for sale goes quickly.",
+    "mult": {
+     "eggs": 0.85
+    }
+   }
+  }
+ },
+ "cabinNote": "A farmhand cabin gives a live-in farmhand their own place (one bed)."
+}

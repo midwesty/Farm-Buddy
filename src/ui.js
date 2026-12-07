@@ -21,11 +21,12 @@
     attention: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
     chores: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8 10l2 2 4-4M8 16h8"/>',
     pantry: '<path d="M7 4h10v3H7z"/><path d="M6 7h12l-1 14H7z"/><path d="M9 12h6"/>',
-    kitchen: '<path d="M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z"/><path d="M2 11h20M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/>'
+    kitchen: '<path d="M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z"/><path d="M2 11h20M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/>',
+    phone: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>'
   };
   var RAIL = [["build", "Build"], ["lot", "Lot and location"], ["household", "Household"], ["kitchen", "Kitchen"], ["ledger", "Ledger"], ["journal", "Journal"], ["farmlist", "Farm list"], ["saves", "Saves"], ["settings", "Settings"]];
   function renderRail() {
-    var rail = RAIL.slice(); if (App.st && App.st.mode === "career") rail.splice(1, 0, ["attention", "Needs attention"], ["chores", "Chores"], ["pantry", "Pantry"]);
+    var rail = RAIL.slice(); if (App.st && App.st.mode === "career") rail.splice(1, 0, ["phone", "Phone: crew, jobs, schedule, hiring"], ["attention", "Needs attention"], ["chores", "Chores"], ["pantry", "Pantry"]);
     var h = rail.map(function (r) { return '<button class="ic" data-cmd="rail" data-arg="' + r[0] + '" data-tip="' + r[1] + '" aria-label="' + r[1] + '"><svg viewBox="0 0 24 24">' + IC[r[0]] + "</svg></button>"; }).join("");
     if (App.adminOK) h += '<button class="ic" data-cmd="rail" data-arg="admin" data-tip="Admin" aria-label="Admin"><svg viewBox="0 0 24 24">' + IC.admin + "</svg></button>";
     $("#rail").innerHTML = h; markRail(); if (App.Career && App.Career.isCareer()) App.Career.renderRailBadges();
@@ -935,7 +936,7 @@
     var st = App.st, sel = st.objects.find(function (o) { return D.items[o.type].holds || D.items[o.type].houses; });
     var html = document.body.innerHTML;
     var sheetNames = ["lot", "household", "kitchen", "ledger", "journal", "saves", "settings", "log", "admin", "farmlist"];
-    if (st.mode === "career") { sheetNames.push("chores", "pantry", "attention"); App.personId = st.household.members[0].id; sheetNames.push("person"); }
+    if (st.mode === "career") { sheetNames.push("chores", "pantry", "attention", "phone"); App.personId = st.household.members[0].id; sheetNames.push("person"); }
     sheetNames.forEach(function (s) { try { html += SHEETS[s]().html; } catch (e) { ok(false, "sheet " + s + " renders: " + e.message); } });
     st.objects.forEach(function (o) { App.sel = o.id; try { html += SHEETS.inspect().html; } catch (e) { ok(false, "inspector " + o.type + ": " + e.message); } });
     App.sel = saveSel;

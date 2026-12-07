@@ -48,6 +48,24 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
 - **Freezers / powered items:** for now the whole lot has power; anything can go anywhere. Without a roof over it, a freezer warns, wears faster and can break. Carport / lean-to roof item. Power lines and a real grid → roadmap.
 - **Backups:** GitHub repo (Mat links GitHub at claude.ai → Settings → Connectors, starting with this project) so every build is pushed with history.
 
+## Build 5 — done (automation: the farm phone)
+**Mat's decisions:** a phone app instead of a clipboard, with scheduling and hiring tabs. Assign work from menus, lists or the map in all three views, without walking to the person. Hired help sits idle unless you or a manager gives them work. One manager by default (you, family or a hire), more as the crew grows. Family leaves for work and school, with holidays. Hired workers get the shift you pick, overnight included. Payroll is wages plus about 10% for taxes and insurance. A live-in farmhand (room and board, cheaper). All the chore gear.
+- **Phone** (rail button, person card, any pen or bed panel, and a 📱 button in first person):
+  - **Crew:** everyone, what they're doing, their morale, the manager, payroll.
+  - **Jobs:** every waiting job with a "who does it" picker; "Give work" for one person; **standing orders** (who, which jobs, anywhere or at chosen places).
+  - **Schedule:** shifts (early, day, evening, overnight +15%), workdays, family schedules, vacation days (10 a year), upcoming holidays.
+  - **Hire:** a weekly job board (skills, traits, asking wage), commuter or live-in.
+  - **Gear:** tools.
+- **Rules:** hired help only does standing orders, jobs handed to them, or what the manager assigns; with nobody managing, you get a daily "on the clock with nothing assigned" nudge. Family still picks up any chore within their farm hours. Jobs handed to someone stay theirs.
+- **Managers:** every hour they hand open jobs to idle hired help, up to what their management skill allows (2 people at beginner, about 8 at expert), and they jump in themselves when 6 or more jobs are overdue. Managing builds the management skill. A second manager is allowed per 6 crew.
+- **Payroll** every Friday: hours × wage, overnight bonus, time and a half past 40 hours, plus 10% for employer taxes and insurance. Hired help quits after 5 days of low morale.
+- **Live-in farmhand:** about half the cash wage, needs a free bed (another bed in the house or a **farmhand cabin**, $9,000), eats from the pantry, sleeps at the farm, counts toward how crowded the house feels.
+- **Holidays and breaks:** common job holidays (New Year's, Memorial Day, July 4th, Labor Day, Thanksgiving and the day after, Christmas Eve and Day); school also gets MLK Day, Presidents' Day, summer (June to mid-August), winter break and a spring break week. Vacation days for family with jobs.
+- **Gear:**
+  - **Pens:** automatic waterer (faster feeding), heated waterer (no ice chore), 3-day gravity feeder, rollaway nest boxes (half the egg time), hay feeder, milking machine (a third of the time).
+  - **Beds:** a sprinkler on a timer (no hand-watering).
+  - **Tools:** wheel hoe (weeding 40% faster), broadfork, walk-behind tiller (adults and teens only), garden wagon, paddock mower, yard lights (overnight shifts work at full speed outdoors), egg washer.
+
 ## Build 4.1 — done (walking paths, quieter messages)
 - **Walking paths:** people walk around walls, buildings, beds and the fence, through doorways and the gate (2 ft grid, A* search, rebuilt when the layout changes).
 - **Messages:** a setting for how chatty the game is (everything / skip routine news when sped up (default) / only warnings and decisions). The bell only counts warnings and problems. A repeated message counts up (×3) instead of piling up in the log.
@@ -137,7 +155,7 @@ Lot drawing (rectangle, draggable corners, add/remove corners, edge lengths, nor
 - **Next: Build 3.5 — Fermenting and canning** (water bath and pressure canning with tested-recipe safety rules), then freeze-drying. House interior (kitchen, pantry, cellar, garage as working rooms), station recipes for every crop × method with real steps from tested sources (USDA home canning guide / NCHFP), equipment tiers and capacity, consumables, freezer and shelf space limits, spoilage clocks, outsourcing options. Surplus value comes from what you actually preserve.
 - **Career layer** (folded into the builds above and after): seasons, weather from the climate, events, skill XP, scenarios and difficulty dials, career ladders, "as built / as a goal" import from the tool.
 - **Build 4 — Animals deep.** Daily care, laying seasonality (shorter days, coop lights), processing flow, predators by region, feed grown vs bought.
-- **Build 5 — Automation layers 2 and 3.** Priority grid, stations and routes, managers, employees and hiring pool.
+- ~~Build 5 — Automation~~ done.
 - **Build 6 — Business.** Selling ladder, wholesale vs retail, licence tiers, reputation, insurance.
 - **Build 7 — First person hands-on.** Picking, shucking, canning by hand, Schedule I-style.
 
