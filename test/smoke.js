@@ -160,7 +160,7 @@ const shots = path.join(__dirname, "shots", MODE); fs.mkdirSync(shots, { recursi
     });
     console.log(vp.name, "processing yard:", JSON.stringify(yard));
     const phone = await page.evaluate(async () => {
-      const s = App.st; App.Cmd.phoneOpen(); const tabs = {}; for (const t of ["crew", "jobs", "schedule", "hire", "gear", "sell"]) { App.Cmd.phoneTab(t); await new Promise(f => setTimeout(f, 100)); tabs[t] = document.getElementById("sheet").innerHTML.length > 300; }
+      const s = App.st; App.Cmd.phoneOpen(); const tabs = {}; for (const t of ["crew", "jobs", "schedule", "hire", "gear", "sell", "projects"]) { App.Cmd.phoneTab(t); await new Promise(f => setTimeout(f, 100)); tabs[t] = document.getElementById("sheet").innerHTML.length > 300; }
       const c = Crew.candidates(s)[0]; App.Cmd.hire(c.id + ":commute"); App.Cmd.phoneTab("crew"); await new Promise(f => setTimeout(f, 200));
       return { tabs, hired: s.crew.length, inStrip: !!document.querySelector('#people [data-arg="' + s.crew[0].id + '"]') };
     });
@@ -175,6 +175,23 @@ const shots = path.join(__dirname, "shots", MODE); fs.mkdirSync(shots, { recursi
       return { tab: /What to sell/.test(html) && /Farmers market|farmers market/.test(html), selling: !!s.biz.sell.Tomato, lic: Business.has(s, "insurance"), stand: !!stand, gift: Business.gift(s).ok };
     });
     console.log(vp.name, "sell:", JSON.stringify(sell));
+    const more = await page.evaluate(async () => {
+      const s = App.st, put = t => { for (let z = -50; z <= 50; z += 4) for (let x = -50; x <= 50; x += 4) { const r = Sim.addObject(s, { type: t, x, z, rot: 0 }); if (r.ok) return r.obj; } return null; };
+      const fp = put("firepit"), pond = put("pond"); R.sync(s);
+      if (pond) { pond.animals = { catfish: 40 }; Life.initObj(s, pond); App.select ? App.select(pond.id) : (App.sel = pond.id); }
+      App.openSheet("lot"); await new Promise(f => setTimeout(f, 150)); const lot = document.getElementById("sheet").innerHTML;
+      App.Cmd.projectsTab(); await new Promise(f => setTimeout(f, 150)); const pj = document.getElementById("sheet").innerHTML;
+      App.personId = s.controlled; App.openSheet("person"); await new Promise(f => setTimeout(f, 150)); const pc = document.getElementById("sheet").innerHTML;
+      return { gps: /Measure the lot with GPS/.test(lot) && /Look up from my ZIP/.test(lot), projects: /Start a project/.test(pj), fishing: /Go fishing/.test(pc), firepit: !!fp, kitchen: (() => { App.openSheet("kitchen"); return true; })() };
+    });
+    console.log(vp.name, "more:", JSON.stringify(more)); await page.evaluate(() => App.closeSheet());
+    const de = await page.evaluate(async () => {
+      App.adminOK = true; App.Cmd.dataEdit(); const pick = (k, v) => { const el = document.querySelector('[data-pick="' + k + '"]'); el.value = v; el.dispatchEvent(new Event("change", { bubbles: true })); };
+      pick("deFile", "crops"); await new Promise(f => setTimeout(f, 80)); pick("deTable", "crops"); await new Promise(f => setTimeout(f, 80)); App.Cmd.deEntry("tomato"); await new Promise(f => setTimeout(f, 80));
+      const ta = document.getElementById("deJson"), v = JSON.parse(ta.value); v.price = 2.25; ta.value = JSON.stringify(v); App.Cmd.deApply(); await new Promise(f => setTimeout(f, 80));
+      const ok = FB_DATA.crops.tomato.price === 2.25 && /Applied/.test(document.getElementById("sheet").innerHTML); localStorage.removeItem("fb_dataEdits"); FB_DATA.crops.tomato.price = 1.9; return ok;
+    });
+    console.log(vp.name, "data editor:", de); await page.evaluate(() => App.closeSheet());
     await page.screenshot({ path: `${shots}/${vp.name}-22-sell.png` }); await page.evaluate(() => App.closeSheet());
     await page.screenshot({ path: `${shots}/${vp.name}-23-stand.png` });
     await page.screenshot({ path: `${shots}/${vp.name}-20-yard.png` });

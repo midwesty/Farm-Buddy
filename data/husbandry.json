@@ -231,6 +231,46 @@
    "season": "any",
    "stud": 300,
    "conceive": 0.05
+  },
+  "heritageturkey": {
+   "kind": "turkey",
+   "f": "heritageturkey",
+   "m": "heritageturkey",
+   "egg": "turkeyEggs",
+   "incubate": 28,
+   "hatch": 0.6,
+   "mature": 210,
+   "meatAge": 180,
+   "young": "poult",
+   "fName": "hen",
+   "mName": "tom",
+   "lifeYrs": 10,
+   "prodYrs": 5,
+   "broody": 0.004,
+   "clutch": [
+    10,
+    15
+   ]
+  },
+  "heritagepig": {
+   "kind": "pig",
+   "f": "heritagepig",
+   "m": "heritagepig",
+   "gest": 114,
+   "litter": [
+    6,
+    10
+   ],
+   "mature": 240,
+   "wean": 56,
+   "meatAge": 200,
+   "young": "piglet",
+   "fName": "sow",
+   "mName": "boar",
+   "lifeYrs": 12,
+   "season": "any",
+   "stud": 75,
+   "conceive": 0.05
   }
  },
  "noBreed": {
@@ -1213,7 +1253,9 @@
    "sheep": 40,
    "pig": 140,
    "beef": 475,
-   "catfish": 0.75
+   "catfish": 0.75,
+   "heritageturkey": 12,
+   "heritagepig": 120
   },
   "carcassName": {
    "broiler": "Whole chicken",
@@ -1229,7 +1271,9 @@
    "goatdairy": "Goat carcass",
    "sheep": "Lamb carcass",
    "pig": "Pork",
-   "beef": "Beef"
+   "beef": "Beef",
+   "heritageturkey": "Whole heritage turkey",
+   "heritagepig": "Heritage pork"
   },
   "diyMinPerHead": {
    "poultry": 25,
@@ -1260,7 +1304,9 @@
    "rabbit": 70,
    "goatmeat": 240,
    "sheep": 200,
-   "duck": 56
+   "duck": 56,
+   "heritageturkey": 180,
+   "heritagepig": 200
   },
   "note": "Dressed weights are typical for backyard breeds. The shed hides the hard part; it still takes real time and skill."
  },

@@ -580,6 +580,135 @@ var R = (function () {
   REC.bed48 = REC.bed412 = REC.row420 = REC.bed;
   REC.freezer7 = REC.freezer15 = REC.freezer20 = REC.freezer;
   REC.salesfreezer = REC.freezer;
+  // ---------- fun, projects and the bigger catalog ----------
+  Object.assign(REC, {
+    piano: function (g, o, w, d) {
+      P(g, G.box(w, 4.2, d * 0.7, 0.08), 0x4a2e22, 0, 2.1, -d * 0.15); P(g, G.box(w, 0.35, d * 0.5, 0.04), 0x4a2e22, 0, 2.4, d * 0.25);
+      P(g, G.box(w * 0.92, 0.12, 0.5, 0), 0xf7f3ea, 0, 2.62, d * 0.28, { ol: false }); for (var i = 0; i < 18; i++) P(g, G.box(0.08, 0.1, 0.3, 0), 0x1a1a1a, -w * 0.44 + i * w * 0.052, 2.7, d * 0.2, { ol: false });
+      P(g, G.box(w * 0.5, 0.25, 1.2, 0.05), 0x4a2e22, 0, 1.5, d * 0.9); legs4(g, w * 0.5, 1.2, 1.4, 0x3a2218);
+    },
+    guitar: function (g, o, w, d) {
+      P(g, G.cyl(0.05, 0.05, 2.4, 5), 0x2a2a2a, 0, 1.2, -0.2, { rx: -0.2 });
+      P(g, G.sph(0.6, 10), 0xc9853a, 0, 1.0, 0.1, { s: [1, 1.25, 0.35] }); P(g, G.cyl(0.18, 0.18, 0.05, 10), 0x2a1a10, 0, 1.1, 0.33, { rx: Math.PI / 2, ol: false });
+      P(g, G.box(0.22, 2, 0.12, 0.02), 0x6e4a2a, 0, 2.5, 0.08); P(g, G.box(0.35, 0.5, 0.1, 0.03), 0x3a2a1a, 0, 3.6, 0.08);
+    },
+    gametable: function (g, o, w, d) {
+      P(g, G.box(w * 0.7, 0.2, d * 0.7, 0.08), 0x8a5a3a, 0, 2.4, 0); legs4(g, w * 0.7, d * 0.7, 2.3, 0x6a4228);
+      P(g, G.box(1.3, 0.05, 1.3, 0), 0xe9dcc0, 0, 2.53, 0, { ol: false }); for (var i = 0; i < 4; i++) P(g, G.cyl(0.08, 0.08, 0.2, 6), [0xd94a36, 0x3a7dc0, 0xf2b632, 0x5aa04a][i], -0.4 + i * 0.27, 2.65, 0.2, { ol: false });
+      for (var k = 0; k < 4; k++) { var a = k * Math.PI / 2, ch = new THREE.Group(); ch.position.set(Math.sin(a) * w * 0.48, 0, Math.cos(a) * d * 0.48); ch.rotation.y = a; g.add(ch); P(ch, G.box(1.1, 0.15, 1.1, 0.04), 0xc9a36b, 0, 1.5, 0); P(ch, G.box(1.1, 1.5, 0.15, 0.04), 0xc9a36b, 0, 2.2, 0.5); legs4(ch, 1.1, 1.1, 1.45, 0x7a5235); }
+    },
+    armchair: function (g, o, w, d) {
+      P(g, G.box(w * 0.7, 1.3, d * 0.7, 0.3), 0xa8553a, -0.3, 0.8, 0); P(g, G.box(w * 0.7, 2, 0.6, 0.3), 0x8e4430, -0.3, 2, -d * 0.3);
+      for (var x = -1; x <= 1; x += 2) P(g, G.box(0.5, 1.5, d * 0.7, 0.2), 0x8e4430, -0.3 + x * w * 0.33, 1.2, 0);
+      P(g, G.cyl(0.06, 0.06, 4.5, 6), 0x3a3a3a, w * 0.42, 2.25, -d * 0.3); P(g, G.cone(0.6, 0.7, 10), 0xf3e2b8, w * 0.42, 4.6, -d * 0.3); P(g, G.sph(0.18, 8), 0xffe9a8, w * 0.42, 4.35, -d * 0.3, { ol: false, glow: true });
+    },
+    craftcorner: function (g, o, w, d) {
+      P(g, G.box(w, 0.2, d * 0.8, 0.06), 0xd9c4a0, 0, 2.5, 0); legs4(g, w, d * 0.8, 2.4, 0x8a6a48);
+      P(g, G.box(1.6, 0.9, 0.7, 0.15), 0xf2f0ea, -w * 0.2, 3.05, 0); P(g, G.box(0.4, 0.7, 0.4, 0.08), 0xf2f0ea, -w * 0.2 - 0.6, 3.6, 0);
+      [0xd94a36, 0x3a7dc0, 0xf2b632, 0x8e4fa3].forEach(function (c, i) { P(g, G.box(0.9, 0.12, 0.9, 0.03), c, w * 0.22, 2.66 + i * 0.13, 0, { ol: false }); });
+      P(g, G.cyl(0.14, 0.14, 0.35, 8), 0x8a6a48, w * 0.4, 2.8, -0.3);
+    },
+    firepit: function (g, o, w, d) {
+      for (var i = 0; i < 10; i++) { var a = i / 10 * Math.PI * 2; P(g, G.ico(0.45, 0), 0x8d8a84, Math.sin(a) * 1.5, 0.35, Math.cos(a) * 1.5); }
+      P(g, G.cyl(1.2, 1.2, 0.2, 10), 0x3a3230, 0, 0.12, 0, { ol: false }); for (var k = 0; k < 3; k++) P(g, G.cyl(0.15, 0.15, 1.6, 6), 0x6e4a30, 0, 0.45, 0, { ry: k, rz: Math.PI / 2 });
+      P(g, G.cone(0.45, 1.2, 6), 0xf28a2a, 0, 0.9, 0, { ol: false, glow: true }); P(g, G.cone(0.25, 0.8, 6), 0xffd34a, 0, 0.85, 0, { ol: false, glow: true });
+      for (var s2 = 0; s2 < 4; s2++) { var b = s2 / 4 * Math.PI * 2 + 0.4; P(g, G.cyl(0.6, 0.6, 2.4, 8), 0x8a5a3a, Math.sin(b) * 3.3, 0.6, Math.cos(b) * 3.3, { rz: Math.PI / 2, ry: b }); }
+    },
+    porchswing: function (g, o, w, d) {
+      for (var x = -1; x <= 1; x += 2) { P(g, G.box(0.35, 7, 0.35, 0.04), 0x8a6a48, x * (w / 2 - 0.3), 3.5, -d * 0.3, { rz: x * 0.12 }); P(g, G.box(0.35, 7, 0.35, 0.04), 0x8a6a48, x * (w / 2 - 0.3), 3.5, d * 0.3, { rz: x * 0.12 }); }
+      P(g, G.box(w, 0.35, 0.35, 0.04), 0x7a5a38, 0, 7, 0);
+      for (var y = 0; y < 2; y++) P(g, G.cyl(0.03, 0.03, 4.4, 4), 0x5a5a5a, (y ? 1 : -1) * w * 0.3, 4.8, 0, { ol: false });
+      P(g, G.box(w * 0.7, 0.25, 1.6, 0.04), 0xf2ead8, 0, 2.5, 0); P(g, G.box(w * 0.7, 1.4, 0.2, 0.04), 0xf2ead8, 0, 3.3, -0.7, { rx: -0.15 });
+    },
+    hammock: function (g, o, w, d) {
+      for (var x = -1; x <= 1; x += 2) P(g, G.cyl(0.25, 0.3, 5, 6), 0x7a5a38, x * (w / 2 - 0.4), 2.5, 0);
+      var L2 = w - 1.6, n2 = 9; for (var k = 0; k < n2; k++) { var t = (k + 0.5) / n2 - 0.5, y = 2.0 + 4 * 0.9 * t * t * 1.6; P(g, G.box(L2 / n2 + 0.05, 0.12, 2.4, 0.02), k % 2 ? 0x3a8a8a : 0xd94a36, t * L2, y, 0, { ol: k === 0 || k === n2 - 1, rz: t * 1.2 }); }
+      for (var e = -1; e <= 1; e += 2) P(g, G.cyl(0.03, 0.03, 1.4, 4), 0x5a5a5a, e * (w / 2 - 0.6), 3.3, 0, { ol: false, rz: e * 0.9 });
+    },
+    swingset: function (g, o, w, d) {
+      for (var x = -1; x <= 1; x += 2) for (var z = -1; z <= 1; z += 2) P(g, G.cyl(0.18, 0.18, 8.4, 6), 0x5a8ac0, x * (w / 2 - 0.4), 4, z * d * 0.32, { rx: -z * 0.3 });
+      P(g, G.cyl(0.22, 0.22, w, 8), 0x5a8ac0, 0, 8, 0, { rz: Math.PI / 2 });
+      for (var s3 = -1; s3 <= 1; s3 += 2) { for (var r = -1; r <= 1; r += 2) P(g, G.cyl(0.03, 0.03, 6, 4), 0x5a5a5a, s3 * w * 0.2 + r * 0.6, 5, 0, { ol: false }); P(g, G.box(1.6, 0.15, 0.6, 0.04), 0xf2b632, s3 * w * 0.2, 2, 0); }
+      P(g, G.box(1.5, 0.15, 4, 0.04), 0xd94a36, w * 0.38, 2.2, d * 0.2, { rx: 0.5 });
+    },
+    picnictable: function (g, o, w, d) {
+      P(g, G.box(w, 0.2, 2.4, 0.04), 0xb08655, 0, 2.5, 0); for (var z = -1; z <= 1; z += 2) { P(g, G.box(w, 0.18, 1, 0.04), 0xb08655, 0, 1.5, z * 1.9); for (var x = -1; x <= 1; x += 2) P(g, G.box(0.25, 2.8, 0.25, 0), 0x8a6a48, x * w * 0.35, 1.3, z * 0.9, { rx: z * 0.45 }); }
+    },
+    horseshoes: function (g, o, w, d) {
+      for (var z = -1; z <= 1; z += 2) { P(g, G.box(w, 0.15, 4, 0), 0xd8c49a, 0, 0.08, z * (d / 2 - 2), { ol: false, cast: false }); P(g, G.cyl(0.06, 0.06, 1.2, 5), 0x6a6f72, 0, 0.6, z * (d / 2 - 2)); P(g, G.tor(0.35, 0.07), 0x8a8f92, 0.6, 0.2, z * (d / 2 - 2.6), { rx: Math.PI / 2, ol: false }); }
+    },
+    gazebo: function (g, o, w, d) {
+      P(g, G.cyl(w * 0.52, w * 0.52, 0.5, 8), 0xc9a876, 0, 0.25, 0); for (var i = 0; i < 8; i++) { var a = (i + 0.5) / 8 * Math.PI * 2; P(g, G.box(0.35, 8, 0.35, 0.04), 0xf7f1e4, Math.sin(a) * w * 0.46, 4.4, Math.cos(a) * w * 0.46); if (i % 4) P(g, G.box(w * 0.36, 1.2, 0.12, 0.02), 0xf7f1e4, Math.sin(a + 0.39) * w * 0.43, 1.4, Math.cos(a + 0.39) * w * 0.43, { ry: a + 0.39 }); }
+      P(g, G.cone(w * 0.58, 3.4, 8), 0x6e8b5a, 0, 10.1, 0, { ry: Math.PI / 8 }); P(g, G.sph(0.4, 8), 0xf7f1e4, 0, 12.5, 0);
+    },
+    workbench: function (g, o, w, d) {
+      P(g, G.box(w, 0.35, d, 0.05), 0xc9a36b, 0, 3, 0); legs4(g, w, d, 2.9, 0x8a6a48); P(g, G.box(w * 0.9, 0.15, d * 0.85, 0), 0x9c7a52, 0, 0.9, 0);
+      P(g, G.box(w, 3, 0.15, 0.03), 0xa88b62, 0, 4.7, -d / 2 + 0.1); [[-0.35, 0x6a6f72], [-0.1, 0xd94a36], [0.2, 0x3a3a3a], [0.4, 0xf2b632]].forEach(function (t) { P(g, G.box(0.15, 1.2, 0.1, 0), t[1], t[0] * w, 4.8, -d / 2 + 0.25, { ol: false }); });
+      P(g, G.box(0.8, 0.5, 0.5, 0.05), 0x3a6aa0, w * 0.35, 3.4, 0.2);
+    },
+    workshop: function (g, o, w, d) {
+      houseBody(g, w, d, 9, 0x8a9a7a, 0x4a4f52); P(g, G.box(w * 0.5, 6.5, 0.3, 0.06), 0xe8e0cc, -w * 0.15, 3.3, d / 2 + 0.05);
+      for (var i = 0; i < 5; i++) P(g, G.box(w * 0.49, 0.06, 0.1, 0), 0xc8bfa8, -w * 0.15, 0.9 + i * 1.3, d / 2 + 0.25, { ol: false });
+      P(g, G.box(2, 1.6, 0.1, 0.03), 0xbfe3ee, w * 0.3, 5, d / 2 + 0.08, { ol: false }); P(g, G.cyl(0.35, 0.35, 4, 8), 0x3a3a3a, w * 0.3, 11, -d * 0.2);
+    },
+    hoophouse: function (g, o, w, d) {
+      var film = new THREE.MeshToonMaterial({ color: 0xeef4ee, gradientMap: gradMap, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false });
+      var m = new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, d, 24, 1, true), film); m.rotation.x = Math.PI / 2; m.scale.set(1, 1, 0.9); g.add(m);
+      for (var i = 0; i <= 6; i++) P(g, G.tor(w / 2, 0.1), 0xd8d8d0, 0, 0, -d / 2 + i * d / 6, { ol: false, s: [1, 0.9, 1] });
+      P(g, G.box(3, 7, 0.1, 0), 0xc9b48a, 0, 3.5, d / 2 + 0.05, { ol: false });
+      for (var b = -1; b <= 1; b += 2) P(g, G.box(w * 0.36, 1, d - 3, 0.05), 0x6e4a32, b * w * 0.24, 0.5, 0);
+      if (o.crop) for (var bb = -1; bb <= 1; bb += 2) { var cg = new THREE.Group(); cg.position.x = bb * w * 0.24; g.add(cg); fillCrop(cg, o.crop, w * 0.34, d - 3.5, 1, 30, o); }
+    },
+    pottingshed: function (g, o, w, d) {
+      houseBody(g, w, d, 7, 0x7a9a8a, 0xf2ead8); P(g, G.box(2.6, 5.4, 0.25, 0.06), 0x5a7a6a, -w * 0.2, 2.7, d / 2 + 0.08);
+      P(g, G.box(w * 0.35, 2.6, 0.12, 0.03), 0xbfe3ee, w * 0.22, 4, d / 2 + 0.07, { ol: false }); P(g, G.box(w * 0.35, 0.12, 0.12, 0), 0xffe9a8, w * 0.22, 5.2, d / 2 + 0.12, { ol: false, glow: true });
+      P(g, G.box(w * 0.4, 0.2, 1.2, 0.04), 0x9c7a52, w * 0.22, 2.4, d / 2 + 0.7); for (var i = 0; i < 4; i++) P(g, G.cyl(0.3, 0.24, 0.5, 8), 0xc86a40, w * 0.08 + i * 0.7, 2.75, d / 2 + 0.7);
+    },
+  });
+  REC.chickenchalet = function (g, o, w, d) {
+    REC.coop(g, o, w, d); P(g, G.box(1.2, 1.2, 1.2, 0.05), 0xf2ead8, 0, 8.2, -d / 2 + 2.6); P(g, G.cone(1, 1, 4), 0x4a6a8a, 0, 9.3, -d / 2 + 2.6, { ry: Math.PI / 4 });
+  };
+  REC.bigbarn = function (g, o, w, d) {
+    var bg = new THREE.Group(); bg.position.set(0, 0, -d / 2 + 15); g.add(bg); var bw = 36, bd = 28, bh = 14;
+    P(bg, G.box(bw, bh, bd, 0.15), 0xa83a32, 0, bh / 2, 0);
+    for (var s4 = -1; s4 <= 1; s4 += 2) { P(bg, G.box(bw * 0.36, 0.5, bd + 1.4, 0.05), 0x4a4f52, s4 * bw * 0.33, bh + 4, 0, { rz: -s4 * 1.0 }); P(bg, G.box(bw * 0.34, 0.5, bd + 1.4, 0.05), 0x4a4f52, s4 * bw * 0.13, bh + 9.2, 0, { rz: -s4 * 0.35 }); }
+    for (var f = -1; f <= 1; f += 2) { P(bg, G.box(bw * 0.62, 9, 0.4, 0.05), 0xa83a32, 0, bh + 4.2, f * bd / 2, { ol: false }); }
+    P(bg, G.box(10, 11, 0.4, 0.08), 0x8e302a, 0, 5.5, bd / 2 + 0.1); P(bg, G.box(0.25, 11, 0.3, 0), 0xf2ead8, 0, 5.5, bd / 2 + 0.35, { rz: 0.73, ol: false }); P(bg, G.box(0.25, 11, 0.3, 0), 0xf2ead8, 0, 5.5, bd / 2 + 0.35, { rz: -0.73, ol: false });
+    P(bg, G.box(4.5, 3.6, 0.4, 0.08), 0xf2ead8, 0, bh + 4, bd / 2 + 0.15); P(bg, G.box(0.4, 0.4, 3, 0), 0x6a6f72, 0, bh + 6.8, bd / 2 + 1.4);
+    var pad = new THREE.Group(); pad.position.z = 15; g.add(pad); fencePosts(pad, w, d - 30, 0xf2ead8, 4.5);
+    addAnimals(g, o, [0, 15, w * 0.8, (d - 30) * 0.8], 8);
+  };
+  REC.polebarn = function (g, o, w, d) {
+    for (var x = 0; x <= 3; x++) for (var z = 0; z <= 2; z++) P(g, G.box(0.6, 15, 0.6, 0.04), 0x8a6a48, -w / 2 + 0.5 + x * (w - 1) / 3, 7.5, -d / 2 + 0.5 + z * (d - 1) / 2);
+    P(g, G.box(w + 1, 0.4, d + 1, 0.04), 0x8a9aa8, 0, 15.6, 0, { rx: 0.08 }); P(g, G.box(w, 6, 0.3, 0.04), 0x9aa8b4, 0, 12.3, -d / 2 + 0.2);
+    var stacks = Math.min(12, Math.round(((window.App && App.st && App.st.hay) || 80) / 40)); for (var i = 0; i < stacks; i++) P(g, G.box(4, 1.5, 2, 0.1), 0xd9c06a, -w / 2 + 3 + (i % 6) * 4.4, 0.8 + Math.floor(i / 6) * 1.6, -d / 2 + 3);
+    P(g, G.box(8, 3.5, 5, 0.3), 0x4a7a3a, w * 0.2, 1.9, d * 0.1); P(g, G.cyl(1.2, 1.2, 0.7, 12), 0x222222, w * 0.2 - 3, 1.2, d * 0.1 + 2.5, { rx: Math.PI / 2 }); P(g, G.cyl(1.2, 1.2, 0.7, 12), 0x222222, w * 0.2 + 3, 1.2, d * 0.1 + 2.5, { rx: Math.PI / 2 });
+  };
+  REC.solar8 = REC.solar;
+
+  // home freeze dryer: a squat steel box with a round window, on a little stand with its vacuum pump
+  REC.freezedryer = function (g, o, w, d) {
+    P(g, G.box(w * 0.9, 2.1, d * 0.8, 0.15), 0xe9ecec, 0, 1.25, -0.05); P(g, G.box(w * 0.9, 0.2, d * 0.8, 0.05), 0x6a6f72, 0, 0.1, -0.05);
+    P(g, G.cyl(0.5, 0.5, 0.08, 18), 0x9fd4e6, 0, 1.35, d * 0.35 + 0.02, { rx: Math.PI / 2, ol: false }); P(g, G.tor(0.52, 0.07), 0x4a4f52, 0, 1.35, d * 0.35 + 0.03, { ol: false });
+    P(g, G.box(0.35, 0.2, 0.04, 0), 0x3a7d4a, w * 0.28, 2.0, d * 0.35 + 0.02, { ol: false, glow: true });
+    P(g, G.box(0.6, 0.5, 0.6, 0.08), 0x2f3336, w * 0.55, 0.25, 0);
+  };
+  // root cellar: a grassy mound with a stone front wall and a plank door
+  REC.rootcellar = function (g, o, w, d) {
+    P(g, G.sph(1, 14), 0x7fa85a, 0, 0, -0.3, { s: [w / 2, 3.6, d / 2] });
+    P(g, G.box(w * 0.7, 3.2, 0.6, 0.1), 0x9a958a, 0, 1.6, d / 2 - 0.6);
+    for (var i = 0; i < 5; i++) P(g, G.box(w * 0.7 + 0.05, 0.05, 0.62, 0), 0x7d786e, 0, 0.5 + i * 0.6, d / 2 - 0.6, { ol: false });
+    P(g, G.box(2.2, 2.6, 0.15, 0.04), 0x7a5232, 0, 1.3, d / 2 - 0.25); P(g, G.box(2.2, 0.15, 0.17, 0), 0x5a3a22, 0, 1.9, d / 2 - 0.22, { ol: false }); P(g, G.box(2.2, 0.15, 0.17, 0), 0x5a3a22, 0, 0.7, d / 2 - 0.22, { ol: false });
+    P(g, G.cyl(0.18, 0.18, 1.6, 8), 0x6a6f72, w * 0.2, 3.6, -d * 0.1); P(g, G.cone(0.35, 0.35, 8), 0x4a4f52, w * 0.2, 4.5, -d * 0.1);
+  };
+  // smokehouse: a tall little plank shed with a steep roof and a vent at the peak
+  REC.smokehouse = function (g, o, w, d) {
+    P(g, G.box(w, 5.2, d, 0.05), 0x8a5a3a, 0, 2.6, 0); for (var i = -1; i <= 1; i++) P(g, G.box(0.06, 5.2, 0.06, 0), 0x5a3a22, i * w / 3, 2.6, d / 2 + 0.02, { ol: false });
+    P(g, G.roof(w + 0.6, 2.4, d + 0.6), 0x4a4f52, 0, 5.2, 0); P(g, G.box(0.9, 0.7, 0.9, 0.05), 0x4a4f52, 0, 7.8, 0);
+    P(g, G.box(1.6, 3.2, 0.12, 0.04), 0x6a4429, 0, 1.6, d / 2 + 0.05); P(g, G.box(0.12, 0.12, 0.2, 0), 0x222222, 0.55, 1.6, d / 2 + 0.15, { ol: false });
+    P(g, G.box(1.2, 0.6, 1.0, 0.1), 0x8d8a84, w / 2 + 0.8, 0.3, 0); P(g, G.cyl(0.18, 0.18, 0.8, 8), 0x6a6f72, w / 2 + 0.4, 0.5, 0, { rz: Math.PI / 2 });
+  };
+
   // roadside farm stand: a little roofed counter, crates of produce, a chalkboard sign and the honor box
   REC.farmstand = function (g, o, w, d) {
     var wood = 0xa4744a, dark = 0x7a5232;

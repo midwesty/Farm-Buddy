@@ -92,6 +92,8 @@
     }
     else if (kind === "relax") { r = Life.relax(s, m); App.Toast.show(r.msg, { type: "good", key: "relax" }); }
     else if (kind === "radio") { Cmd.radioOpen(); return; }
+    else if (kind === "project") { Cmd.projectsTab(); return; }
+    else if (window.Pastimes && D.acts[kind]) { r = Pastimes.doFun(s, m, kind); App.Toast.show(r.ok ? r.msg : r.reason, { type: r.ok ? "good" : "info", key: "fun" }); if (!r.ok) return; }
     else if (kind === "seeds") { r = Life.doIndoor(s, m, "startseeds"); if (!r.ok) { App.Toast.show(r.reason, { type: "info", key: "seedsno" }); return; } C.handle(r.evs); App.Toast.show(m.name + " started " + r.n + " trays of seeds (" + r.mins + " minutes)", { type: "good", key: "seedsdone" }); C.renderClock(); }
     App.changed({ sheet: App.sheet === "person" });
   }
@@ -179,6 +181,7 @@
     h += "<h3>Skills</h3>" + ["gardening", "animalcare", "processing", "beekeeping"].map(function (k) { var xp = m.xp[k] || 0, lv = Life.levelOf(xp), nxt = D.skillLevels[D.skillLevels.indexOf(lv) + 1], pct = nxt ? Math.round((xp - D.xpLevels[lv]) / (D.xpLevels[nxt] - D.xpLevels[lv]) * 100) : 100; return '<div class="need"><span>' + esc(D.skills.find(function (x) { return x.id === k; }).name) + '</span><div class="bar"><i style="width:' + pct + '%"></i></div><b style="font-size:11px">' + lv + "</b></div>"; }).join("");
     var open = s.tasks.filter(function (t) { return !t.done && Life.taskAllowed(s, m, t); }).slice(0, 12);
     h += "<h3>Jobs " + esc(m.name) + " could do</h3>" + (open.length ? open.map(function (t) { var ob = Sim.getObj(s, t.objId); return '<button class="listrow" data-cmd="doNext" data-arg="' + m.id + ":" + t.id + '">' + esc(D.taskNames[t.type]) + " · " + esc(ob ? (ob.crop ? D.crops[ob.crop].name : D.items[ob.type].name) : "") + "<span>" + Math.max(1, Math.round(t.left)) + " min" + (t.by ? (t.by === m.id ? " · doing" : " · taken") : "") + "</span></button>"; }).join("") : '<p class="muted">No jobs waiting.</p>');
+    (App.personExtras || []).forEach(function (fn) { h += fn(s, m) || ""; }); // fishing and other outings
     return { title: m.name, html: h };
   };
   SH.chores = function () {
@@ -213,7 +216,7 @@
         '<p style="margin:4px 0"><b>' + (p.safety === "unsafe" ? "⚠ Not safe to eat." : "⚠ Questionable.") + "</b> " + esc((p.worry || []).join(", ")) + ". Meals skip " + (p.safety === "unsafe" ? "these jars." : "this.") + "</p>" +
         '<div class="row"><button class="btn sm pri" data-cmd="pantryToss" data-arg="' + esc(p.name) + '">Toss it</button><button class="btn sm" data-cmd="pantryRisk" data-arg="' + esc(p.name) + '">Eat some anyway</button></div></div>';
       return '<div class="mcard"><div class="row" style="margin:0"><b style="flex:1">' + esc(p.name) + (p.home ? "" : ' <span class="muted">(store)</span>') + "</b><span>" + (p.bucket === "eggs" ? Math.round(p.qty) + " eggs" : p.bucket === "dairy" ? F.vol(p.qty, u) : F.weight(p.qty, u).replace(/^0 /, "<1 ")) + "</span></div>" +
-        '<span class="muted">' + ({ fridge: "In the fridge", freezer: "In the freezer", dry: "In dry storage", counter: "On the counter" }[p.loc] || "") + " · quality " + Math.round(p.quality || 80) + " · " + (left > 900 ? "keeps a long time" : left <= 1 ? "oldest spoils by tomorrow" : left > 60 ? "keeps about " + Math.round(left / 30) + " more months" : "oldest keeps " + left + " more days") + "</span>" +
+        '<span class="muted">' + ({ fridge: "In the fridge", freezer: "In the freezer", dry: "In dry storage", counter: "On the counter", cellar: "In the root cellar" }[p.loc] || "") + " · quality " + Math.round(p.quality || 80) + " · " + (left > 900 ? "keeps a long time" : left <= 1 ? "oldest spoils by tomorrow" : left > 60 ? "keeps about " + Math.round(left / 30) + " more months" : "oldest keeps " + left + " more days") + "</span>" +
         '<div class="row">' + [["first", "Eat first"], ["normal", "Normal"], ["save", "Save it"]].map(function (o) { return '<button class="chip ' + (pref === o[0] ? "on" : "") + '" data-cmd="eatPref" data-arg="' + p.item + ":" + o[0] + '" aria-pressed="' + (pref === o[0]) + '">' + o[1] + "</button>"; }).join("") + (p.home && p.form === "fresh" && D.crops[p.item] ? '<button class="btn sm" data-cmd="preserveThis" data-arg="' + p.id + '">Preserve</button>' : "") + (p.home && window.Business ? (function () { var on = !!(s.biz && s.biz.sell[p.name]); return '<button class="chip ' + (on ? "on" : "") + '" data-cmd="sellToggle" data-arg="' + esc(p.name) + '" aria-pressed="' + on + '">Sell extras</button>'; })() : "") + "</div></div>";
     }).join("") : '<p class="muted">Nothing stored yet. Harvests, eggs and meat land here.</p>');
     var Y = s.stats.year;
@@ -278,6 +281,7 @@
     if (window.Farmwork) h += feedPanel(s, o);
     if (window.Phone) h += Phone.objGear(s, o);
     if (o.crop && o.g && window.Threats) h += pestPanel(s, o);
+    (App.objExtras || []).forEach(function (fn) { h += fn(s, o) || ""; }); // fishing, hive splits and the like
     return h;
   };
   function feedPanel(s, o) {

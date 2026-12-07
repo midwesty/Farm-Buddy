@@ -48,6 +48,20 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
 - **Freezers / powered items:** for now the whole lot has power; anything can go anywhere. Without a roof over it, a freezer warns, wears faster and can break. Carport / lean-to roof item. Power lines and a real grid → roadmap.
 - **Backups:** GitHub repo (Mat links GitHub at claude.ai → Settings → Connectors, starting with this project) so every build is pushed with history.
 
+## Build 6.1 — done (the extras list)
+- **Freeze dryer** ($2,900): about 10 lb a load, a day and a half per cycle, uses power; food keeps for decades in mylar bags with oxygen absorbers; worth more per pound; sells under cottage food rules.
+- **Root cellar** ($4,500): new cold storage (80 cu ft, no power). Potatoes, carrots, parsnips, beets, turnips, cabbage, apples, pears and leeks keep 2–5 months.
+- **Smokehouse** ($900): dry-cure with salt and curing salt for a week, then smoke to 150°F inside. Pork, poultry, any meat, and fish fillets.
+- **Heritage breeds that raise their own young:** heritage turkeys (toms, broody hens, poults) and heritage pigs (sows farrow litters with a boar).
+- **Hive splits:** a strong hive gets crowded in spring; split it within about 12 days or half the bees swarm off and honey is halved. The split fills an empty hive, or sells as a starter colony.
+- **Fishing:** fish your pond (stocked catfish plus wild bluegill) or take a half-day lake trip (needs a $25 license): bites depend on dawn/dusk, season, weather, skill and tackle. Catch and keep (fillets in the fridge) or catch and release. Wild fish can't be sold.
+- **Fun things:** piano, guitar, game table, reading chair; outside: fire pit (evenings, burns a little firewood), porch swing, hammock, swing set, picnic table, horseshoe pit, gazebo. Using them lifts morale; people use them on their own in free time; outdoor fun makes home nicer.
+- **Projects** (phone → Projects): plan the garden, sharpen tools (faster garden work all season), build a bookshelf, birdhouses, mend clothes, sew a quilt, knit from your own wool, make soap, pour beeswax candles, cut deadfall for firewood, clean saved seed (cheaper seed order). Needs a workbench/workshop, a craft table, or the kitchen. A weekly winter nudge.
+- **Bigger catalog:** hoop house 20x48, potting shed with grow lights, deluxe walk-in coop (16 birds), gambrel barn (8 animals, 600 bales), pole barn (400 bales), workshop, workbench, 8 kW solar.
+- **Altitude from your ZIP or location** (Lot panel; looks it up online only when tapped). **GPS lot measuring:** walk the corners, mark each, and the lot becomes that shape.
+- **Data editor** (Admin → Data editor): every data file and table, edit entries with checks, copy an entry as a new one, delete, download or copy the changed file for the repo. Edits stay on the device until reset.
+- **Sourced data, first pass:** egg, milk, tomato, potato and lettuce prices from BLS 2026 averages (eggs now about $2.27 a dozen at the store, so homegrown eggs save less than before but sell well at the stand); blanching times checked against the NCHFP freezing guide.
+
 ## Build 6 — done (business: selling what the farm makes)
 **Mat's decisions:** start by giving extras to neighbors (goodwill, favors back) or a roadside stand with an honor box; the farmers market unlocks with a vendor spot and insurance. Food rules modeled simply by product type (rules vary by state). Fair prices that move with the season, plus reputation. Grocers, restaurants and a CSA now; national distribution later. You or anyone you assign sells; a market day is a half-day trip with a truck or rented van.
 - **Phone → Sell tab:** reputation, sales by channel, every homegrown product with where it can go and why not, a "Sell extras" switch (also on Pantry rows), and how many days of food the family keeps first (default a week).
@@ -180,8 +194,6 @@ Lot drawing (rectangle, draggable corners, add/remove corners, edge lengths, nor
 - Employees, managers and the priority grid come with automation (Build 5).
 
 ## Roadmap ideas (agreed, not scheduled)
-- **Fishing:** a proper fishing mechanic. For now a pond is farmed like a crop.
-- **GPS lot measuring:** walk your yard's corners with your phone.
 - **ZIP-level climate** (not statewide), regional prices, utility rates by ZIP.
 - **Shade map** from house, trees and fences through the seasons.
 - "This week" almanac for real users; push reminders.
@@ -192,13 +204,11 @@ Lot drawing (rectangle, draggable corners, add/remove corners, edge lengths, nor
 - Builder app: edit all data, recipes, sounds and music.
 - **More winter things to do:** building and repair projects, cooking and baking from storage, crafts and skills (sewing, woodworking), heat lamps and heated waterers, cutting your own firewood from trees, more winter fun.
 - **Fun and morale things:** a **radio** object with a station list to pick music (helps Morale, maybe chores go faster with music); expand fun items in general (games, books, instruments, porch swing, fire pit, hammock, pets) that feed Morale and other stats.
-- **Bigger building catalog:** fancy and real-life options (see Build 3.2 decisions).
-- **Altitude from ZIP/GPS** instead of typing it.
 
 ## Data honesty — what needs a sourced pass
 Every number in Build 1 is marked `conf: est` or `low`. Before anyone trusts the tool for real money, replace with sourced ranges:
 1. **Crop yields and labour hours** per sq ft — labour estimates vary widely between sources; verify first.
-2. Grocery prices (BLS average price data), feed prices, regional variation.
+2. Grocery prices: eggs, milk, tomatoes, potatoes and lettuce done from BLS 2026 averages (Build 6.1); the rest of the crops, feed prices and regional variation still to do.
 3. State climate table (zone, frost dates, rain, power, solar) → move to ZIP level.
 4. Household budget defaults (BLS Consumer Expenditure Survey).
 5. Animal production, feed and labour figures (extension services).

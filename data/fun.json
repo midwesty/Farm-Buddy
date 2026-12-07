@@ -1,12 +1,322 @@
 {
-  "radioStations": [
-    {"id":"bluegrass","name":"KHPB Hollow Pines Bluegrass","genre":"Bluegrass and old-time","tempo":132,"scale":[0,2,4,7,9],"root":55,"wave":"triangle","pattern":"pluck"},
-    {"id":"country","name":"Big Sky Country 98.3","genre":"Classic country","tempo":100,"scale":[0,2,4,5,7,9,11],"root":50,"wave":"triangle","pattern":"waltz"},
-    {"id":"oldies","name":"Golden Oldies AM","genre":"Oldies and doo-wop","tempo":112,"scale":[0,2,4,5,7,9,11],"root":48,"wave":"square","pattern":"doo"},
-    {"id":"jazz","name":"Night Owl Jazz","genre":"Mellow jazz","tempo":84,"scale":[0,3,5,6,7,10],"root":46,"wave":"sine","pattern":"swing"},
-    {"id":"classical","name":"Prairie Public Classical","genre":"Classical","tempo":72,"scale":[0,2,3,5,7,8,11],"root":52,"wave":"sine","pattern":"arp"},
-    {"id":"lofi","name":"Chill Chores FM","genre":"Lo-fi beats to weed to","tempo":76,"scale":[0,3,5,7,10],"root":45,"wave":"sine","pattern":"lofi"},
-    {"id":"farmreport","name":"Farm Report Radio","genre":"Talk: weather, prices and tips","tempo":0,"talk":true,"root":0,"scale":[],"wave":"sine","pattern":"talk"}
-  ],
-  "radioNote": "Stations and music are made up and synthesized by the game. Real music can be added later."
+ "radioStations": [
+  {
+   "id": "bluegrass",
+   "name": "KHPB Hollow Pines Bluegrass",
+   "genre": "Bluegrass and old-time",
+   "tempo": 132,
+   "scale": [
+    0,
+    2,
+    4,
+    7,
+    9
+   ],
+   "root": 55,
+   "wave": "triangle",
+   "pattern": "pluck"
+  },
+  {
+   "id": "country",
+   "name": "Big Sky Country 98.3",
+   "genre": "Classic country",
+   "tempo": 100,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    11
+   ],
+   "root": 50,
+   "wave": "triangle",
+   "pattern": "waltz"
+  },
+  {
+   "id": "oldies",
+   "name": "Golden Oldies AM",
+   "genre": "Oldies and doo-wop",
+   "tempo": 112,
+   "scale": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    9,
+    11
+   ],
+   "root": 48,
+   "wave": "square",
+   "pattern": "doo"
+  },
+  {
+   "id": "jazz",
+   "name": "Night Owl Jazz",
+   "genre": "Mellow jazz",
+   "tempo": 84,
+   "scale": [
+    0,
+    3,
+    5,
+    6,
+    7,
+    10
+   ],
+   "root": 46,
+   "wave": "sine",
+   "pattern": "swing"
+  },
+  {
+   "id": "classical",
+   "name": "Prairie Public Classical",
+   "genre": "Classical",
+   "tempo": 72,
+   "scale": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    8,
+    11
+   ],
+   "root": 52,
+   "wave": "sine",
+   "pattern": "arp"
+  },
+  {
+   "id": "lofi",
+   "name": "Chill Chores FM",
+   "genre": "Lo-fi beats to weed to",
+   "tempo": 76,
+   "scale": [
+    0,
+    3,
+    5,
+    7,
+    10
+   ],
+   "root": 45,
+   "wave": "sine",
+   "pattern": "lofi"
+  },
+  {
+   "id": "farmreport",
+   "name": "Farm Report Radio",
+   "genre": "Talk: weather, prices and tips",
+   "tempo": 0,
+   "talk": true,
+   "root": 0,
+   "scale": [],
+   "wave": "sine",
+   "pattern": "talk"
+  }
+ ],
+ "radioNote": "Stations and music are made up and synthesized by the game. Real music can be added later.",
+ "acts": {
+  "music": {
+   "label": "Play music",
+   "mood": "playedMusic",
+   "msg": "played some music"
+  },
+  "games": {
+   "label": "Play a game",
+   "mood": "gameNight",
+   "msg": "played a game"
+  },
+  "fire": {
+   "label": "Sit by the fire",
+   "mood": "fireside",
+   "msg": "sat around the fire",
+   "evening": true,
+   "wood": 0.02
+  },
+  "play": {
+   "label": "Play",
+   "mood": "kidsPlay",
+   "msg": "played outside",
+   "kids": true
+  },
+  "relax": {
+   "label": "Relax",
+   "mood": "relaxed",
+   "msg": "relaxed"
+  },
+  "project": {
+   "label": "Projects",
+   "mood": "madeSomething"
+  }
+ },
+ "projects": [
+  {
+   "id": "plan",
+   "name": "Plan next year's garden",
+   "skill": "gardening",
+   "hrs": 3,
+   "station": null,
+   "cost": 0,
+   "reward": {
+    "xp": 120
+   },
+   "note": "Sketch the beds, rotate the crops, make the seed list."
+  },
+  {
+   "id": "sharpen",
+   "name": "Sharpen and oil the garden tools",
+   "skill": "mechanics",
+   "hrs": 3,
+   "station": "wood",
+   "cost": 15,
+   "reward": {
+    "toolBoost": 0.1,
+    "days": 240
+   },
+   "note": "Sharp hoes and spades: weeding and planting go faster all season."
+  },
+  {
+   "id": "bookshelf",
+   "name": "Build a bookshelf",
+   "skill": "woodworking",
+   "hrs": 8,
+   "station": "wood",
+   "cost": 60,
+   "reward": {
+    "save": 150,
+    "decor": 2
+   },
+   "note": "Lumber and screws instead of $150 at the store."
+  },
+  {
+   "id": "birdhouses",
+   "name": "Build birdhouses (to sell or give)",
+   "skill": "woodworking",
+   "hrs": 4,
+   "station": "wood",
+   "cost": 15,
+   "reward": {
+    "goods": {
+     "item": "birdhouse",
+     "name": "Birdhouses",
+     "qty": 3,
+     "price": 25
+    }
+   }
+  },
+  {
+   "id": "mend",
+   "name": "Mend clothes and work gloves",
+   "skill": "sewing",
+   "hrs": 4,
+   "station": "craft",
+   "cost": 5,
+   "reward": {
+    "save": 120
+   }
+  },
+  {
+   "id": "quilt",
+   "name": "Sew a quilt",
+   "skill": "sewing",
+   "hrs": 30,
+   "station": "craft",
+   "cost": 80,
+   "reward": {
+    "goods": {
+     "item": "quilt",
+     "name": "Handmade quilt",
+     "qty": 1,
+     "price": 250
+    },
+    "comfort": 2
+   }
+  },
+  {
+   "id": "knit",
+   "name": "Knit hats and scarves from your wool",
+   "skill": "fiber",
+   "hrs": 12,
+   "station": "craft",
+   "cost": 0,
+   "needs": {
+    "item": "woolLb",
+    "qty": 2,
+    "name": "2 lb of wool or fiber",
+    "alt": "fiberLb"
+   },
+   "reward": {
+    "goods": {
+     "item": "knits",
+     "name": "Hand-knit hats and scarves",
+     "qty": 4,
+     "price": 35
+    }
+   }
+  },
+  {
+   "id": "soap",
+   "name": "Make a batch of soap",
+   "skill": "soapcandle",
+   "hrs": 3,
+   "station": "kitchen",
+   "cost": 20,
+   "reward": {
+    "save": 30,
+    "goods": {
+     "item": "soap",
+     "name": "Handmade soap",
+     "qty": 12,
+     "price": 6
+    }
+   }
+  },
+  {
+   "id": "candles",
+   "name": "Pour beeswax candles",
+   "skill": "soapcandle",
+   "hrs": 2,
+   "station": "kitchen",
+   "cost": 10,
+   "reward": {
+    "goods": {
+     "item": "candles",
+     "name": "Beeswax candles",
+     "qty": 12,
+     "price": 8
+    }
+   },
+   "note": "Free wax if you keep bees; otherwise you buy it."
+  },
+  {
+   "id": "deadfall",
+   "name": "Cut firewood from deadfall",
+   "skill": "foraging",
+   "hrs": 8,
+   "station": null,
+   "cost": 10,
+   "outdoor": true,
+   "needs": {
+    "obj": "woodpile",
+    "name": "a woodpile"
+   },
+   "reward": {
+    "wood": 0.5
+   }
+  },
+  {
+   "id": "seedsave",
+   "name": "Clean and pack saved seed",
+   "skill": "seedsaving",
+   "hrs": 3,
+   "station": null,
+   "cost": 5,
+   "reward": {
+    "seedOff": 0.25
+   },
+   "note": "Next year's seed order costs a quarter less."
+  }
+ ],
+ "projectNote": "Winter is the season for projects, but they can be done any time. Assign one to anyone in the family or crew."
 }

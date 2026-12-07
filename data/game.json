@@ -28,6 +28,6 @@
   },
   "disclaimer": "Farm Buddy is a game, made for fun. Its numbers are rough estimates, not advice. Don't use it to make financial, investment, legal, food-safety or farming decisions. Real yields, prices, laws and costs vary a lot by place and year. Check with qualified sources before you spend money or preserve food for real.",
   "keepProducts": {"eggs":35,"meat":4,"meatFrozen":180,"dairy":10,"sweet":9999,"goods":9999,"fish":3},
-  "bucketPrice": {"veg":2,"fruit":2.2,"herb":12,"eggs":0.3,"meat":4.5,"dairy":4.5,"sweet":4},
+  "bucketPrice": {"veg":2,"fruit":2.2,"herb":12,"eggs":0.19,"meat":4.5,"dairy":4.1,"sweet":4},
   "winter": {"transplantEach":1.5,"seedMarkup":1.25,"earlyOrderOff":0.2,"orderBy":75,"cordSplit":300,"cordUnsplit":200,"splitHrsPerCord":8,"heatPerHDD":0.2,"stoveShare":0.6,"cordsPerHDD":0.00075,"houseSqftRef":1500,"beddingCost":6,"beddingDays":7,"windowsillFactor":0.5,"note":"Estimates: heating about $0.20 per heating degree day for a 1,500 sq ft house; a wood stove heating most of it burns roughly 3 to 4 cords a winter in Missouri. Seed-starting weeks are common extension-service ranges."}
 }

@@ -7,7 +7,7 @@
   function career() { return st().mode === "career"; }
   var kp = App.kp = { src: null, lbs: 4, method: "freeze", container: "zipbag", tray: false, dryer: "dehydrator", who: null };
   var PACKS = { zipbag: 25, freezebag: 25, tub: 6, silicone: 4, jar: 12, vacbag: 50, jarqt: 12, jarpt: 12, jarhalf: 12, lids: 24 };
-  var METHOD_NAMES = { freeze: "Freeze (the proper way)", raw: "Toss it in the freezer as-is", dry: "Dry it", cure: "Cure for storage", can: "Can it (tested recipe)", ferment: "Ferment it", fridge: "Just put it in the fridge", yogurt: "Make yogurt", softcheese: "Make soft cheese", hardcheese: "Make aged cheddar", butter: "Churn butter" };
+  var METHOD_NAMES = window.Keeping ? Object.assign({}, window.Keeping.names) : {}; Object.assign(METHOD_NAMES, { freeze: "Freeze (the proper way)", raw: "Toss it in the freezer as-is", dry: "Dry it", cure: "Cure for storage", can: "Can it (tested recipe)", ferment: "Ferment it", fridge: "Just put it in the fridge", yogurt: "Make yogurt", softcheese: "Make soft cheese", hardcheese: "Make aged cheddar", butter: "Churn butter" });
   var UNSAFE = [
     ["wbLowAcid", "Water-bath it instead of pressure canning", "Grandma's way, and how people get botulism. Boiling water can't get low-acid food hot enough.", "pc"],
     ["skipAcid", "Skip the lemon juice", "Tomatoes can be too low in acid on their own. The jars may look fine and still not be safe.", "acid"],
@@ -17,7 +17,7 @@
 
   function methodsFor(c) {
     if (c.dairy) return Object.keys(D.dairyRecipes);
-    if (c.meat) return ["can"];
+    if (c.meat) return ["can"].concat(window.Keeping ? Keeping.methodsFor(c) : []);
     var m = [];
     if (c.prepMin != null && c.cat !== "grain") { m.push("freeze"); m.push("raw"); }
     if (c.methods.indexOf("dehydrate") >= 0 || c.cat === "herb") m.push("dry");
@@ -25,6 +25,7 @@
     if (Sim.canRecipesFor(c.id).length) m.push("can");
     if (Sim.fermentRecipesFor(c.id).length) m.push("ferment");
     m.push("fridge");
+    if (window.Keeping) m = m.concat(Keeping.methodsFor(c));
     return m;
   }
   // what can be preserved right now: fresh homegrown food in storage (career), or any crop in the plan (tool)
@@ -36,7 +37,7 @@
   function bar(used, cap) { var pct = cap > 0 ? Math.min(100, Math.round(used / cap * 100)) : 0; return '<div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + "%;background:" + (pct > 90 ? "var(--red)" : pct > 70 ? "var(--gold)" : "var(--green)") + '"></i></div>'; }
   App.storageBars = function () {
     var cap = Sim.storage(st());
-    return '<div class="grid2">' + [["fridge", "Fridge"], ["freezer", "Freezer"], ["dry", "Dry storage"]].map(function (k) { var c = cap[k[0]]; return '<div class="kpi"><small>' + k[1] + "</small><b>" + c.used.toFixed(1) + " / " + c.cap.toFixed(0) + ' cu ft</b>' + bar(c.used, c.cap) + "</div>"; }).join("") + "</div>";
+    return '<div class="grid2">' + [["fridge", "Fridge"], ["freezer", "Freezer"], ["dry", "Dry storage"], ["cellar", "Root cellar"]].filter(function (k) { return k[0] !== "cellar" || cap.cellar.cap > 0; }).map(function (k) { var c = cap[k[0]]; return '<div class="kpi"><small>' + k[1] + "</small><b>" + c.used.toFixed(1) + " / " + c.cap.toFixed(0) + ' cu ft</b>' + bar(c.used, c.cap) + "</div>"; }).join("") + "</div>";
   };
 
   App.SHEETS.kitchen = function () {
@@ -67,7 +68,7 @@
       kp.lbs = Math.max(0.5, Math.min(kp.lbs, src.max));
       h += '<div class="row"><label>Food<select data-kbind="src">' + srcs.map(function (x) { return '<option value="' + x.id + '"' + (x.id === kp.src ? " selected" : "") + ">" + esc(x.label) + "</option>"; }).join("") + '</select></label><label>' + (c.dairy ? "Gallons" : "Pounds") + '<input type="number" min="0.5" step="0.5" data-kbind="lbs" value="' + (Math.round(kp.lbs * 10) / 10) + '"></label></div>';
       h += '<div class="row"><label>How<select data-kbind="method">' + ms.map(function (m) { return '<option value="' + m + '"' + (m === kp.method ? " selected" : "") + ">" + METHOD_NAMES[m] + "</option>"; }).join("") + "</select></label>";
-      if (kp.method === "freeze" || kp.method === "raw") h += '<label>Container<select data-kbind="container">' + Object.keys(D.supplies).filter(function (k) { return !D.supplies[k].can; }).map(function (k) { return '<option value="' + k + '"' + (k === kp.container ? " selected" : "") + ">" + esc(D.supplies[k].name) + " (" + Sim.supplyAvail(s, k) + " on hand)</option>"; }).join("") + "</select></label>";
+      if (kp.method === "freeze" || kp.method === "raw") h += '<label>Container<select data-kbind="container">' + Object.keys(D.supplies).filter(function (k) { return !D.supplies[k].can && k !== "mylar"; }).map(function (k) { return '<option value="' + k + '"' + (k === kp.container ? " selected" : "") + ">" + esc(D.supplies[k].name) + " (" + Sim.supplyAvail(s, k) + " on hand)</option>"; }).join("") + "</select></label>";
       if (kp.method === "dry") h += '<label>Dry in<select data-kbind="dryer"><option value="dehydrator"' + (kp.dryer === "dehydrator" ? " selected" : "") + '>Dehydrator</option><option value="oven"' + (kp.dryer === "oven" ? " selected" : "") + ">Oven</option></select></label>";
       h += "</div>";
       if (kp.method === "freeze") h += '<div class="row"><button class="chip ' + (kp.tray ? "on" : "") + '" data-cmd="kpTray" aria-pressed="' + kp.tray + '">Tray-freeze first (no clumps)</button></div>';

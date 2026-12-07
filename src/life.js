@@ -152,7 +152,7 @@ var Life = (function () {
       var was = loc;
       if (loc === "freezer") { loc = "fridge"; keep = it.bucket === "meat" ? D.keepProducts.meat : 3; }
       if (loc === "fridge" && cap.fridge.used + volOf(it, "fridge") > cap.fridge.cap + 1e-6) { loc = "counter"; keep = Math.max(1, Math.round(keep * 0.4)); }
-      else if (loc === "dry") { loc = "counter"; keep = Math.max(2, Math.round(keep * 0.5)); }
+      else if (loc === "dry" || loc === "cellar") { loc = "counter"; keep = Math.max(2, Math.round(keep * 0.5)); }
       vol = volOf(it, loc);
       if (evs) ev(evs, { t: "toast", type: "warn", msg: ({ freezer: "Freezer", fridge: "Fridge", dry: "Dry storage" }[was]) + " is full, so " + it.name.toLowerCase() + " went to the " + (loc === "counter" ? "counter" : loc) + ". It won't keep as long.", key: "full" + was });
     }
@@ -326,7 +326,7 @@ var Life = (function () {
     if (t.type === "water" && g) g.dry = 0;
     if (t.type === "weed" && g) g.weeds = 0;
     if (t.type === "startseeds" && g) {
-      var lights = st.objects.some(function (q) { return q.type === "seedshelf"; });
+      var lights = st.objects.some(function (q) { return q.type === "seedshelf" || (D.items[q.type] && D.items[q.type].growLights); });
       g.started = st.time.day; g.startLights = lights; var sc0 = seedCost(st, o, c); if (sc0) { st.money -= sc0; addStat(st, "seeds", sc0); } g.seedPaid = true;
       ev(evs, { t: "toast", type: "good", msg: m.name + " started " + c.name.toLowerCase() + " seeds " + (lights ? "under the grow lights" : "on a sunny windowsill (a grow-light shelf would do better)"), key: "ss" + c.id });
     }
@@ -409,7 +409,7 @@ var Life = (function () {
   function finishPreserve(st, t, m, evs) {
     var p = t.plan, o = p.out, c = D.crops[p.crop];
     st.money -= p.power || 0;
-    var res = { item: o.item || p.crop, label: o.label, name: o.label, bucket: p.bucket, qty: o.qty, price: o.price || (o.form === "dried" ? p.price / (D.dryYield[c.cat] || 0.12) : p.price), keep: o.keep, quality: o.quality + (m ? ({ beginner: -6, novice: -2, competent: 2, expert: 5 })[levelOf(m.xp.preserving || 0)] : 0),
+    var res = { item: o.item || p.crop, label: o.label, name: o.label, bucket: p.bucket, qty: o.qty, price: o.price || (o.form === "dried" ? p.price / (D.dryYield[c.cat] || 0.12) : p.price * (o.priceMult || 1)), keep: o.keep, quality: o.quality + (m ? ({ beginner: -6, novice: -2, competent: 2, expert: 5 })[levelOf(m.xp.preserving || 0)] : 0),
       home: true, loc: o.loc, form: o.form, cuft: o.cuft, cont: o.cont, contN: o.contN, crop: p.crop, safety: o.safety, worry: o.worry, can: o.form === "canned" ? (o.lowAcid ? "pc" : "wb") : (p.method || null) };
     if (o.jars) { // some jars don't seal: those go in the fridge to eat soon
       var bad = 0; for (var j = 0; j < o.jars; j++) if (rng(st) < (o.sealFail || 0)) bad++;
@@ -568,7 +568,7 @@ var Life = (function () {
   }
   function workOn(st, m, t, evs) {
     var eff = (0.6 + 0.4 * m.needs.rested / 100) * (m.traits.indexOf("badback") >= 0 && (t.type === "weed" || t.type === "plant") ? 0.8 : 1);
-    var ge = hook("eff", st, m, t); if (ge) eff *= ge; // tools and gear
+    var ge = L.hooks.eff ? L.hooks.eff(st, m, t) : 0; if (ge) eff *= ge; (L.hookList.eff || []).forEach(function (g) { var x = g(st, m, t); if (x) eff *= x; }); // tools, gear and sharp tools all stack
     t.left -= eff; m.doing = t.type; m.farmUsed++;
     if (m.farmUsed === Math.round(L.farmBudget(m)) + 60) mood(st, m, "overworked");
     var sk = D.taskSkill[t.type] || "gardening", mult = 1;
@@ -734,7 +734,7 @@ var Life = (function () {
   }
   function askProcess(st, o, k, n, evs) {
     var a = D.animals[k], r = a.products.meatLb, perHead = (r[0] + r[1]) / 2;
-    var heads = a.batchWeeks ? n : (k === "rabbit" ? perHead * n / 2.5 : perHead * n / 35);
+    var heads = a.batchWeeks ? n : perHead * n / ({ rabbit: 2.5, heritagepig: 120, heritageturkey: 12 }[k] || 35);
     var meat = a.batchWeeks ? perHead * n : perHead * n;
     var item = { id: "i" + (st.nextId++), kind: "process", objId: o.id, animal: k, head: Math.round(heads), meatLb: meat, fee: (a.processFee || 0) * Math.round(heads), hrs: (a.processHrs || 0.5) * Math.round(heads), day: st.time.day };
     st.inbox.push(item);

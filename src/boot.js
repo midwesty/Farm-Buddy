@@ -3,8 +3,8 @@
 // Every file is fetched with ?v=<build> so phones never mix an old file with a new one.
 // To add a data file: put it in data/ and add its name to DATA. To add a code file: add it to CODE.
 (function () {
-  var DATA = ["game", "crops", "animals", "items", "kitchen", "people", "places", "text", "fun", "canning", "husbandry", "crew", "market"];
-  var CODE = ["sim", "house", "life", "animals", "threats", "farmwork", "paths", "crew", "business", "render", "services", "ui", "career", "kitchen", "phone", "sell"];
+  var DATA = ["game", "crops", "animals", "items", "kitchen", "people", "places", "text", "fun", "canning", "husbandry", "crew", "market", "outdoors"];
+  var CODE = ["sim", "house", "life", "animals", "threats", "farmwork", "paths", "crew", "business", "keeping", "outdoors", "pastimes", "render", "services", "ui", "career", "kitchen", "phone", "sell", "extras", "locate", "dataedit"];
   var v = window.FB_BUILD || "dev";
   function fail(msg) {
     var el = document.getElementById("loading");
@@ -26,7 +26,8 @@
   }
   if (location.protocol === "file:") { fail("open it from a web address (GitHub Pages), not straight from a file."); return; }
   Promise.all(DATA.map(getJSON)).then(function (parts) {
-    var D = {}; parts.forEach(function (p) { Object.assign(D, p); });
+    var D = {}, files = {}; parts.forEach(function (p, i) { Object.assign(D, p); files[DATA[i]] = Object.keys(p); });
+    window.FB_FILES = files; // which tables came from which data file (for the data editor)
     D.build = v; window.FB_DATA = D;
     return CODE.reduce(function (p, n) { return p.then(function () { return loadScript(n); }); }, Promise.resolve());
   }).catch(function (e) { fail(e.message); });

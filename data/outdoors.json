@@ -1,0 +1,149 @@
+{
+ "fish": {
+  "catfish": {
+   "name": "Channel catfish",
+   "lb": [
+    1,
+    4
+   ],
+   "where": [
+    "pond",
+    "lake"
+   ],
+   "season": [
+    1,
+    1,
+    0.6,
+    1,
+    1.3,
+    1.3,
+    1.3,
+    1.2,
+    1,
+    0.8,
+    0.5,
+    0.4
+   ],
+   "night": 1.6
+  },
+  "bluegill": {
+   "name": "Bluegill",
+   "lb": [
+    0.25,
+    0.6
+   ],
+   "where": [
+    "pond",
+    "lake"
+   ],
+   "season": [
+    0.3,
+    0.3,
+    0.6,
+    1.1,
+    1.5,
+    1.5,
+    1.3,
+    1.1,
+    1,
+    0.8,
+    0.5,
+    0.3
+   ],
+   "school": true
+  },
+  "bass": {
+   "name": "Largemouth bass",
+   "lb": [
+    0.8,
+    3.5
+   ],
+   "where": [
+    "lake"
+   ],
+   "season": [
+    0.3,
+    0.4,
+    0.9,
+    1.3,
+    1.3,
+    1,
+    0.8,
+    0.8,
+    1.1,
+    1.2,
+    0.7,
+    0.3
+   ]
+  },
+  "crappie": {
+   "name": "Crappie",
+   "lb": [
+    0.4,
+    1.2
+   ],
+   "where": [
+    "lake"
+   ],
+   "season": [
+    0.6,
+    0.7,
+    1.3,
+    1.6,
+    1.1,
+    0.7,
+    0.5,
+    0.6,
+    0.9,
+    1.1,
+    0.9,
+    0.7
+   ],
+   "school": true
+  }
+ },
+ "fishing": {
+  "lakeWeights": {
+   "bluegill": 5,
+   "crappie": 3,
+   "bass": 2,
+   "catfish": 2
+  },
+  "pondWild": {
+   "bluegill": 1
+  },
+  "chancePer15": 0.18,
+  "lakeChance": 0.22,
+  "fillet": 0.4,
+  "cleanMin": 8,
+  "keepFresh": 3,
+  "license": {
+   "name": "Fishing license (state, yearly)",
+   "cost": 25,
+   "note": "Needed to fish public lakes and rivers. Most states don't require one on your own private pond, but some do."
+  },
+  "trip": {
+   "start": 300,
+   "end": 720,
+   "name": "Fishing trip to the lake"
+  },
+  "tackle": {
+   "name": "Good rod and tackle box",
+   "cost": 120,
+   "mult": 1.3,
+   "note": "A better rod, fresh line and the right lures: more bites."
+  },
+  "limitNote": "Wild fish are for your table. Selling game fish isn't allowed; farm-raised pond fish need a license in most states."
+ },
+ "bees": {
+  "splitWindow": [
+   "04-10",
+   "06-15"
+  ],
+  "swarmDays": 12,
+  "splitMin": 45,
+  "nucPrice": 160,
+  "swarmHoneyLoss": 0.5,
+  "note": "A crowded colony in spring raises a new queen and half the bees fly off (a swarm). Splitting the hive first keeps them, and you get a second colony."
+ }
+}

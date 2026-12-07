@@ -26,6 +26,7 @@
     "tub": {"name":"Plastic tubs","cost":2.5,"per":1,"holdLb":1.5,"reuse":true,"starter":4,"cuftPerLb":0.055,"quality":2,"life":1.1},
     "silicone": {"name":"Silicone bags","cost":9,"per":1,"holdLb":1,"reuse":true,"cuftPerLb":0.045,"quality":3,"life":1.15},
     "jar": {"name":"Freezer-safe jars (pint)","cost":1.5,"per":1,"holdLb":1,"reuse":true,"cuftPerLb":0.065,"quality":4,"life":1.2,"note":"Wide mouth, straight sides, leave headspace. Fill them to the top and they crack."},
+    "mylar": {"name":"Mylar bags with oxygen absorbers","cost":0.9,"per":1,"holdLb":5,"reuse":false,"cuftPerLb":0.05,"quality":0,"life":1,"note":"For freeze-dried food. One bag holds about 5 lb of fresh food once it is dried."},
     "vacbag": {"name":"Vacuum sealer bags","cost":0.35,"per":1,"holdLb":1,"reuse":false,"needs":"sealer","cuftPerLb":0.032,"quality":8,"life":1.6},
     "jarqt": {"name":"Canning jars, quart (with rings)","cost":1.5,"per":1,"reuse":true,"can":true,"note":"Jars and rings last for years. Check rims for nicks."},
     "jarpt": {"name":"Canning jars, pint (with rings)","cost":1.25,"per":1,"reuse":true,"can":true,"note":"Jars and rings last for years."},
@@ -34,6 +35,7 @@
   },
   "vol": {"fresh":0.05,"eggs":0.0025,"meat":0.03,"dairy":0.15,"dried":0.015,"cured":0.04,"loose":0.06},
   "cabinetCuft": 10,
+  "blanchSrc": "Blanching times checked against the National Center for Home Food Preservation freezing guide (nchfp.uga.edu).",
   "freezeMonths": {"proper":10,"tray":10,"raw":3,"rawFruit":8,"meat":6},
   "dryYield": {"veg":0.1,"fruit":0.18,"herb":0.15,"special":0.25},
   "outsource": {
@@ -41,5 +43,8 @@
     "helper": {"name":"Hired help in your kitchen","rate":18,"quality":82,"note":"Paid by the hour, uses your kitchen and supplies."},
     "community": {"name":"Community kitchen","rate":25,"speed":0.5,"travelHrs":1,"quality":88,"note":"Rented by the hour with big commercial equipment. You still do the work, faster, plus the drive."},
     "copacker": {"name":"Co-packer","perLb":1.5,"minLb":100,"days":14,"quality":85,"note":"Send produce, get finished frozen goods back in about two weeks. Minimum 100 lb."}
-  }
+  },
+  "cellarKeep": {"potato": 150, "carrot": 150, "beet": 120, "parsnip": 150, "turnip": 120, "cabbage": 100, "apple": 150, "pear": 75, "leek": 60},
+  "freezeDry": {"yield": {"veg": 0.1, "fruit": 0.15, "herb": 0.15, "meat": 0.35, "special": 0.25}, "keepDays": 9000, "lbPerBag": 5, "note": "Store freeze-dried food in sealed mylar bags with an oxygen absorber."},
+  "smoke": {"cureDays": 7, "keepDays": 45, "suppliesPerLb": 0.25, "suppliesBase": 6, "yield": 0.85, "note": "Curing salt (with nitrite) is what keeps smoked, cured meat safe. Follow the tested amount exactly."}
 }

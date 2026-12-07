@@ -10,7 +10,7 @@
   "eggs": {
    "name": "Eggs",
    "ok": "always",
-   "premium": 1.5,
+   "premium": 2.0,
    "unit": "dozen",
    "perUnit": 12,
    "note": "Small flocks can usually sell eggs direct. Keep them clean and cool; some states want them candled and labeled."
@@ -84,6 +84,11 @@
    "premium": 1.0,
    "unit": "lb",
    "note": "Fiber and non-food goods have no food rules."
+  },
+  "fish": {
+   "name": "Fish",
+   "ok": "never",
+   "note": "Wild-caught game fish can't be sold. Farm-raised pond fish need an aquaculture license in most states."
   }
  },
  "licenses": {

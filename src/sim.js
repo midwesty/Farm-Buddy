@@ -225,8 +225,9 @@ var Sim = (function () {
       });
       var proc = { hrs: 0, fee: 0 };
       if (a.process) { if (st.settings.processing === "diy") proc.hrs = (a.processHrs || 0) * head; else proc.fee = (a.processFee || 0) * head; }
-      if (k === "rabbit" || k === "goatmeat" || k === "sheep") { // per doe/animal the offspring are processed; scale by meat lbs
-        var meatMid = products.meatLb ? products.meatLb.mid : 0, perHead = k === "rabbit" ? 2.5 : 35;
+      var PER_HEAD = { rabbit: 2.5, goatmeat: 35, sheep: 35, heritagepig: 120, heritageturkey: 12 };
+      if (PER_HEAD[k]) { // per breeding animal the offspring are processed; scale by meat lbs
+        var meatMid = products.meatLb ? products.meatLb.mid : 0, perHead = PER_HEAD[k];
         var heads = meatMid / perHead;
         if (st.settings.processing === "diy") proc.hrs = heads * (a.processHrs || 0); else proc = { hrs: 0, fee: heads * (a.processFee || 0) };
       }

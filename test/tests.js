@@ -74,7 +74,7 @@ const b = Sim.addObject(t, { type: "bed48", x: -30, z: -40, rot: 0 }).obj; b.cro
 let L = Sim.ledger(t);
 // 32 sqft tomato, mid 1.5 lb/sqft = 48 lb at $2 = $96, well under demand
 near(L.crops[0].mid, 48, 1e-9, "tomato bed yield");
-near(L.byBucket.veg.value, 96, 1e-6, "tomato value");
+near(L.byBucket.veg.value, 91.2, 1e-6, "tomato value (at $1.90/lb)");
 near(L.setup, 180, 1e-6, "setup = bed cost");
 near(L.op.seeds, 0.15*32, 1e-9, "seed cost");
 // labor at $20/hr: 10 hr/wk -> 10400 per year (from the recap)

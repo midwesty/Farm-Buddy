@@ -33,6 +33,7 @@ var Business = (function () {
     if (p.item === "honey") return "honey";
     if (p.bucket === "goods") return "goods";
     if (p.bucket === "dairy") return p.item === "milk" && p.form === "fresh" ? "rawmilk" : "dairyMade";
+    if (String(p.item).indexOf("fish_") === 0) return "fish";
     if (p.bucket === "meat") {
       if (p.form === "canned") return "lowacid";
       if (p.proc === "inspected") return "inspected";
@@ -40,7 +41,7 @@ var Business = (function () {
       return sp && D.animals[sp] && D.animals[sp].group === "poultry" ? "poultryExempt" : "uninspected";
     }
     if (p.form === "canned") return p.can === "pc" ? "lowacid" : "cottage";
-    if (p.form === "fermented" || p.form === "dried") return "cottage";
+    if (p.form === "fermented" || p.form === "dried" || p.form === "freezedried") return "cottage";
     if (p.form === "frozen") return "preserved";
     if (p.form === "fresh-jar") return "unsafe"; // unsealed jars: eat them this week
     return "produce";

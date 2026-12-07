@@ -1,5 +1,5 @@
 // Life sim tests: node test/life_test.js
-global.FB_DATA = require("../src/loaddata.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js"); global.Herd = require("../src/animals.js"); global.Threats = require("../src/threats.js"); global.Farmwork = require("../src/farmwork.js"); global.Paths = require("../src/paths.js"); global.Crew = require("../src/crew.js"); global.Business = require("../src/business.js");
+global.FB_DATA = require("../src/loaddata.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js"); global.Herd = require("../src/animals.js"); global.Threats = require("../src/threats.js"); global.Farmwork = require("../src/farmwork.js"); global.Paths = require("../src/paths.js"); global.Crew = require("../src/crew.js"); global.Business = require("../src/business.js"); global.Keeping = require("../src/keeping.js"); global.Outdoors = require("../src/outdoors.js"); global.Pastimes = require("../src/pastimes.js");
 const S = Sim, L = Life, D = FB_DATA;
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };
 function placeFree(st, type) { for (let z = -60; z <= 60; z += 4) for (let x = -60; x <= 60; x += 4) { const r = S.addObject(st, { type, x, z, rot: 0 }); if (r.ok) return r.obj; } return null; }
@@ -335,5 +335,99 @@ let hq = farm(); const s1 = L.homeScore(hq); const hrx = Sim.room(hq, "living");
   ok(Bz.csaWeek(c) === -1, "no boxes before mid-May"); c.startDate = "2027-04-01"; c.time.day = 0; c.time.day = 50; ok(Bz.csaWeek(c) >= 0, "boxes go out in season (week " + Bz.csaWeek(c) + ")");
   // the neighbor's favor and the year rollover
   let y = farm("2027-12-20"); Bz.ensure(y); Bz.buyLicense(y, "cottage"); const m1 = y.money; L.tick(y, 14 * 1440); ok(Bz.has(y, "cottage") && y.money < m1, "licenses renew on January 1");
+}
+
+// ---------- Build 6.1: freeze dryer, root cellar, smokehouse ----------
+{
+  let k = farm("2027-09-15");
+  const pot = L.addPantry(k, { item: "potato", name: "Potato", bucket: "veg", qty: 40, price: 1, keep: 14, home: true, crop: "potato" });
+  let pl = S.planBatch(k, "potato", 20, "cellar"); ok(!pl.ok && pl.missing.some(x => /root cellar/.test(x)), "the root cellar method needs a root cellar");
+  ok(!!placeFree(k, "rootcellar"), "a root cellar can be built"); ok(S.storage(k).cellar.cap > 0, "the root cellar adds cold storage");
+  pl = S.planBatch(k, "potato", 20, "cellar"); ok(pl.ok && pl.out.keep >= 120 && pl.out.loc === "cellar", "potatoes keep for months in the cellar (" + pl.out.keep + " days)");
+  ok(!S.planBatch(k, "tomato", 5, "cellar").ok, "tomatoes don't go in the root cellar");
+  const r = L.startBatch(k, pot.id, 20, "cellar"); ok(r.ok, "cellar batch starts"); k.time.min = 600; L.tick(k, 600);
+  ok(k.pantry.some(p => p.loc === "cellar" && p.item === "potato"), "potatoes land in the root cellar");
+  // freeze dryer
+  const app = L.addPantry(k, { item: "apple", name: "Apple", bucket: "fruit", qty: 30, price: 1.8, keep: 20, home: true, crop: "apple" });
+  pl = S.planBatch(k, "apple", 10, "freezedry"); ok(!pl.ok && pl.missing.some(x => /freeze dryer/.test(x)), "freeze-drying needs the machine");
+  const fd = placeFree(k, "freezedryer"); ok(!!fd, "a freeze dryer can be placed"); k.supplies = k.supplies || {}; k.supplies.mylar = 10;
+  pl = S.planBatch(k, "apple", 10, "freezedry"); ok(pl.ok && pl.out.keep > 3000 && pl.waitHrs >= 30 && pl.power > 0, "freeze-dried apples keep for years, take a day and a half and use power");
+  L.startBatch(k, app.id, 10, "freezedry"); L.tick(k, 3 * 1440); const fdr = k.pantry.find(p => p.form === "freezedried");
+  ok(!!fdr && fdr.price > 5, "freeze-dried food is light and worth more per pound ($" + (fdr ? fdr.price.toFixed(2) : "?") + "/lb)");
+  Business.ensure(k); ok(Business.catOf(fdr) === "cottage", "freeze-dried produce sells under cottage food rules");
+  // smokehouse
+  const meat = L.addPantry(k, { item: "carcass_pig", name: "Pork (cut and wrapped)", bucket: "meat", qty: 12, price: 5, keep: 180, home: true, loc: "freezer", form: "frozen" });
+  pl = S.planBatch(k, "carcass_pig", 8, "smoke"); ok(!pl.ok && pl.missing.some(x => /smokehouse/.test(x)), "smoking needs a smokehouse");
+  placeFree(k, "smokehouse"); pl = S.planBatch(k, "carcass_pig", 8, "smoke"); ok(pl.ok && pl.waitHrs >= 7 * 24, "curing takes about a week before the smoke");
+  ok(!S.planBatch(k, "tomato", 5, "smoke").ok, "only meat gets cured and smoked");
+  L.startBatch(k, meat.id, 8, "smoke"); L.tick(k, 9 * 1440); ok(k.pantry.some(p => p.form === "smoked"), "smoked pork comes out of the smokehouse");
+}
+
+// ---------- Build 6.1: heritage breeds that raise their own young ----------
+{
+  let f = farm("2027-03-01"); const pen = placeFree(f, "pigpen"); pen.animals = { heritagepig: 2 }; L.initObj(f, pen); L.ensure(f);
+  ok(pen.herd && pen.herd.length === 2 && pen.herd.every(h => h.sex === "f"), "heritage sows arrive as named animals");
+  const bm = Herd.buyMale(f, pen); ok(bm.ok !== false && pen.herd.some(h => h.sex === "m"), "you can buy a boar"); pen.breed = true;
+  let born = false; for (let d = 0; d < 260 && !born; d++) { L.tick(f, 1440); born = pen.herd.some(h => Herd.isYoung(f, h)); }
+  ok(born, "sows farrow piglets (" + pen.herd.filter(h => Herd.isYoung(f, h)).length + ")");
+  let g = farm("2027-04-01"); const coop = placeFree(g, "coop"); coop.animals = { heritageturkey: 4 }; L.initObj(g, coop); L.ensure(g); Herd.buyMale(g, coop); coop.breed = true;
+  L.tick(g, 20 * 1440); ok(g.pantry.some(p => p.item === "turkeyEggs") || (g.stats.year.eggs || 0) > 0, "heritage turkey hens lay eggs");
+  let poults = false; for (let d = 0; d < 150 && !poults; d++) { L.tick(g, 1440); poults = coop.herd.some(h => Herd.isYoung(g, h)); } ok(poults, "a broody turkey hen hatches poults");
+}
+
+// ---------- Build 6.1: fishing and hive splits ----------
+{
+  let f = farm("2027-05-10"); const pond = placeFree(f, "pond"); pond.animals = { catfish: 80 }; L.initObj(f, pond); Outdoors.ensure(f);
+  const me = f.household.members[0]; f.time.min = 360;
+  ok(Outdoors.biteChance(f, me, "pond", 390) > Outdoors.biteChance(f, me, "pond", 780), "fish bite better at dawn than midday");
+  let caught = 0, tries = 0; for (let i = 0; i < 30; i++) caught += Outdoors.fishFor(f, me, "pond", 60, pond, 390).length;
+  ok(caught > 3 && pond.animals.catfish < 80 || caught > 3, "an hour at a stocked pond catches fish (" + caught + " in 30 tries)");
+  const gf = Outdoors.goFish(f, me, pond, 60); ok(gf.ok, "you can go fishing at the pond");
+  me.autopilot = true; L.tick(f, 4 * 60); ok(gf.task.done, "the fishing trip at the pond finishes");
+  ok(!Outdoors.planTrip(f, me).ok, "the lake needs a fishing license"); Outdoors.buyLicense(f); const tr = Outdoors.planTrip(f, me); ok(tr.ok, "with a license, plan a lake trip");
+  while (f.time.day < tr.day) L.tick(f, 60); f.time.min = 280; L.tick(f, 90); ok(me.mode === "offsite" || me.where === "away", "off to the lake for the morning");
+  L.tick(f, 8 * 60); ok(f.out.trip == null || f.out.trip.done, "back from the lake");
+  Business.ensure(f); ok(Business.catOf({ home: true, bucket: "meat", item: "fish_bass" }) === "fish" && !Business.where(f, "fish").stand, "wild fish can't be sold");
+  ok(!!Sim.meatFood("fish_bluegill") && Keeping.methodsFor(Sim.meatFood("fish_bluegill")).indexOf("smoke") >= 0, "fish fillets can be smoked");
+  // bees
+  let b = farm("2027-04-05"); const hive = placeFree(b, "beehive"); hive.animals = { bee: 1 }; L.initObj(b, hive); hive.a.born = -400; b.chores.split = { who: "nobody" };
+  let crowd = false; for (let d = 0; d < 70 && !crowd; d++) { L.tick(b, 1440); crowd = b.tasks.some(t => t.type === "split" && !t.done); }
+  ok(crowd, "a strong hive gets crowded in spring and needs splitting");
+  const hive2 = placeFree(b, "beehive"); hive2.animals = {}; const sp = b.tasks.find(t => t.type === "split" && !t.done); sp.who = "any"; L.queueTask(b, b.household.members[0], sp); L.tick(b, 600);
+  ok(sp.done && hive2.animals.bee === 1, "splitting fills the empty hive with a new colony");
+  let c = farm("2027-04-05"); const h3 = placeFree(c, "beehive"); h3.animals = { bee: 1 }; L.initObj(c, h3); h3.a.born = -400; c.chores.split = { who: "nobody" };
+  let sw = false; for (let d = 0; d < 90 && !sw; d++) { c.tasks.forEach(t => { if (t.type === "split") t.by = "x"; }); L.tick(c, 1440); sw = !!(h3.a.bees && h3.a.bees.swarmed); } ok(sw, "left alone, the crowded hive swarms");
+}
+
+// ---------- Build 6.1: fun things and projects ----------
+{
+  let f = farm("2027-12-04"); const me = f.household.members[0];
+  const h0 = L.homeScore(f); const pit = placeFree(f, "firepit"); placeFree(f, "swingset"); ok(L.homeScore(f) > h0, "outdoor fun makes the place nicer to live");
+  ok(L.homeActionNear(f, pit.x, pit.z, 6).kind === "fire", "standing by the fire pit offers a fire");
+  f.time.min = 700; ok(!Pastimes.canFun(f, me, "fire").ok, "the fire pit is for evenings"); f.time.min = 1150; f.weather.rain = false;
+  const wp = placeFree(f, "woodpile"); wp.split = 1; const r = Pastimes.doFun(f, me, "fire"); ok(r.ok && wp.split < 1 && me.moods.some(x => x.id === "fireside"), "an evening by the fire lifts morale and burns a little wood");
+  ok(!Pastimes.check(f, "bookshelf").ok, "woodworking needs a workbench"); placeFree(f, "workbench");
+  ok(Pastimes.check(f, "bookshelf").ok, "with a workbench, build a bookshelf");
+  const m0 = f.money, pr = Pastimes.start(f, "bookshelf", me.id); ok(pr.ok && f.money < m0 && pr.task.assignTo === me.id, "starting a project buys materials and hands it to someone");
+  f.time.min = 480; for (let d = 0; d < 6 && !pr.task.done; d++) L.tick(f, 1440); ok(pr.task.done && (f.decorBonus || 0) > 0 && f.stats.year.saved > 0, "the finished bookshelf saves money and makes home nicer");
+  ok(!Pastimes.check(f, "knit").ok, "knitting needs your own wool"); ok(!Pastimes.check(f, "quilt").ok, "quilting needs a craft table");
+  placeFree(f, "craftcorner"); const q = Pastimes.start(f, "soap", null); ok(q.ok, "soap gets made on the kitchen stove"); for (let d = 0; d < 4 && !q.task.done; d++) L.tick(f, 1440);
+  ok(f.pantry.some(p => p.item === "soap") , "handmade soap goes in storage"); Business.ensure(f); ok(Business.catOf(f.pantry.find(p => p.item === "soap")) === "goods", "crafts sell with no food license");
+  const sh = Pastimes.start(f, "sharpen", me.id); for (let d = 0; d < 4 && !sh.task.done; d++) L.tick(f, 1440); ok(f.toolBoost && f.toolBoost.v > 0, "sharp tools speed up garden work");
+  const tw = { type: "weed", objId: f.objects.find(o => o.crop).id }; ok(L.hookList.eff.some(fn => fn(f, me, tw) === 1 + f.toolBoost.v), "sharp tools count in work speed");
+  f.seedOrders = {}; const sv = Pastimes.start(f, "seedsave", me.id); for (let d = 0; d < 3 && !sv.task.done; d++) L.tick(f, 1440); const so = L.seedOrder(f); ok(so.saveOff > 0, "saved seed makes the next order cheaper");
+  let k = farm("2027-07-01"); const ps = placeFree(k, "pottingshed"); ok(!!ps && D.items.pottingshed.growLights, "a potting shed has grow lights for seed starting");
+  ok(D.items.hoophouse.protect && D.items.chickenchalet.cap > D.items.coop.cap && D.items.bigbarn.hay > D.items.barn.hay, "bigger buildings hold more");
+}
+
+// ---------- Build 6.1: GPS lot measuring math ----------
+{
+  const G = require("../src/locate.js"), dLat = 100 / 364000, dLon = 100 / (364000 * Math.cos(37.2 * Math.PI / 180));
+  const pts = [{ lat: 37.2, lon: -93.3 }, { lat: 37.2, lon: -93.3 + dLon }, { lat: 37.2 + dLat, lon: -93.3 + dLon }, { lat: 37.2 + dLat, lon: -93.3 }];
+  const ft = G.toFeet(pts), area = G.area(ft); ok(Math.abs(area - 10000) < 400, "four GPS corners 100 ft apart make about 10,000 sq ft (" + Math.round(area) + ")");
+  ok(ft[2][1] < ft[1][1], "north is up on the blueprint");
+  const shuffled = G.order([ft[0], ft[2], ft[1], ft[3]]); ok(Math.abs(G.area(shuffled) - area) < 1, "corners get put in order around the edge");
+  const av = G.average([{ lat: 1, lon: 1, acc: 5 }, { lat: 1.001, lon: 1, acc: 50 }, { lat: 1, lon: 1, acc: 6 }]); ok(Math.abs(av.lat - 1) < 0.0005, "a bad GPS reading gets thrown out");
+  ok(G.metersToFeet(400) === 1312, "elevation converts from meters to feet");
 }
 console.log(`${pass} passed, ${fail} failed`); process.exitCode = fail ? 1 : 0;
