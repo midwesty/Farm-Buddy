@@ -484,12 +484,15 @@ var Life = (function () {
     if (m.farmUsed < L.farmBudget(m) && st.time.min >= 360 && st.time.min < 1260) return "farm";
     return "free";
   }
+  var curSt = null; // the farm being simulated right now (for walking paths)
   function moveToward(m, p, ft) {
+    if (L.route && curSt) return L.route(curSt, m, p, ft);
     var dx = p.x - m.pos.x, dz = p.z - m.pos.z, d = Math.hypot(dx, dz);
     if (d <= ft) { m.pos.x = p.x; m.pos.z = p.z; return true; }
     m.pos.x += dx / d * ft; m.pos.z += dz / d * ft; m.facing = Math.atan2(dx, dz); return false;
   }
   function personMinute(st, m, evs) {
+    curSt = st;
     var mode = desiredMode(st, m), n = m.needs;
     var wasMode = m.mode; m.mode = mode;
     if (mode !== "farm" && m.task) { var ot = st.tasks.find(function (t) { return t.id === m.task; }); if (ot && !ot.done) ot.by = null; m.task = null; }

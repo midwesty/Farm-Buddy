@@ -185,6 +185,10 @@ ok(Sim.fmt.years(Infinity) === "Never", "never payback");
   const code = boot.match(/var CODE = \[([^\]]*)\]/)[1].match(/"([^"]+)"/g).map(s => s.slice(1, -1));
   ok(code.every(n => fs.existsSync(path.join(__dirname, "..", "src", n + ".js"))), "every code file in boot.js exists");
 }
+{ // every code file at least parses (a broken file stops the whole game from loading)
+  const fs = require("fs"), path = require("path"), dir = path.join(__dirname, "..", "src");
+  fs.readdirSync(dir).filter(f => f.endsWith(".js")).forEach(f => { let okk = true, msg = ""; try { new Function(fs.readFileSync(path.join(dir, f), "utf8")); } catch (e) { okk = false; msg = e.message; } ok(okk, "src/" + f + " parses " + msg); });
+}
 console.log(`${pass} passed, ${fail} failed`);
 if (typeof module !== "undefined" && require.main !== module) module.exports = { pass, fail };
 process.exitCode = fail ? 1 : 0;

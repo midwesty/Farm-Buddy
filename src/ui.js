@@ -37,7 +37,12 @@
     live: {},
     show: function (msg, o) {
       o = o || {}; var type = o.type || "info", key = o.key || msg, st = App.st;
-      if (st) { st.log.push({ t: Date.now(), type: type, msg: msg }); if (st.log.length > 300) st.log.splice(0, st.log.length - 300); bumpLog(); }
+      if (st) {
+        var lastL = st.log[st.log.length - 1]; // the same message again just counts up instead of piling on
+        if (lastL && lastL.msg === msg) { lastL.n = (lastL.n || 1) + 1; lastL.t = Date.now(); } else st.log.push({ t: Date.now(), type: type, msg: msg });
+        if (st.log.length > 300) st.log.splice(0, st.log.length - 300); bumpLog(type);
+      }
+      if (o.quiet) return; // routine news: it's in the log, no pop-up
       if (st && !st.settings.toasts && type !== "bad") return;
       var icon = { info: "• ", good: "✓ ", warn: "! ", bad: "✗ " }[type] || "";
       var ex = Toast.live[key];
@@ -51,7 +56,7 @@
     }
   };
   var unseen = 0;
-  function bumpLog() { if (App.sheet === "log") { renderSheet(); return; } unseen++; var c = $("#logcount"); c.textContent = unseen > 99 ? "99+" : unseen; c.style.display = "block"; }
+  function bumpLog(type) { if (App.sheet === "log") { renderSheet(); return; } if (type !== "warn" && type !== "bad") return; unseen++; /* the bell only counts things worth a look */ var c = $("#logcount"); c.textContent = unseen > 99 ? "99+" : unseen; c.style.display = "block"; }
 
   // ---------- tips ----------
   var Tip = App.Tip = {
@@ -382,6 +387,7 @@
     h += '<h3>Numbers</h3><div class="row"><label>Units' + sel("set.units", s.units, [["imperial", "Imperial (lb, ft, gal)"], ["metric", "Metric (kg, m, L)"]]) + '</label><label>Value of an hour of your time ($)<input type="number" min="0" step="1" data-bind="set.laborRate" value="' + s.laborRate + '"></label></div>';
     h += '<div class="row"><label>Animal processing' + sel("set.processing", s.processing, [["pay", "Pay a processor"], ["diy", "Do it yourself"]]) + "</label></div>";
     var onoff = function (k) { return s[k] === false ? "off" : "on"; };
+    h += '<div class="row"><label>Messages' + sel("set.chatter", s.chatter || "normal", [["all", "Show everything"], ["normal", "Skip routine news when the clock is sped up"], ["quiet", "Only warnings and decisions pop up"]]) + "</label></div>";
     h += '<h3>Challenge</h3><div class="row"><label>Animals can die' + sel("set.animalDeath", onoff("animalDeath"), [["on", "Yes (old age, sickness, predators)"], ["off", "No, they always pull through"]]) + '</label><label>Trouble' + sel("set.threat", s.threat || "normal", [["low", "Gentle"], ["normal", "Normal"], ["high", "Tough"]]) + "</label></div>" +
       '<div class="row"><label>Predators' + sel("set.predators", onoff("predators"), [["on", "On"], ["off", "Off"]]) + '</label><label>Garden pests' + sel("set.pests", onoff("pests"), [["on", "On"], ["off", "Off"]]) + "</label></div>" +
       '<p class="muted">Trouble sets how often animals get sick, predators come around and pests show up.</p>';
@@ -399,7 +405,7 @@
   SHEETS.log = function () {
     var st = App.st, f = App.logFilter, h = '<div class="row">' + [["all", "All"], ["info", "Info"], ["good", "Good"], ["warn", "Warnings"], ["bad", "Problems"]].map(function (x) { return '<span class="chip ' + (f === x[0] ? "on" : "") + '" data-cmd="logFilter" data-arg="' + x[0] + '">' + x[1] + "</span>"; }).join("") + "</div>";
     var rows = st.log.filter(function (l) { return f === "all" || l.type === f; }).slice().reverse();
-    h += rows.length ? "<table>" + rows.map(function (l) { return '<tr><td class="muted" style="white-space:nowrap">' + new Date(l.t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "</td><td>" + esc(l.msg) + "</td></tr>"; }).join("") + "</table>" : '<p class="muted">Nothing logged yet.</p>';
+    h += rows.length ? "<table>" + rows.map(function (l) { return '<tr><td class="muted" style="white-space:nowrap">' + new Date(l.t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "</td><td>" + esc(l.msg) + (l.n > 1 ? " <b>×" + l.n + "</b>" : "") + "</td></tr>"; }).join("") + "</table>" : '<p class="muted">Nothing logged yet.</p>';
     return { title: "Log", html: h };
   };
 

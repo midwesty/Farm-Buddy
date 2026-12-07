@@ -48,6 +48,11 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
 - **Freezers / powered items:** for now the whole lot has power; anything can go anywhere. Without a roof over it, a freezer warns, wears faster and can break. Carport / lean-to roof item. Power lines and a real grid → roadmap.
 - **Backups:** GitHub repo (Mat links GitHub at claude.ai → Settings → Connectors, starting with this project) so every build is pushed with history.
 
+## Build 4.1 — done (walking paths, quieter messages)
+- **Walking paths:** people walk around walls, buildings, beds and the fence, through doorways and the gate (2 ft grid, A* search, rebuilt when the layout changes).
+- **Messages:** a setting for how chatty the game is (everything / skip routine news when sped up (default) / only warnings and decisions). The bell only counts warnings and problems. A repeated message counts up (×3) instead of piling up in the log.
+- Tests now check that every code file parses, after a single stray comment stopped the game from loading in testing.
+
 ## Build 4 — done (animals in depth)
 **Mat's decisions:** breeding is a big part of the game. Processing is never graphic: the van takes animals and brings back packaged meat; doing it yourself happens inside a processing shed (with a feather plucker as its own machine), which shows it's working and then puts out a whole carcass like you'd buy. Cutting meat up in the kitchen can be shown. Animals, pets and people can get sick and die (not graphic), with a setting for whether animals can die. Predators and crop pests are part of it (thorough, balance later), with chores and later upgrades that prevent them. Pasture, hay, scraps and growing feed are gameplay.
 **Stage A, done: herds, breeding, milk.**

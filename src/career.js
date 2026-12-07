@@ -107,7 +107,12 @@
     if (!evs || !evs.length) return;
     var rebuild = {}, almanac = null, newInbox = false;
     evs.forEach(function (e) {
-      if (e.t === "toast") App.Toast.show(e.msg, { type: e.type, key: e.key, action: e.action ? function () { App.Cmd[e.action](); } : null });
+      if (e.t === "toast") {
+        // routine farm news (eggs collected, plants watered) can skip the pop-up and go straight to the log
+        var ch = st().settings.chatter || "normal", routine = (e.type === "good" || e.type === "info") && !e.action && !/birth|hatch|broody|lv|grown|well|vanback|proc|seeds|frostnip/.test(e.key || "");
+        var quiet = routine && (ch === "quiet" || (ch === "normal" && st().time.speed > 1));
+        App.Toast.show(e.msg, { type: e.type, key: e.key, quiet: quiet, action: e.action ? function () { App.Cmd[e.action](); } : null });
+      }
       else if (e.t === "log") { st().log.push({ t: Date.now(), type: e.type || "info", msg: e.msg }); }
       else if (e.t === "obj") rebuild[e.id] = 1;
       else if (e.t === "inbox") { newInbox = true; App.Toast.show(e.msg + ". Tap to decide.", { type: "warn", key: "inbox", action: function () { App.openSheet("attention"); } }); }
