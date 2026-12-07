@@ -3,7 +3,7 @@
 // any pen or bed, or the Phone button in first person. Everything can be assigned from here.
 var Phone = (function () {
   var App = window.App, D = window.FB_DATA, SH = App.SHEETS, Cmd = App.Cmd;
-  var P = { tab: "crew", forId: null };
+  var P = { tab: "crew", forId: null, extra: {} }; // other modules add tabs to P.extra (Sell)
   function st() { return App.st; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function money(v) { return Sim.fmt.money(v); }
@@ -17,9 +17,10 @@ var Phone = (function () {
   SH.phone = function () {
     var s = st(); if (!s || s.mode !== "career") return { title: "Phone", html: '<p class="muted">The farm phone works in a career game.</p>' };
     Crew.ensure(s);
-    var tabs = [["crew", "Crew"], ["jobs", "Jobs"], ["schedule", "Schedule"], ["hire", "Hire"], ["gear", "Gear"]];
+    var tabs = [["crew", "Crew"], ["jobs", "Jobs"], ["schedule", "Schedule"], ["hire", "Hire"], ["gear", "Gear"]].concat(Object.keys(P.extra).map(function (k) { return [k, P.extra[k].name]; }));
     var h = '<div class="row tabs" role="tablist">' + tabs.map(function (t) { return '<button class="chip ' + (P.tab === t[0] ? "on" : "") + '" role="tab" aria-selected="' + (P.tab === t[0]) + '" data-cmd="phoneTab" data-arg="' + t[0] + '">' + t[1] + "</button>"; }).join("") + "</div>";
-    h += ({ crew: crewTab, jobs: jobsTab, schedule: schedTab, hire: hireTab, gear: gearTab })[P.tab](s);
+    var fn = ({ crew: crewTab, jobs: jobsTab, schedule: schedTab, hire: hireTab, gear: gearTab })[P.tab] || (P.extra[P.tab] && P.extra[P.tab].render) || crewTab;
+    h += fn(s);
     return { title: "Phone", html: h };
   };
 

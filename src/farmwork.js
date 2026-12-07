@@ -105,7 +105,7 @@ var Farmwork = (function () {
   L.on("daily", function (st, evs) {
     (st.vanBack || []).forEach(function (j) {
       if (j.done || st.time.day < j.day) return; j.done = true; var fz = hasFreezer(st);
-      L.addPantry(st, { item: "meat_mixed", name: "Packaged meat (" + j.label + ")", bucket: "meat", qty: j.lb, price: D.products.meatLb.price * 1.3, keep: fz ? D.keepProducts.meatFrozen : D.keepProducts.meat, home: true, loc: fz ? "freezer" : "fridge", form: fz ? "frozen" : "fresh" });
+      L.addPantry(st, { item: "meat_mixed", name: "Packaged meat (" + j.label + ")", proc: "inspected", bucket: "meat", qty: j.lb, price: D.products.meatLb.price * 1.3, keep: fz ? D.keepProducts.meatFrozen : D.keepProducts.meat, home: true, loc: fz ? "freezer" : "fridge", form: fz ? "frozen" : "fresh" });
       _.addStat(st, "harvestLb", j.lb);
       _.ev(evs, { t: "toast", type: "good", msg: "The processor dropped off " + Math.round(j.lb) + " lb of packaged meat (" + j.label + ").", key: "vanback" });
     });

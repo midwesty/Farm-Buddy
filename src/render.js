@@ -579,6 +579,23 @@ var R = (function () {
   });
   REC.bed48 = REC.bed412 = REC.row420 = REC.bed;
   REC.freezer7 = REC.freezer15 = REC.freezer20 = REC.freezer;
+  REC.salesfreezer = REC.freezer;
+  // roadside farm stand: a little roofed counter, crates of produce, a chalkboard sign and the honor box
+  REC.farmstand = function (g, o, w, d) {
+    var wood = 0xa4744a, dark = 0x7a5232;
+    for (var x = -1; x <= 1; x += 2) for (var z = -1; z <= 1; z += 2) P(g, G.box(0.3, z > 0 ? 6.2 : 7, 0.3, 0.03), dark, x * (w / 2 - 0.3), z > 0 ? 3.1 : 3.5, z * (d / 2 - 0.3));
+    P(g, G.box(w, 0.25, d * 0.8, 0.04), wood, 0, 3, d * 0.05); P(g, G.box(w - 0.4, 2.6, 0.15, 0.03), 0xc98f5c, 0, 1.6, d * 0.45);
+    P(g, G.box(w + 0.8, 0.25, d + 1.2, 0.05), 0xb8443a, 0, 6.9, 0.2, { rx: -0.18 });
+    for (var i = 0; i < 4; i++) P(g, G.box(w + 0.82, 0.05, 0.3, 0), 0xf3ead8, 0, 7.04, -d / 2 + 0.1 + i * (d + 1.2) / 4 + 0.3, { ol: false, rx: -0.18 });
+    var crop = [0xd94a36, 0x6fae3e, 0xf2b632, 0x8e4fa3, 0xe7783a];
+    for (var c = 0; c < 4; c++) {
+      var cx = -w / 2 + 0.9 + c * (w - 1.8) / 3; P(g, G.box(1.3, 0.6, 1.3, 0.03), 0xd9b483, cx, 3.45, 0.2);
+      for (var k = 0; k < 5; k++) P(g, G.sph(0.22, 7), crop[(c + k) % 5], cx + (k % 3 - 1) * 0.35, 3.85, 0.2 + (k > 2 ? 0.3 : -0.2), { ol: false });
+    }
+    P(g, G.box(0.9, 0.6, 0.6, 0.05), 0x6a8c5a, w / 2 - 0.8, 3.45, -d * 0.2); P(g, G.box(0.4, 0.05, 0.08, 0), 0x222222, w / 2 - 0.8, 3.76, -d * 0.2, { ol: false });
+    P(g, G.box(2.6, 1.6, 0.15, 0.04), 0x2f3b33, -w / 2 + 1.6, 5.2, d / 2 + 0.05); P(g, G.box(2.2, 0.08, 0.02, 0), 0xf3ead8, -w / 2 + 1.6, 5.5, d / 2 + 0.14, { ol: false }); P(g, G.box(1.6, 0.08, 0.02, 0), 0xf3ead8, -w / 2 + 1.5, 5.1, d / 2 + 0.14, { ol: false });
+  };
+
   REC.solar4 = REC.solar;
   Rn.recipeTypes = function () { return Object.keys(REC); };
 

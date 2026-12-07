@@ -1,5 +1,5 @@
 // Life sim tests: node test/life_test.js
-global.FB_DATA = require("../src/loaddata.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js"); global.Herd = require("../src/animals.js"); global.Threats = require("../src/threats.js"); global.Farmwork = require("../src/farmwork.js"); global.Paths = require("../src/paths.js"); global.Crew = require("../src/crew.js");
+global.FB_DATA = require("../src/loaddata.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js"); global.Herd = require("../src/animals.js"); global.Threats = require("../src/threats.js"); global.Farmwork = require("../src/farmwork.js"); global.Paths = require("../src/paths.js"); global.Crew = require("../src/crew.js"); global.Business = require("../src/business.js");
 const S = Sim, L = Life, D = FB_DATA;
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };
 function placeFree(st, type) { for (let z = -60; z <= 60; z += 4) for (let x = -60; x <= 60; x += 4) { const r = S.addObject(st, { type, x, z, rot: 0 }); if (r.ok) return r.obj; } return null; }
@@ -283,4 +283,57 @@ let hq = farm(); const s1 = L.homeScore(hq); const hrx = Sim.room(hq, "living");
   // gear
   let q = farm("2027-01-12"); const qc = q.objects.find(o => o.type === "coop"); q.weather.low = 10; q.time.min = 400; q.tasks = []; Crew.buyPenGear(q, qc, "heatedwater"); L.genTasks(q); ok(!q.tasks.some(t => t.type === "ice" && t.objId === qc.id), "a heated waterer ends the ice chore");
   const tw = { type: "weed", objId: q.objects.find(o => o.crop).id }; const before = L.hookList.eff.reduce((x, fn) => fn(q, q.household.members[0], tw) || x, 1); Crew.buyTool(q, "wheelhoe"); const after = L.hookList.eff.reduce((x, fn) => fn(q, q.household.members[0], tw) || x, 1); ok(after > before, "a wheel hoe speeds up weeding"); }
+
+// ---------- Build 6: business ----------
+{
+  const Bz = Business;
+  let g = farm("2027-07-10"); Bz.ensure(g);
+  const egg = L.addPantry(g, { item: "eggs", name: "Eggs", bucket: "eggs", qty: 120, price: D.bucketPrice.eggs, keep: 30, home: true });
+  const tom = L.addPantry(g, { item: "tomato", name: "Tomato", bucket: "veg", qty: 60, price: 2, keep: 7, home: true, crop: "tomato" });
+  ok(Bz.catOf(egg) === "eggs" && Bz.catOf(tom) === "produce", "eggs and produce are their own simple categories");
+  ok(Bz.where(g, "produce").stand && !Bz.where(g, "produce").market, "produce sells at a stand with no license; the market needs one");
+  ok(!Bz.where(g, "cottage").stand, "jams need the cottage food registration");
+  ok(!Bz.where(g, "lowacid").stand && !Bz.where(g, "uninspected").stand && !Bz.where(g, "dairyMade").stand, "pressure-canned food, home-butchered red meat and homemade cheese never sell");
+  ok(Bz.catOf({ home: true, bucket: "meat", item: "carcass_broiler", form: "frozen" }) === "poultryExempt" && Bz.catOf({ home: true, bucket: "meat", item: "carcass_pig" }) === "uninspected" && Bz.catOf({ home: true, bucket: "meat", item: "meat_mixed", proc: "inspected" }) === "inspected", "meat rules depend on who processed it");
+  ok(Bz.catOf({ home: true, bucket: "veg", form: "canned", can: "pc" }) === "lowacid" && Bz.catOf({ home: true, bucket: "fruit", form: "canned", can: "wb" }) === "cottage", "canned goods split by acid");
+  ok(Bz.catOf({ home: false, bucket: "veg" }) === null && Bz.catOf({ home: true, bucket: "veg", safety: "unsafe" }) === "unsafe", "store food and unsafe jars never sell");
+  const aug = Bz.price(g, tom, "stand"); g.startDate = "2027-01-10"; const jan = Bz.price(g, tom, "stand"); g.startDate = "2027-07-10";
+  ok(jan > aug, "tomatoes are cheaper in summer ($" + aug + " vs $" + jan + " in January)");
+  ok(Bz.forSale(g, "stand").length === 0, "nothing sells until you mark it");
+  g.biz.sell.Eggs = true; g.biz.sell.Tomato = true;
+  const fs = Bz.forSale(g, "stand"); ok(fs.length === 2, "marked products show up for sale");
+  const eggRow = fs.find(r => r.p.item === "eggs"); ok(eggRow.avail < 120, "the family keeps a week of eggs first (" + eggRow.avail.toFixed(0) + " of 120 for sale)");
+  ok(eggRow.unit.name === "dozen" && eggRow.price >= 3, "eggs sell by the dozen ($" + eggRow.price + ")");
+  // gifts
+  const gr = Bz.gift(g); ok(gr.ok && gr.worth > 0, "you can give extras to the neighbors (" + (gr.text || gr.reason) + ")");
+  ok(!Bz.gift(g).ok, "gifts have a cooldown"); ok(g.biz.rep > D.rep.start, "gifts build goodwill");
+  // farm stand
+  const stand = placeFree(g, "farmstand"); ok(!!stand, "a farm stand can be placed");
+  g.time.min = 420; L.genTasks(g); ok(g.tasks.some(t => t.type === "stand"), "someone restocks the stand in the morning");
+  const s0 = g.stats.year.sales || 0; L.tick(g, 13 * 60); ok((g.stats.year.sales || 0) > s0, "the honor box takes in money ($" + ((g.stats.year.sales || 0) - s0).toFixed(2) + ")");
+  // licenses and the market
+  ok(!Bz.buyLicense(g, "market").ok, "the market wants insurance first");
+  ok(Bz.buyLicense(g, "insurance").ok && Bz.buyLicense(g, "market").ok, "insurance, then a market spot");
+  ok(Bz.where(g, "produce").market, "now produce can go to the market");
+  L.addPantry(g, { item: "tomato", name: "Tomato", bucket: "veg", qty: 80, price: 2, keep: 7, home: true, crop: "tomato" });
+  L.addPantry(g, { item: "eggs", name: "Eggs", bucket: "eggs", qty: 120, price: D.bucketPrice.eggs, keep: 30, home: true });
+  while (L.weekday(g) !== 6) L.tick(g, 1440);
+  g.time.min = 300; const before = g.biz.totals.market || 0; L.tick(g, 60 * 3);
+  const seller = g.biz.mkt && L.person(g, g.biz.mkt.who); ok(!!seller, "someone heads to the market on Saturday");
+  L.tick(g, 60 * 2); if (seller) ok(seller.mode === "offsite" || seller.where === "away", "the seller is away at the market");
+  L.tick(g, 60 * 6); ok((g.biz.totals.market || 0) > before, "the market brings in sales ($" + ((g.biz.totals.market || 0) - before).toFixed(0) + ")"); ok(g.biz.mkt.done, "the market day wraps up");
+  ok(!g.tasks.some(t => t.type === "market" && !t.done), "no market job left hanging");
+  // grocers need licenses and a reputation
+  let h = farm("2027-06-02"); Bz.ensure(h); ok(!Bz.sign(h, "coop").ok, "grocers need a business license and insurance");
+  Bz.buyLicense(h, "business"); Bz.buyLicense(h, "insurance"); h.biz.rep = 50; ok(Bz.sign(h, "coop").ok, "with licenses and a reputation, the co-op signs on");
+  h.biz.sell.Lettuce = true; h.biz.sell.Eggs = true; L.addPantry(h, { item: "lettuce", name: "Lettuce", bucket: "veg", qty: 50, price: 2.5, keep: 10, home: true, crop: "lettuce" }); L.addPantry(h, { item: "eggs", name: "Eggs", bucket: "eggs", qty: 200, price: D.bucketPrice.eggs, keep: 30, home: true });
+  while (L.weekday(h) !== 3) L.tick(h, 1440); h.time.min = 420; L.tick(h, 60 * 6);
+  ok((h.biz.totals.wholesale || 0) > 0, "Wednesday deliveries get paid ($" + (h.biz.totals.wholesale || 0).toFixed(0) + ")");
+  // CSA
+  let c = farm("2027-02-01"); Bz.ensure(c); ok(!Bz.setCsaTarget(c, 10).ok, "a CSA needs a business license"); Bz.buyLicense(c, "business"); c.biz.rep = 60; Bz.setCsaTarget(c, 8);
+  L.tick(c, 60 * 1440); ok(c.biz.csa.members > 0 && (c.biz.totals.csa || 0) > 0, "CSA members sign up and pay up front (" + c.biz.csa.members + ")");
+  ok(Bz.csaWeek(c) === -1, "no boxes before mid-May"); c.startDate = "2027-04-01"; c.time.day = 0; c.time.day = 50; ok(Bz.csaWeek(c) >= 0, "boxes go out in season (week " + Bz.csaWeek(c) + ")");
+  // the neighbor's favor and the year rollover
+  let y = farm("2027-12-20"); Bz.ensure(y); Bz.buyLicense(y, "cottage"); const m1 = y.money; L.tick(y, 14 * 1440); ok(Bz.has(y, "cottage") && y.money < m1, "licenses renew on January 1");
+}
 console.log(`${pass} passed, ${fail} failed`); process.exitCode = fail ? 1 : 0;

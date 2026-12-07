@@ -1,0 +1,310 @@
+{
+ "saleCats": {
+  "produce": {
+   "name": "Fresh produce",
+   "ok": "always",
+   "premium": 1.25,
+   "unit": "lb",
+   "note": "Fruits and vegetables you grew can be sold almost anywhere."
+  },
+  "eggs": {
+   "name": "Eggs",
+   "ok": "always",
+   "premium": 1.5,
+   "unit": "dozen",
+   "perUnit": 12,
+   "note": "Small flocks can usually sell eggs direct. Keep them clean and cool; some states want them candled and labeled."
+  },
+  "honey": {
+   "name": "Honey",
+   "ok": "always",
+   "premium": 1.0,
+   "unit": "lb",
+   "note": "Small beekeepers can usually sell honey direct."
+  },
+  "cottage": {
+   "name": "Jams, pickles, dried goods",
+   "ok": "cottage",
+   "premium": 3.0,
+   "unit": "jar",
+   "note": "Cottage food laws let you sell high-acid canned goods (jam, jelly, pickles, canned fruit), dried herbs and similar from home. Most states require a label and some a registration."
+  },
+  "lowacid": {
+   "name": "Pressure-canned food",
+   "ok": "never",
+   "note": "Low-acid canned goods (beans, corn, meat, broth) can't be sold under cottage food laws. They need a licensed commercial kitchen."
+  },
+  "inspected": {
+   "name": "Processor-packaged meat",
+   "ok": "meat",
+   "premium": 1.6,
+   "unit": "lb",
+   "note": "Meat cut and wrapped at an inspected processor can be sold with a business license and a freezer for sales."
+  },
+  "poultryExempt": {
+   "name": "Home-processed poultry",
+   "ok": "business",
+   "premium": 1.2,
+   "unit": "lb",
+   "limit": 1000,
+   "note": "Many states follow the federal small-producer exemption: up to 1,000 birds a year processed on the farm can be sold direct to customers."
+  },
+  "uninspected": {
+   "name": "Home-processed red meat",
+   "ok": "never",
+   "note": "Red meat processed at home can't be sold. It's for your table (or a processor's)."
+  },
+  "rawmilk": {
+   "name": "Raw milk",
+   "ok": "farmgate",
+   "premium": 2.0,
+   "unit": "gal",
+   "note": "Raw milk rules vary a lot by state. Some allow sales at the farm only, some none at all. Here it's farm stand only."
+  },
+  "dairyMade": {
+   "name": "Homemade cheese, butter, yogurt",
+   "ok": "never",
+   "note": "Dairy products need a licensed dairy facility to be sold."
+  },
+  "unsafe": {
+   "name": "Unsafe or questionable",
+   "ok": "never",
+   "note": "Never sold."
+  },
+  "preserved": {
+   "name": "Frozen or other preserved food",
+   "ok": "cottage",
+   "premium": 1.4,
+   "unit": "lb",
+   "note": "Frozen produce and similar falls under cottage food rules in many states."
+  },
+  "goods": {
+   "name": "Wool, fiber and crafts",
+   "ok": "always",
+   "premium": 1.0,
+   "unit": "lb",
+   "note": "Fiber and non-food goods have no food rules."
+  }
+ },
+ "licenses": {
+  "cottage": {
+   "name": "Cottage food registration",
+   "cost": 50,
+   "yearly": true,
+   "note": "Lets you sell jams, pickles, canned fruit and dried goods with a proper label. Varies by state; some charge nothing."
+  },
+  "market": {
+   "name": "Farmers market vendor spot (season)",
+   "cost": 150,
+   "yearly": true,
+   "needs": [
+    "insurance"
+   ],
+   "note": "A season spot at the Saturday market. Plus a booth fee each market day."
+  },
+  "business": {
+   "name": "Business license (LLC or sole proprietor)",
+   "cost": 100,
+   "yearly": true,
+   "note": "Needed for a CSA, selling to grocers and restaurants, and selling meat or home-processed poultry."
+  },
+  "insurance": {
+   "name": "Product liability insurance",
+   "cost": 350,
+   "yearly": true,
+   "note": "Most markets, grocers and restaurants require it. Covers you if someone gets sick from what you sold."
+  },
+  "meat": {
+   "name": "Meat sales (freezer + labels, with a business license)",
+   "cost": 120,
+   "yearly": true,
+   "needs": [
+    "business",
+    "insurance"
+   ],
+   "note": "Lets you sell processor-packaged meat from a dedicated freezer."
+  }
+ },
+ "channels": {
+  "stand": {
+   "name": "Farm stand with an honor box",
+   "item": "farmstand",
+   "mult": 1.0,
+   "visitors": [
+    4,
+    10
+   ],
+   "spend": [
+    1,
+    3
+   ],
+   "theft": 0.02,
+   "closedBelowF": 28
+  },
+  "market": {
+   "name": "Saturday farmers market",
+   "mult": 1.15,
+   "day": 6,
+   "start": 420,
+   "end": 720,
+   "boothFee": 25,
+   "visitors": [
+    40,
+    90
+   ],
+   "travelMin": 40,
+   "months": [
+    5,
+    10
+   ]
+  },
+  "wholesale": {
+   "name": "Grocers and restaurants",
+   "mult": 0.6,
+   "day": 3,
+   "start": 540,
+   "end": 660,
+   "dropAfterMisses": 3
+  },
+  "csa": {
+   "name": "CSA (weekly farm share)",
+   "boxValue": 25,
+   "weeks": 20,
+   "signupMonths": [
+    1,
+    4
+   ],
+   "start": "05-15",
+   "packDay": 4,
+   "packMinPerBox": 6
+  }
+ },
+ "season": {
+  "peak": 0.8,
+  "shoulder": 1.1,
+  "winter": 1.25
+ },
+ "giftFavors": [
+  {
+   "id": "pie",
+   "msg": "The neighbors brought over a pie to say thanks.",
+   "mood": "neighborly"
+  },
+  {
+   "id": "help",
+   "msg": "A neighbor came by and helped with chores for a couple hours.",
+   "help": 120
+  },
+  {
+   "id": "eggs",
+   "msg": "A neighbor dropped off a dozen eggs from their hens.",
+   "item": "eggs",
+   "qty": 12
+  },
+  {
+   "id": "tool",
+   "msg": "A neighbor lent you their tiller for the season.",
+   "tool": "tiller"
+  },
+  {
+   "id": "tip",
+   "msg": "A neighbor told their friends about your produce. More people will stop at the stand.",
+   "rep": 5
+  },
+  {
+   "id": "advice",
+   "msg": "An old-timer down the road shared some hard-won gardening tips.",
+   "xp": "gardening"
+  }
+ ],
+ "accounts": [
+  {
+   "id": "bistro",
+   "name": "Corner Bistro",
+   "kind": "restaurant",
+   "wants": [
+    "tomato",
+    "basil",
+    "lettuce",
+    "pepper",
+    "zucchini",
+    "herbs"
+   ],
+   "lbWeek": [
+    6,
+    15
+   ]
+  },
+  {
+   "id": "coop",
+   "name": "Main Street Food Co-op",
+   "kind": "grocer",
+   "wants": [
+    "lettuce",
+    "kale",
+    "carrot",
+    "tomato",
+    "potato",
+    "onion",
+    "eggs",
+    "strawberry",
+    "apple"
+   ],
+   "lbWeek": [
+    10,
+    30
+   ]
+  },
+  {
+   "id": "diner",
+   "name": "Route 66 Diner",
+   "kind": "restaurant",
+   "wants": [
+    "eggs",
+    "potato",
+    "onion",
+    "tomato",
+    "greenbean"
+   ],
+   "lbWeek": [
+    8,
+    20
+   ]
+  },
+  {
+   "id": "bakery",
+   "name": "Sunrise Bakery",
+   "kind": "bakery",
+   "wants": [
+    "eggs",
+    "strawberry",
+    "blueberry",
+    "raspberry",
+    "apple",
+    "pumpkin"
+   ],
+   "lbWeek": [
+    5,
+    12
+   ]
+  }
+ ],
+ "rep": {
+  "start": 30,
+  "missedDelivery": -6,
+  "goodSale": 0.4,
+  "badFood": -15,
+  "gift": 1.5
+ },
+ "note": "Food sales rules vary by state and change. The game uses common patterns so you can see how it works; check your state's agriculture department before selling for real.",
+ "truck": {
+  "name": "Used pickup truck",
+  "cost": 6500,
+  "rentDay": 45,
+  "note": "Market days and deliveries need a vehicle. Without one, you rent a van each trip."
+ },
+ "keepDays": 7,
+ "csaMax": 40,
+ "giftEvery": 3,
+ "standPrices": "Stand prices are what the honor box asks. The market gets a bit more, grocers and restaurants a lot less."
+}

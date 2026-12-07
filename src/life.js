@@ -160,7 +160,7 @@ var Life = (function () {
     var ex = st.pantry.find(function (p) { return p.item === it.item && p.spoil === spoil && p.home === it.home && p.loc === loc && p.form === form && p.label === label; });
     if (ex) { ex.qty += it.qty; ex.vol = (ex.vol || 0) + vol; if (it.contN) ex.contN = (ex.contN || 0) + it.contN; return ex; }
     var row = { id: "p" + (st.nextId++), item: it.item, name: label, bucket: it.bucket, qty: it.qty, price: it.price, spoil: spoil, quality: it.quality || 80, home: it.home !== false,
-      unit: it.bucket === "eggs" ? "each" : it.bucket === "dairy" ? "gal" : "lb", loc: loc, form: form, vol: vol, cont: it.cont || null, contN: it.contN || 0, crop: it.crop || (D.crops[it.item] ? it.item : null), safety: it.safety || "safe", worry: it.worry || null };
+      unit: it.bucket === "eggs" ? "each" : it.bucket === "dairy" ? "gal" : "lb", loc: loc, form: form, vol: vol, cont: it.cont || null, contN: it.contN || 0, crop: it.crop || (D.crops[it.item] ? it.item : null), safety: it.safety || "safe", worry: it.worry || null, can: it.can || null, proc: it.proc || null };
     st.pantry.push(row); return row;
   }
   L.addPantry = addPantry;
@@ -220,6 +220,7 @@ var Life = (function () {
     st.tasks.push(t); return t;
   }
   L.addTask = addTask;
+  L.TASK_PRI = TASK_PRI;
   function genTasks(st) {
     var cl = S.climate(st), doy = L.doy(st), rain = st.weather && st.weather.rain, inSeason = doy >= cl.lastFrost - 14 && doy <= cl.firstFrost;
     st.objects.forEach(function (o) {
@@ -409,7 +410,7 @@ var Life = (function () {
     var p = t.plan, o = p.out, c = D.crops[p.crop];
     st.money -= p.power || 0;
     var res = { item: o.item || p.crop, label: o.label, name: o.label, bucket: p.bucket, qty: o.qty, price: o.price || (o.form === "dried" ? p.price / (D.dryYield[c.cat] || 0.12) : p.price), keep: o.keep, quality: o.quality + (m ? ({ beginner: -6, novice: -2, competent: 2, expert: 5 })[levelOf(m.xp.preserving || 0)] : 0),
-      home: true, loc: o.loc, form: o.form, cuft: o.cuft, cont: o.cont, contN: o.contN, crop: p.crop, safety: o.safety, worry: o.worry };
+      home: true, loc: o.loc, form: o.form, cuft: o.cuft, cont: o.cont, contN: o.contN, crop: p.crop, safety: o.safety, worry: o.worry, can: o.form === "canned" ? (o.lowAcid ? "pc" : "wb") : (p.method || null) };
     if (o.jars) { // some jars don't seal: those go in the fridge to eat soon
       var bad = 0; for (var j = 0; j < o.jars; j++) if (rng(st) < (o.sealFail || 0)) bad++;
       if (bad) {

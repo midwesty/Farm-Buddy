@@ -160,12 +160,23 @@ const shots = path.join(__dirname, "shots", MODE); fs.mkdirSync(shots, { recursi
     });
     console.log(vp.name, "processing yard:", JSON.stringify(yard));
     const phone = await page.evaluate(async () => {
-      const s = App.st; App.Cmd.phoneOpen(); const tabs = {}; for (const t of ["crew", "jobs", "schedule", "hire", "gear"]) { App.Cmd.phoneTab(t); await new Promise(f => setTimeout(f, 100)); tabs[t] = document.getElementById("sheet").innerHTML.length > 300; }
+      const s = App.st; App.Cmd.phoneOpen(); const tabs = {}; for (const t of ["crew", "jobs", "schedule", "hire", "gear", "sell"]) { App.Cmd.phoneTab(t); await new Promise(f => setTimeout(f, 100)); tabs[t] = document.getElementById("sheet").innerHTML.length > 300; }
       const c = Crew.candidates(s)[0]; App.Cmd.hire(c.id + ":commute"); App.Cmd.phoneTab("crew"); await new Promise(f => setTimeout(f, 200));
       return { tabs, hired: s.crew.length, inStrip: !!document.querySelector('#people [data-arg="' + s.crew[0].id + '"]') };
     });
     console.log(vp.name, "phone:", JSON.stringify(phone));
     await page.screenshot({ path: `${shots}/${vp.name}-21-phone.png` }); await page.evaluate(() => App.closeSheet());
+    const sell = await page.evaluate(async () => {
+      const s = App.st; Business.ensure(s); Life.addPantry(s, { item: "tomato", name: "Tomato", bucket: "veg", qty: 30, price: 2, keep: 7, home: true, crop: "tomato" });
+      App.Cmd.sellToggle("Tomato"); App.Cmd.bizLicense("insurance"); App.Cmd.bizLicense("cottage");
+      let stand = null; for (let z = -40; z <= 40 && !stand; z += 6) for (let x = -40; x <= 40 && !stand; x += 6) { const r = Sim.addObject(s, { type: "farmstand", x, z, rot: 0 }); if (r.ok) stand = r.obj; }
+      if (stand) { App.changed({ objs: true }); R.focusOn(stand.x, stand.z, 40); for (let i = 0; i < 30; i++) { R.frame(0.05, s); await new Promise(f => requestAnimationFrame(f)); } }
+      App.Cmd.sellTab(); await new Promise(f => setTimeout(f, 200)); const html = document.getElementById("sheet").innerHTML;
+      return { tab: /What to sell/.test(html) && /Farmers market|farmers market/.test(html), selling: !!s.biz.sell.Tomato, lic: Business.has(s, "insurance"), stand: !!stand, gift: Business.gift(s).ok };
+    });
+    console.log(vp.name, "sell:", JSON.stringify(sell));
+    await page.screenshot({ path: `${shots}/${vp.name}-22-sell.png` }); await page.evaluate(() => App.closeSheet());
+    await page.screenshot({ path: `${shots}/${vp.name}-23-stand.png` });
     await page.screenshot({ path: `${shots}/${vp.name}-20-yard.png` });
     await page.evaluate(() => { const d = document.querySelector("details.unsafe"); if (d) d.open = true; const hh = [...document.querySelectorAll("#sheet h3")].find(x => /Preserve/.test(x.textContent)); if (hh) hh.scrollIntoView(); });
     await page.screenshot({ path: `${shots}/${vp.name}-18-canning.png` }); await page.evaluate(() => App.closeSheet());

@@ -48,6 +48,17 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
 - **Freezers / powered items:** for now the whole lot has power; anything can go anywhere. Without a roof over it, a freezer warns, wears faster and can break. Carport / lean-to roof item. Power lines and a real grid → roadmap.
 - **Backups:** GitHub repo (Mat links GitHub at claude.ai → Settings → Connectors, starting with this project) so every build is pushed with history.
 
+## Build 6 — done (business: selling what the farm makes)
+**Mat's decisions:** start by giving extras to neighbors (goodwill, favors back) or a roadside stand with an honor box; the farmers market unlocks with a vendor spot and insurance. Food rules modeled simply by product type (rules vary by state). Fair prices that move with the season, plus reputation. Grocers, restaurants and a CSA now; national distribution later. You or anyone you assign sells; a market day is a half-day trip with a truck or rented van.
+- **Phone → Sell tab:** reputation, sales by channel, every homegrown product with where it can go and why not, a "Sell extras" switch (also on Pantry rows), and how many days of food the family keeps first (default a week).
+- **Food rules by type:** produce, eggs, honey and fiber sell anywhere. Jams, pickles, water-bath canned fruit, ferments and dried goods need the cottage food registration. Pressure-canned food, homemade cheese/butter/yogurt and home-butchered red meat never sell. Home-processed poultry sells direct with a business license (the small-producer exemption). Processor-packaged meat needs a meat sales license, insurance and a chest freezer for sales. Raw milk is farm-stand only. Unsafe or questionable jars and store-bought food never sell.
+- **Neighbors:** give extras every few days; goodwill raises reputation and neighbors sometimes return the favor (a pie, help with chores, a dozen eggs, a borrowed tiller, gardening tips, word of mouth).
+- **Farm stand** ($250, Build menu): restocked every morning (a 15-minute chore), shoppers by reputation, season and weather, money in the honor box (now and then it comes up short).
+- **Saturday farmers market** (May–Oct, 7–noon): someone free (or who you pick) loads the truck or a rented van ($45) and is away for the half day; booth fee $25; more shoppers and better prices; the seller's sales skill brings more customers.
+- **Grocers and restaurants:** a co-op, bistro, diner and bakery with weekly wants; Wednesday deliveries at about 60% of retail; three short deliveries and they drop you. Needs a business license, insurance and some reputation.
+- **CSA:** pick how many members to aim for; sign-ups January to April pay up front ($25 a box × 20 weeks); boxes packed Thursdays from mid-May; light boxes cost reputation and fewer members renew.
+- **Prices:** each product's value × a direct-sale premium × the season (tomatoes cheapest July–September, eggs cheapest in the spring flush) × quality. **Licenses** renew every January (optional). A used pickup ($6,500) ends van rentals.
+
 ## Build 5 — done (automation: the farm phone)
 **Mat's decisions:** a phone app instead of a clipboard, with scheduling and hiring tabs. Assign work from menus, lists or the map in all three views, without walking to the person. Hired help sits idle unless you or a manager gives them work. One manager by default (you, family or a hire), more as the crew grows. Family leaves for work and school, with holidays. Hired workers get the shift you pick, overnight included. Payroll is wages plus about 10% for taxes and insurance. A live-in farmhand (room and board, cheaper). All the chore gear.
 - **Phone** (rail button, person card, any pen or bed panel, and a 📱 button in first person):
@@ -156,7 +167,7 @@ Lot drawing (rectangle, draggable corners, add/remove corners, edge lengths, nor
 - **Career layer** (folded into the builds above and after): seasons, weather from the climate, events, skill XP, scenarios and difficulty dials, career ladders, "as built / as a goal" import from the tool.
 - **Build 4 — Animals deep.** Daily care, laying seasonality (shorter days, coop lights), processing flow, predators by region, feed grown vs bought.
 - ~~Build 5 — Automation~~ done.
-- **Build 6 — Business.** Selling ladder, wholesale vs retail, licence tiers, reputation, insurance.
+- ~~Build 6 — Business~~ done. Later: national distribution, regional prices, real rules by state.
 - **Build 7 — First person hands-on.** Picking, shucking, canning by hand, Schedule I-style.
 
 ## Known limits (next to address)

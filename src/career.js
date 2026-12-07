@@ -143,6 +143,7 @@
     if (y.groceries > 0.5) lines.push("Groceries cost " + money(y.groceries));
     if (y.feed > 0.5) lines.push("Animal feed cost " + money(y.feed));
     if (y.income > 0.5) lines.push("Paychecks brought in " + money(y.income));
+    if (y.sales > 0.5) lines.push("Farm sales brought in " + money(y.sales));
     if (y.spoiledLb > 0.05) lines.push(F.weight(y.spoiledLb, u) + " of food spoiled");
     var w = a.weather || {};
     App.modalPauses = true;
@@ -213,10 +214,10 @@
         '<div class="row"><button class="btn sm pri" data-cmd="pantryToss" data-arg="' + esc(p.name) + '">Toss it</button><button class="btn sm" data-cmd="pantryRisk" data-arg="' + esc(p.name) + '">Eat some anyway</button></div></div>';
       return '<div class="mcard"><div class="row" style="margin:0"><b style="flex:1">' + esc(p.name) + (p.home ? "" : ' <span class="muted">(store)</span>') + "</b><span>" + (p.bucket === "eggs" ? Math.round(p.qty) + " eggs" : p.bucket === "dairy" ? F.vol(p.qty, u) : F.weight(p.qty, u).replace(/^0 /, "<1 ")) + "</span></div>" +
         '<span class="muted">' + ({ fridge: "In the fridge", freezer: "In the freezer", dry: "In dry storage", counter: "On the counter" }[p.loc] || "") + " · quality " + Math.round(p.quality || 80) + " · " + (left > 900 ? "keeps a long time" : left <= 1 ? "oldest spoils by tomorrow" : left > 60 ? "keeps about " + Math.round(left / 30) + " more months" : "oldest keeps " + left + " more days") + "</span>" +
-        '<div class="row">' + [["first", "Eat first"], ["normal", "Normal"], ["save", "Save it"]].map(function (o) { return '<button class="chip ' + (pref === o[0] ? "on" : "") + '" data-cmd="eatPref" data-arg="' + p.item + ":" + o[0] + '" aria-pressed="' + (pref === o[0]) + '">' + o[1] + "</button>"; }).join("") + (p.home && p.form === "fresh" && D.crops[p.item] ? '<button class="btn sm" data-cmd="preserveThis" data-arg="' + p.id + '">Preserve</button>' : "") + "</div></div>";
+        '<div class="row">' + [["first", "Eat first"], ["normal", "Normal"], ["save", "Save it"]].map(function (o) { return '<button class="chip ' + (pref === o[0] ? "on" : "") + '" data-cmd="eatPref" data-arg="' + p.item + ":" + o[0] + '" aria-pressed="' + (pref === o[0]) + '">' + o[1] + "</button>"; }).join("") + (p.home && p.form === "fresh" && D.crops[p.item] ? '<button class="btn sm" data-cmd="preserveThis" data-arg="' + p.id + '">Preserve</button>' : "") + (p.home && window.Business ? (function () { var on = !!(s.biz && s.biz.sell[p.name]); return '<button class="chip ' + (on ? "on" : "") + '" data-cmd="sellToggle" data-arg="' + esc(p.name) + '" aria-pressed="' + on + '">Sell extras</button>'; })() : "") + "</div></div>";
     }).join("") : '<p class="muted">Nothing stored yet. Harvests, eggs and meat land here.</p>');
     var Y = s.stats.year;
-    h += "<h3>This year</h3><table>" + [["Homegrown food eaten (worth)", money(Y.saved)], ["Groceries bought", money(Y.groceries)], ["Animal feed", money(Y.feed)], ["Harvested", F.weight(Y.harvestLb, u)], ["Eggs", Math.round(Y.eggs)], ["Spoiled", F.weight(Y.spoiledLb, u)]].map(function (r) { return "<tr><td>" + r[0] + '</td><td class="n">' + r[1] + "</td></tr>"; }).join("") + "</table>";
+    h += "<h3>This year</h3><table>" + [["Homegrown food eaten (worth)", money(Y.saved)], ["Groceries bought", money(Y.groceries)], ["Animal feed", money(Y.feed)], ["Harvested", F.weight(Y.harvestLb, u)], ["Eggs", Math.round(Y.eggs)], ["Farm sales", money(Y.sales || 0)], ["Spoiled", F.weight(Y.spoiledLb, u)]].map(function (r) { return "<tr><td>" + r[0] + '</td><td class="n">' + r[1] + "</td></tr>"; }).join("") + "</table>";
     return { title: "Pantry", html: h };
   };
   SH.attention = function () {

@@ -643,7 +643,7 @@ var Sim = (function () {
       if (U.skipAcid && rec.acid) { if (safety === "safe") safety = "questionable"; worry.push("no added acid"); }
       if (U.reuseLids && safety === "safe") worry.push("reused lids often don't seal");
       var jc = D.jarCuft[size];
-      out = { form: "canned", loc: "dry", keep: D.canKeepDays, quality: 90, qty: lbs * 0.95, cont: js, contN: jars, jars: jars, jar: size, safety: safety, worry: worry, sealFail: U.reuseLids ? D.reusedLidFail : D.sealFail, recipe: rec.name, psi: psi, mins: mins, method: useWB ? "wb" : "pc" };
+      out = { form: "canned", lowAcid: !!lowAcid, loc: "dry", keep: D.canKeepDays, quality: 90, qty: lbs * 0.95, cont: js, contN: jars, jars: jars, jar: size, safety: safety, worry: worry, sealFail: U.reuseLids ? D.reusedLidFail : D.sealFail, recipe: rec.name, psi: psi, mins: mins, method: useWB ? "wb" : "pc" };
       out.cuft = jars * jc; power = loads * (useWB ? 1.5 : 2) * S.climate(st).elec * 1.5;
       if (!kit.cantools) step("(No jar lifter: grabbing hot jars with tongs and a towel)", jars * 0.3, "It works, but a jar lifter is safer and cheap.");
     }

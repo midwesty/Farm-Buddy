@@ -46,6 +46,8 @@
     "paddock": {"id":"paddock","name":"Paddock (fenced pasture)","cat":"animal","w":30,"d":40,"cost":450,"flat":true,"paddock":true,"resizable":true,"note":"Grass your grazers eat instead of bought feed. Two or more let you rotate so the grass recovers.","conf":"est"},
     "hayshed": {"id":"hayshed","name":"Hay shed (300 bales)","cat":"animal","w":12,"d":16,"cost":1400,"h":10,"shelter":true,"hay":300,"note":"Buy hay in summer when it's cheap and keep it dry for winter.","conf":"est"},
     "cabin": {"id":"cabin","name":"Farmhand cabin","cat":"misc","w":12,"d":14,"cost":9000,"h":10,"sleeps":1,"shelter":true,"cabin":true,"note":"A one-room cabin with a bed, so a live-in farmhand has their own place.","conf":"est"},
+    "farmstand": {"id":"farmstand","name":"Farm stand with honor box","cat":"misc","w":6,"d":3,"cost":250,"h":7,"stand":true,"note":"A roadside stand with a cash box. Stock it, and passers-by buy on the honor system.","conf":"est"},
+    "salesfreezer": {"id":"salesfreezer","name":"Chest freezer for sales","cat":"storage","w":4,"d":2.5,"cost":450,"cuft":15,"canInside":true,"needsRoof":true,"kwhYr":250,"salesFreezer":true,"note":"Meat for sale has to be kept in its own freezer.","conf":"est"},
     "woodpile": {"name":"Woodpile","cat":"misc","w":8,"d":3,"cost":0,"cordCap":2,"id":"woodpile","conf":"est"},
     "fridge": {"name":"Refrigerator","cat":"kitchen","w":3,"d":2.5,"cost":900,"inside":true,"wall":true,"kwhYr":450,"fridgeCuft":14,"cuft":4,"h":6,"note":"14 cu ft of fridge and a 4 cu ft freezer on top.","id":"fridge","conf":"est"},
     "range": {"name":"Range and oven","cat":"kitchen","w":2.5,"d":2.2,"cost":700,"inside":true,"wall":true,"burners":4,"oven":true,"h":3,"id":"range","conf":"est"},
