@@ -48,6 +48,21 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
 - **Freezers / powered items:** for now the whole lot has power; anything can go anywhere. Without a roof over it, a freezer warns, wears faster and can break. Carport / lean-to roof item. Power lines and a real grid → roadmap.
 - **Backups:** GitHub repo (Mat links GitHub at claude.ai → Settings → Connectors, starting with this project) so every build is pushed with history.
 
+## Build 7.1 — done (town: neighbors, county fair, growing up)
+- **Phone → Town tab.** Five neighbors with names, stories and friendship (stranger → neighbor → friend → close friend). Bring them something (♥ marks what they love); help when they stop by asking a favor; friendships fade if you never visit.
+- **What friends do:** June bakes and talks up your stand (reputation); Earl sells hay 20% cheaper; Rosa buys two dozen eggs a week for her taquería; Pete sharpens your tools twice a year; the Brooks teens pitch in when you're behind (close friends).
+- **County fair, August 10–16:** enter your best vegetable, fruit, canned goods, dozen eggs, honey and handcrafts ($5 a class). Judging on the 16th by quality plus skill: blue $50, red $25, white $10, reputation, a mood boost and a ribbon list.
+- **Growing up:** everyone has an age and a birthday. Kids become teens at 13 (and start helping), adults at 18, elders at 67. At 18 they choose: stay and farm (with a part-time town job) or head out into the world.
+
+## Build 7 — done (hands-on first person, gamepad, weather)
+**Mat's decisions:** ask "By hand / Quick" and remember per job; modest rewards (about 10–20%); animal processing stays off-screen; gamepad now (a tester couldn't use a controller); any order.
+- **Hands-on jobs** (walk up in first person and press Do job, or "by hand" on a bed/pen panel): pick only the ripe ones (or dig the good potatoes and leave the rotten), pull weeds not seedlings, water every dry patch, plant at the marked spacing, collect eggs (lift the broody hen). Faster by about 10–20%, better quality on the harvest, extra skill, a good mood.
+- **Kitchen stations** (Kitchen → Batches waiting → by hand): the stations follow the batch's real steps: wash; shuck, shell, snap, peel or cut; blanch and count the minutes; add the acid; fill jars to the headspace line (overfilling is a mistake); rims and lids; keep a rolling boil or hold the pressure gauge (a drop restarts the timing, as the tested guides say). Better quality and fewer failed seals.
+- **Fishing by hand** (pick the spot for the time of day, wait and set the hook, reel with the right tension or the line snaps), **splitting firewood** (easy rounds, then wedge-and-maul the knotty one), **milking by hand** (top, then down), and **running the market stall** yourself on market day (find what each customer wants and make the right change: more shoppers and reputation).
+- **No timers anywhere.** One-button mode does the next right thing with one press. Every spot has a spoken label. Settings: ask / always by hand / always quick.
+- **Gamepad:** standard controllers. First person: walk, look, A do job, X jump, RT sprint, Y phone. Overhead: pan, rotate, zoom, A picks what's under the center circle, X build menu. Menus: D-pad/stick moves between buttons, A presses, B back, LB/RB tabs. LB/RB time speed, Start pause, View changes view. Dead zone, look speed and invert in Settings, with the full button list.
+- **Weather events** (Settings: normal / wild / off): severe storms (flatten tall crops, power blips), hail (uncovered beds lose about half), heat waves (beds dry fast, hens lay less without shade and water), dry spells (no rain for weeks), blizzards (roads close: no commute or market) and cold snaps. A warning a day or two ahead, prep jobs (cover the beds, shade and water, bed down for the cold) and a forecast line in the almanac.
+
 ## Build 6.1 — done (the extras list)
 - **Freeze dryer** ($2,900): about 10 lb a load, a day and a half per cycle, uses power; food keeps for decades in mylar bags with oxygen absorbers; worth more per pound; sells under cottage food rules.
 - **Root cellar** ($4,500): new cold storage (80 cu ft, no power). Potatoes, carrots, parsnips, beets, turnips, cabbage, apples, pears and leeks keep 2–5 months.
@@ -189,7 +204,7 @@ Lot drawing (rectangle, draggable corners, add/remove corners, edge lengths, nor
 - New rooms you draw don't get a doorway automatically (a tip reminds you).
 - People in Career walk in straight lines, so they can still cut through walls; only first person collides (pathfinding comes with automation).
 - Blanch times, prep minutes and freezer life are from common home-freezing guidance and need checking against the USDA/NCHFP tables in the data pass.
-- Weather is daily rain/frost/temperature from statewide averages; no storms, heat waves or droughts yet.
+- Weather comes from statewide averages; events (storms, hail, heat, blizzards) are by month, not yet by region.
 - Animal health, predators, and breeding are not simulated yet (Build 4).
 - Employees, managers and the priority grid come with automation (Build 5).
 

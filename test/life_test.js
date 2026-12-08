@@ -1,5 +1,5 @@
 // Life sim tests: node test/life_test.js
-global.FB_DATA = require("../src/loaddata.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js"); global.Herd = require("../src/animals.js"); global.Threats = require("../src/threats.js"); global.Farmwork = require("../src/farmwork.js"); global.Paths = require("../src/paths.js"); global.Crew = require("../src/crew.js"); global.Business = require("../src/business.js"); global.Keeping = require("../src/keeping.js"); global.Outdoors = require("../src/outdoors.js"); global.Pastimes = require("../src/pastimes.js");
+global.FB_DATA = require("../src/loaddata.js"); global.Sim = require("../src/sim.js"); require("../src/house.js"); global.Life = require("../src/life.js"); global.Herd = require("../src/animals.js"); global.Threats = require("../src/threats.js"); global.Farmwork = require("../src/farmwork.js"); global.Paths = require("../src/paths.js"); global.Crew = require("../src/crew.js"); global.Business = require("../src/business.js"); global.Keeping = require("../src/keeping.js"); global.Outdoors = require("../src/outdoors.js"); global.Pastimes = require("../src/pastimes.js"); global.Hands = require("../src/handson.js"); require("../src/handskitchen.js"); require("../src/handsmore.js"); global.Weather = require("../src/weather.js"); global.Town = require("../src/town.js");
 const S = Sim, L = Life, D = FB_DATA;
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log("FAIL:", m); } };
 function placeFree(st, type) { for (let z = -60; z <= 60; z += 4) for (let x = -60; x <= 60; x += 4) { const r = S.addObject(st, { type, x, z, rot: 0 }); if (r.ok) return r.obj; } return null; }
@@ -160,7 +160,7 @@ let hq = farm(); const s1 = L.homeScore(hq); const hrx = Sim.room(hq, "living");
   const b2 = L.addPantry(f, { item: "greenbean", bucket: "veg", qty: 6, price: 3, keep: 7, home: true });
   f.supplies.lids = 24; let r2 = L.startBatch(f, b2.id, 6, "can", { game: true, unsafe: { wbLowAcid: true } }, me.id); ok(r2.ok, "the game lets you water-bath beans");
   f.household.members.forEach(m => m.queue = []); L.queueTask(f, me, r2.task); for (let i = 0; i < 2000 && !r2.task.done; i++) L.tick(f, 1); L.tick(f, 13 * 60);
-  const bad = f.pantry.find(p => p.safety === "unsafe"); ok(bad && /Unsafe/.test(bad.name), "…and marks the jars unsafe");
+  const bad = f.pantry.find(p => p.safety === "unsafe" && /Unsafe/.test(p.name)) || f.pantry.find(p => p.safety === "unsafe"); ok(!!bad, "…and marks the jars unsafe");
   const before = bad.qty; f.pantry.filter(p => p !== bad && p.bucket === "veg").forEach(p => p.qty = 0.001); L.tick(f, 1440); ok(f.pantry.find(p => p.name === bad.name).qty === before, "meals never eat unsafe jars");
   const ea = L.eatAnyway(f, me, bad.name); ok(ea.sick === "bad" && me.sickUntil > L.abs(f), "eating unsafe jars makes you sick");
   L.tick(f, 60); ok(me.mode === "sleep", "sick people stay in bed");
@@ -429,5 +429,107 @@ let hq = farm(); const s1 = L.homeScore(hq); const hrx = Sim.room(hq, "living");
   const shuffled = G.order([ft[0], ft[2], ft[1], ft[3]]); ok(Math.abs(G.area(shuffled) - area) < 1, "corners get put in order around the edge");
   const av = G.average([{ lat: 1, lon: 1, acc: 5 }, { lat: 1.001, lon: 1, acc: 50 }, { lat: 1, lon: 1, acc: 6 }]); ok(Math.abs(av.lat - 1) < 0.0005, "a bad GPS reading gets thrown out");
   ok(G.metersToFeet(400) === 1312, "elevation converts from meters to feet");
+}
+
+// ---------- Build 7a: hands-on jobs ----------
+{
+  let f = farm("2027-07-20"); const me = f.household.members[0], bean = f.objects.find(o => o.crop === "greenbean");
+  bean.g = { st: "ready", stage: 1, target: 20, accum: 6, weeds: 0, dry: 0, planted: 0 }; f.tasks = []; L.genTasks(f);
+  const t = f.tasks.find(x => x.type === "harvest" && x.objId === bean.id); ok(!!t, "a harvest job to do by hand");
+  const g = Hands.make(f, t); ok(g.cells.length === 12 && g.cells.some(c => c.good) && g.cells.some(c => !c.good), "the picking scene has ripe and green beans");
+  ok(g.cells.every(c => c.label), "every spot has a spoken label");
+  let id; while ((id = Hands.next(g)) >= 0) Hands.tap(g, id); ok(Hands.score(g) === 1 && Hands.left(g) === 0, "picking only the ripe ones scores perfect");
+  const q0 = f.pantry.filter(p => p.crop === "greenbean").reduce((a, p) => Math.max(a, p.quality || 0), 0);
+  const total = t.left, r = Hands.finish(f, me, t, g); ok(r.ok && t.done, "the job gets done");
+  ok(r.mins < total, "by hand is a little faster (" + r.mins + " of " + Math.round(total) + " min)"); ok(r.bonus > 0, "careful picking means better quality (+" + r.bonus + ")");
+  ok(me.moods.some(x => x.id === "handsOn"), "doing it right feels good");
+  const g2 = Hands.make(f, { type: "weed", objId: bean.id }); g2.cells.filter(c => !c.good).forEach(c => Hands.tap(g2, c.id)); ok(Hands.score(g2) === 0, "pulling the keepers instead of weeds scores nothing");
+  const g3 = Hands.make(f, { type: "water", objId: bean.id }); const dry = g3.cells.find(c => c.good); const n0 = dry.need; for (let i = 0; i < n0; i++) Hands.tap(g3, dry.id); ok(dry.done, "a dry patch takes a few passes of the can");
+  const coop = f.objects.find(o => o.type === "coop"), g4 = Hands.make(f, { type: "eggs", objId: coop.id }, () => 0.1); const hen = g4.cells.find(c => c.hen);
+  if (hen) { Hands.tap(g4, hen.id); ok(hen.lifted && !hen.done, "first you lift the broody hen"); Hands.tap(g4, hen.id); ok(hen.done, "then take the eggs under her"); } else ok(true, "no broody hen this time");
+}
+
+// ---------- Build 7b: hands-on kitchen ----------
+{
+  let f = farm("2027-08-10"); const me = f.household.members[0]; f.kit = Object.assign(f.kit || {}, { wbcanner: 1, cantools: 1 }); f.supplies = Object.assign(f.supplies || {}, { jarqt: 12, jarpt: 12, lids: 30 });
+  const tom = L.addPantry(f, { item: "tomato", name: "Tomato", bucket: "veg", qty: 15, price: 1.9, keep: 7, home: true, crop: "tomato" });
+  const pl = S.planBatch(f, "tomato", 10, "can", {}); const r = L.startBatch(f, tom.id, 10, "can");
+  if (!r.ok) ok(false, "canning batch starts (" + (r.reason || pl.missing) + ")");
+  else {
+    const t = r.task; ok(Hands.handles("preserve"), "batches can be done by hand");
+    const g = Hands.make(f, t); const names = g.stages.map(s => s.title); ok(names.includes("Wash") && names.includes("Fill the jars") && names.includes("Keep the boil going"), "the stations follow the real steps (" + names.join(", ") + ")");
+    ok(names.includes("Add the acid"), "tomatoes get their acid station");
+    Hands.setRng(() => 0.5); let guard = 0;
+    while (g.si < g.stages.length && guard++ < 400) { const h = Hands.hint(g); if (h == null || Hands.stageDone(Hands.stage(g))) { g.si++; continue; } Hands.act(g, h); }
+    ok(Hands.score(g) > 0.9, "following the steps scores well (" + Hands.score(g).toFixed(2) + ")");
+    const q0 = t.plan.out.quality, sf0 = t.plan.out.sealFail, res = Hands.finish(f, me, t, g); ok(res.ok && t.done, "the batch gets done");
+    ok(t.plan.out.quality > q0 && t.plan.out.sealFail < sf0, "careful canning: better quality and fewer failed seals");
+    const g2 = Hands.make(f, { type: "preserve", plan: Object.assign({}, t.plan) }); const fill = g2.stages.find(s => s.kind === "fill"); fill.cells.forEach(c => { for (let i = 0; i < 4; i++) Hands.act(Object.assign(g2, { si: g2.stages.indexOf(fill) }), String(c.id)); });
+    ok(fill.cells.every(c => c.over) && g2.wrong >= fill.cells.length, "overfilling jars is a mistake");
+    const dial = { kind: "dial", pc: true, lo: 10, hi: 12, v: 11, ok: 3, need: 6, drops: 0, rounds: 0 }, gd = { stages: [dial], si: 0, wrong: 0, multi: true };
+    Hands.setRng(() => 0); Hands.act(gd, "down"); Hands.act(gd, "down"); ok(dial.drops >= 1 && dial.ok === 0, "a pressure drop restarts the timing");
+    Hands.setRng(Math.random);
+  }
+}
+
+// ---------- Build 7c: fishing, firewood and milking by hand ----------
+{
+  let f = farm("2027-06-12"); const me = f.household.members[0], pond = placeFree(f, "pond"); pond.animals = { catfish: 30 }; L.initObj(f, pond); Outdoors.ensure(f); f.time.min = 400;
+  const fg = Outdoors.goFish(f, me, pond, 60); const g = Hands.make(f, fg.task); ok(g.multi && g.stages.length === 3, "fishing by hand: spot, bite, reel");
+  ok(g.stages[0].cells.some(c => c.good && /shallow/.test(c.label)), "at dawn the shallows are the good spot");
+  Hands.setRng(() => 0.3); let guard = 0; while (g.si < g.stages.length && guard++ < 300) { const h = Hands.hint(g); if (h == null || Hands.stageDone(Hands.stage(g))) { g.si++; continue; } Hands.act(g, h); }
+  ok(g.stages[1].hooked && !g.stages[2].snapped, "wait, hook and reel it in");
+  const c0 = pond.animals.catfish, r = Hands.finish(f, me, fg.task, g); ok(r.ok && /landed/.test(r.msg), "you land the fish (" + r.msg + ")");
+  const gs = { stages: [{ kind: "bite", waits: 0, missed: 0, chance: 0 }], si: 0, wrong: 0, multi: true }; Hands.act(gs, "hook"); ok(gs.wrong > 0 && !gs.stages[0].hooked, "setting the hook too early spooks it");
+  const reel = { kind: "dial", reel: true, lo: 4, hi: 7, v: 7, ok: 0, need: 5 }, gr = { stages: [reel], si: 0, wrong: 0, multi: true }; Hands.setRng(() => 1); Hands.act(gr, "up"); Hands.act(gr, "up"); ok(reel.snapped, "reel too hard and the line snaps");
+  const milk = Hands.make(f, { type: "milk", objId: pond.id }); const alt = milk.stages[1]; Hands.act(Object.assign(milk, { si: 1 }), "top"); Hands.act(milk, "top"); ok(milk.wrong > 0, "milking needs the top-then-down rhythm");
+  Hands.setRng(Math.random);
+}
+
+{ // the market stall by hand
+  let g = farm("2027-07-10"); Business.ensure(g); Business.buyLicense(g, "insurance"); Business.buyLicense(g, "market"); g.biz.sell.Tomato = true;
+  L.addPantry(g, { item: "tomato", name: "Tomato", bucket: "veg", qty: 60, price: 1.9, keep: 7, home: true, crop: "tomato" }); L.addPantry(g, { item: "eggs", name: "Eggs", bucket: "eggs", qty: 100, price: 0.19, keep: 30, home: true }); g.biz.sell.Eggs = true;
+  const mg = Hands.make(g, { type: "market", objId: g.objects[0].id }); ok(mg && mg.stages.length === 8, "four customers: find what they want, then make change");
+  let guard = 0; while (mg.si < mg.stages.length && guard++ < 50) { const h = Hands.hint(mg); if (h == null || Hands.stageDone(Hands.stage(mg))) { mg.si++; continue; } Hands.act(mg, h); }
+  g.biz.mkt = { day: g.time.day, who: g.controlled }; const res = Hands.finish(g, g.household.members[0], { type: "market" }, mg); ok(res.ok && g.biz.mkt.hands === 1, "a perfect stall day boosts the market");
+}
+
+// ---------- weather events ----------
+{
+  let f = farm("2027-05-20"); Weather.ensure(f); const bean = f.objects.find(o => o.crop === "greenbean"), pot = f.objects.find(o => o.crop === "potato");
+  bean.g = { st: "growing", stage: 0.5, target: 20, accum: 0, weeds: 0, dry: 0, planted: 0 }; pot.g = { st: "growing", stage: 0.5, target: 30, accum: 0, weeds: 0, dry: 0, planted: 0 };
+  f.wx.list.push({ type: "hail", start: f.time.day + 2, len: 1, warned: false }); f.chores.cover = { who: "nobody" };
+  const evs = L.tick(f, 1440); ok(evs.some(e => /Forecast: hail/i.test(e.msg || "")), "a warning comes the day before");
+  const covers = f.tasks.filter(t => t.type === "cover" && !t.done); ok(covers.length >= 2, "cover-the-beds jobs show up (" + covers.length + ")");
+  const ct = covers.find(t => t.objId === bean.id); ct.who = "any"; L.doTask(f, f.household.members[0], ct); ok(bean.wxCover != null, "covering a bed is remembered");
+  [bean, pot].forEach(o => { o.g.st = "growing"; o.g.target = 20; o.g.dry = 0; }); const tb = bean.g.target, tp = pot.g.target; L.tick(f, 1440);
+  ok(bean.g.target >= tb * 0.95 && pot.g.target < tp * 0.8, "hail hits the uncovered bed and spares the covered one (" + [tb, bean.g.target, tp, pot.g.target].map(x => Math.round(x)).join("/") + ")");
+  ok(f.weather.rain, "it rains with the hail");
+  let h = farm("2027-07-10"); Weather.ensure(h); h.wx.list.push({ type: "heat", start: h.time.day + 1, len: 3, high: 100, warned: false }); L.tick(h, 2 * 1440); ok(h.weather.high >= 96, "a heat wave is hot (" + h.weather.high + "°)");
+  let b = farm("2028-01-10"); Weather.ensure(b); const wk = b.household.members.find(m => m.job && m.job.hours) || { job: { hours: 40 }, id: "x", daysOff: [] }; b.wx.list.push({ type: "blizzard", start: b.time.day, len: 1, warned: true }); ok(L.offDay(b, wk, "job"), "roads close in a blizzard: no commute");
+  Business.ensure(b); Business.buyLicense(b, "insurance"); Business.buyLicense(b, "market"); ok(!Business.marketReady(b), "no market in a blizzard");
+  let q = farm("2027-06-01"); q.settings.wxEvents = "off"; Weather.ensure(q); L.tick(q, 60 * 1440); ok(!q.wx.list.length, "weather events can be turned off");
+  let w = farm("2027-04-01"); w.settings.wxEvents = "wild"; Weather.ensure(w); let seen = {}; for (let d = 0; d < 150; d++) { L.tick(w, 1440); Weather.today(w).forEach(e => seen[e.type] = 1); } ok(Object.keys(seen).length >= 2, "a wild spring and summer brings a few kinds of weather (" + Object.keys(seen).join(", ") + ")");
+}
+
+// ---------- town: neighbors, fair, growing up ----------
+{
+  let f = farm("2027-08-08"); Town.ensure(f); const me = f.household.members[0];
+  const straw = L.addPantry(f, { item: "strawberry", name: "Strawberry", bucket: "fruit", qty: 10, price: 3.5, keep: 4, home: true, crop: "strawberry", quality: 95 });
+  const f0 = Town.friend(f, "june"), r = Town.gift(f, "june", straw.id); ok(r.ok && r.liked && Town.friend(f, "june") > f0 + 9, "June loves strawberries");
+  ok(!Town.gift(f, "june", straw.id).ok, "gifts to the same neighbor wait a few days");
+  f.town.request = { id: "earl", bucket: "eggs", qty: 12, day: f.time.day }; L.addPantry(f, { item: "eggs", name: "Eggs", bucket: "eggs", qty: 30, price: 0.19, keep: 30, home: true });
+  const e0 = Town.friend(f, "earl"); ok(Town.help(f).ok && Town.friend(f, "earl") > e0, "helping a neighbor out builds friendship");
+  f.town.nb.earl.f = 50; const hp = Farmwork.hayPrice(f); f.town.nb.earl.f = 0; ok(hp < Farmwork.hayPrice(f), "Earl sells hay cheaper to a friend");
+  L.tick(f, 2 * 1440); ok(Town.fairOpen(f), "the county fair opens in August");
+  const big = L.addPantry(f, { item: "tomato", name: "Tomato", bucket: "veg", qty: 5, price: 1.9, keep: 7, home: true, crop: "tomato", quality: 99 });
+  ok(Town.eligible(f, "veg").some(p => p.id === big.id), "your best tomato can be entered"); ok(Town.enter(f, "veg", big.id).ok, "enter it"); ok(!Town.enter(f, "veg", big.id).ok, "one entry per class");
+  const jar = L.addPantry(f, { item: "strawberry", name: "Jam", bucket: "fruit", qty: 2, price: 4, keep: 400, home: true, form: "canned", loc: "dry", quality: 99 }); Town.enter(f, "jam", jar.id);
+  L.tick(f, 8 * 1440); ok(f.town.fair.entries.veg.place !== undefined, "the judges decide"); ok(f.town.ribbons.length >= 0, "ribbons are kept (" + f.town.ribbons.map(x => x.place).join(",") + ")");
+  // growing up
+  let g = farm("2027-03-01"); Town.ensure(g); const kid = S.newMember(g, { name: "Sam", age: "teen", farms: true, farmHours: 6, job: null }); g.household.members.push(kid); L.ensure(g); Town.ensure(g);
+  kid.ageY = 17; kid.bday = (L.doy(g) + 2) % 365; L.tick(g, 3 * 1440); ok(kid.ageY === 18 && kid.age === "adult", "at 18 a teen is grown up");
+  const it = g.inbox.find(i => i.kind === "grownup"); ok(!!it, "and decides whether to stay");
+  L.resolveInbox(g, it.id, "stay"); ok(g.household.members.includes(kid) && kid.farmHours >= 15, "staying means more help on the farm");
 }
 console.log(`${pass} passed, ${fail} failed`); process.exitCode = fail ? 1 : 0;

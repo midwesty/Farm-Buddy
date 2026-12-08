@@ -215,10 +215,10 @@ var Business = (function () {
         var t = token(st, "market"), seller = pickSeller(st, t, b.market.who, mFrom, mTo), stock = B.forSale(st, "market");
         if (!stock.length) { finishToken(st, "market"); evs.push({ t: "toast", type: "info", msg: "Nothing marked to sell, so nobody went to the market today.", key: "mkt" }); }
         else if (!seller) { finishToken(st, "market"); bumpRep(st, -2); evs.push({ t: "toast", type: "warn", msg: "Nobody was free to run the market stall today.", key: "mkt" }); }
-        else { var rent = trip(st); st.money -= M.boothFee; _.addStat(st, "fees", M.boothFee); b.mkt = { day: st.time.day, who: seller.id, from: hr * 60, to: mTo + 20, cost: rent + M.boothFee }; t.by = seller.id; evs.push({ t: "toast", type: "info", msg: seller.name + " loaded the " + (b.truck ? "truck" : "rented van") + " and headed to the farmers market.", key: "mkt" }); }
+        else { var rent = trip(st); st.money -= M.boothFee; _.addStat(st, "fees", M.boothFee); b.mkt = { day: st.time.day, who: seller.id, from: hr * 60, to: mTo + 20, cost: rent + M.boothFee }; t.by = seller.id; evs.push(seller.id === st.controlled ? { t: "toast", type: "info", msg: "Market day! You loaded the " + (b.truck ? "truck" : "rented van") + ". Tap to run the stall yourself (better sales), or let it run.", key: "mkt", action: "runStall" } : { t: "toast", type: "info", msg: seller.name + " loaded the " + (b.truck ? "truck" : "rented van") + " and headed to the farmers market.", key: "mkt" }); }
       }
       if (b.mkt && b.mkt.day === st.time.day && !b.mkt.done && min >= M.end + M.travelMin) {
-        var sm = L.person(st, b.mkt.who), w2 = st.weather && st.weather.rain ? 0.6 : 1, lv = sm ? Math.max(0, D.skillLevels.indexOf(L.levelOf((sm.xp && sm.xp.sales) || 0))) : 0, nn = Math.round(rint(st, M.visitors[0], M.visitors[1]) * repF(st) * w2 * (1 + 0.1 * lv));
+        var sm = L.person(st, b.mkt.who), w2 = st.weather && st.weather.rain ? 0.6 : 1, lv = sm ? Math.max(0, D.skillLevels.indexOf(L.levelOf((sm.xp && sm.xp.sales) || 0))) : 0, nn = Math.round(rint(st, M.visitors[0], M.visitors[1]) * repF(st) * w2 * (1 + 0.1 * lv) * (1 + 0.25 * (b.mkt.hands || 0))); if (b.mkt.hands) bumpRep(st, 2 * b.mkt.hands);
         var rr = shoppers(st, "market", nn); b.mkt.done = true; finishToken(st, "market");
         if (sm) { sm.xp.sales = (sm.xp.sales || 0) + 60; if (rr.money > 150) _.mood(st, sm, "bigSale"); }
         b.last.market = { day: st.time.day, money: rr.money, cost: b.mkt.cost, text: soldText(rr.sold), who: sm ? sm.name : "" };

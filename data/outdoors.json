@@ -145,5 +145,114 @@
   "nucPrice": 160,
   "swarmHoneyLoss": 0.5,
   "note": "A crowded colony in spring raises a new queen and half the bees fly off (a swarm). Splitting the hive first keeps them, and you get a second colony."
+ },
+ "wx": {
+  "events": {
+   "storm": {
+    "name": "Severe thunderstorm",
+    "months": [
+     4,
+     9
+    ],
+    "p": 0.035,
+    "len": 1,
+    "warn": 1,
+    "rain": true,
+    "tall": 0.2,
+    "outage": 0.3,
+    "prep": "cover",
+    "tip": "Stake tall crops and cover tender beds. Strong wind flattens corn and tomatoes."
+   },
+   "hail": {
+    "name": "Hail",
+    "months": [
+     4,
+     7
+    ],
+    "p": 0.012,
+    "len": 1,
+    "warn": 1,
+    "rain": true,
+    "hit": 0.45,
+    "prep": "cover",
+    "tip": "Cover beds with row cover or tarps. Hail shreds leaves and bruises fruit."
+   },
+   "heat": {
+    "name": "Heat wave",
+    "months": [
+     6,
+     8
+    ],
+    "p": 0.02,
+    "len": [
+     3,
+     6
+    ],
+    "warn": 2,
+    "high": [
+     96,
+     104
+    ],
+    "prep": "shade",
+    "tip": "Shade and extra water for animals; water beds every day. Chickens stop laying in hard heat."
+   },
+   "drought": {
+    "name": "Dry spell",
+    "months": [
+     7,
+     9
+    ],
+    "p": 0.01,
+    "len": [
+     12,
+     24
+    ],
+    "warn": 2,
+    "noRain": true,
+    "prep": null,
+    "tip": "No rain for weeks. Every bed without a sprinkler needs watering every day; rain barrels run dry."
+   },
+   "blizzard": {
+    "name": "Blizzard",
+    "months": [
+     12,
+     2
+    ],
+    "p": 0.015,
+    "len": [
+     1,
+     2
+    ],
+    "warn": 2,
+    "snow": true,
+    "coldOnly": true,
+    "prep": "bedding",
+    "tip": "Stock hay and firewood, add bedding, fill waterers. Roads close: no work commute or market."
+   },
+   "cold": {
+    "name": "Cold snap",
+    "months": [
+     11,
+     3
+    ],
+    "p": 0.02,
+    "len": [
+     2,
+     4
+    ],
+    "warn": 2,
+    "low": [
+     -10,
+     8
+    ],
+    "prep": "bedding",
+    "tip": "Bitter cold. Heated waterers help; animals need dry bedding and shelter from the wind."
+   }
+  },
+  "prepNames": {
+   "cover": "Cover the beds",
+   "shade": "Set up shade and extra water",
+   "bedding": "Bed down and batten the hatches"
+  }
  }
 }

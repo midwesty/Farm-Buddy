@@ -98,6 +98,7 @@
     App.changed({ sheet: App.sheet === "person" });
   }
   C.doHome = doHome;
+  C.quickJob = function (t, m) { var s = st(); if (m.autopilot) { Life.queueTask(s, m, t); } else { t.by = m.id; m.manualTask = t.id; } App.Toast.show("Working: " + D.taskNames[t.type].toLowerCase() + ". Stay close until it's done.", { type: "good", key: "act" }); };
   // radio: plays while the game is in career; louder when you're inside
   C.syncRadio = function () {
     var s = st(), want = s && isCareer() && Life.radioOn(s) ? D.radioStations.find(function (x) { return x.id === s.radio.station; }) : null;
@@ -149,7 +150,7 @@
     if (y.spoiledLb > 0.05) lines.push(F.weight(y.spoiledLb, u) + " of food spoiled");
     var w = a.weather || {};
     App.modalPauses = true;
-    App.modal('<div class="almanac"><h2>The Farm Buddy Almanac</h2><p class="muted">' + esc(a.date) + '</p><p class="wx">Today: ' + esc(w.label || "") + ", high " + w.high + "°, low " + w.low + "°" + (w.frost ? ". Frost tonight." : "") + "</p>" +
+    App.modal('<div class="almanac"><h2>The Farm Buddy Almanac</h2><p class="muted">' + esc(a.date) + '</p><p class="wx">Today: ' + esc(w.label || "") + ", high " + w.high + "°, low " + w.low + "°" + (w.frost ? ". Frost tonight." : "") + "</p>" + (window.Weather && Weather.forecastText(st()) ? '<p class="note"><b>Forecast:</b> ' + esc(Weather.forecastText(st())) + "</p>" : "") +
       "<h3>Yesterday</h3><ul>" + lines.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul>" +
       (a.attention.length ? "<h3>Needs attention</h3><ul>" + a.attention.slice(0, 5).map(function (x) { return "<li>" + esc(x.msg) + "</li>"; }).join("") + "</ul>" : "<p>Nothing needs you right now.</p>") +
       (a.tip ? '<p class="note"><b>Almanac tip:</b> ' + esc(a.tip) + "</p>" : "") +
@@ -233,6 +234,8 @@
           '<button class="btn sm" data-cmd="sickDo" data-arg="' + i.id + ':vet">Call the vet (' + money(Math.max(D.health.vetVisit, D.health.vetVisit + X.vet - D.health.vetVisit * 0.5)) + ", faster)</button>" +
           '<button class="btn sm" data-cmd="sickDo" data-arg="' + i.id + ':wait">Wait and watch</button></div>' + (X.die && Threats.deathsOn(s) ? '<span class="muted">Left alone, this can be fatal.</span>' : "") + "</div>";
       }
+      if (i.kind === "grownup") return '<div class="mcard"><b>' + esc(i.msg) + '</b><div class="row"><button class="btn sm pri" data-cmd="inbox" data-arg="' + i.id + ':stay">Stay and farm</button><button class="btn sm" data-cmd="inbox" data-arg="' + i.id + ':go">Head out into the world</button></div></div>';
+      if (!D.animals[i.animal]) return '<div class="mcard"><b>' + esc(i.msg || "") + "</b></div>";
       var a = D.animals[i.animal];
       return '<div class="mcard"><b>' + esc(a.name) + "</b>: " + i.head + " ready, about " + F.weight(i.meatLb, s.settings.units) + " of meat.<div class=\"row\">" +
         '<button class="btn sm pri" data-cmd="inbox" data-arg="' + i.id + ':pay">Pay a processor (' + money(i.fee) + ")</button>" +
@@ -445,8 +448,8 @@
       var best = null, bd = 14;
       s.objects.forEach(function (o) { var p = Life.taskPoint(s, o), d = Math.hypot(p.x - m.pos.x, p.z - m.pos.z); if (d < bd) { var t = s.tasks.find(function (x) { return x.objId === o.id && !x.done && Life.taskAllowed(s, m, x); }); if (t) { best = t; bd = d; } } });
       if (!best) { App.Toast.show("No job within reach. Walk up to a bed or coop that needs something.", { type: "info", key: "act" }); return; }
-      if (m.autopilot) { Life.queueTask(s, m, best); } else { best.by = m.id; m.manualTask = best.id; }
-      App.Toast.show("Working: " + D.taskNames[best.type].toLowerCase() + ". Stay close until it's done.", { type: "good", key: "act" });
+      if (window.Hands && Hands.offer(best, m)) return; // by hand, or ask
+      C.quickJob(best, m);
     },
     cfToggle: function (id) { var b = document.getElementById(id), on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); b.classList.toggle("on", on); },
     careerGo: function () {

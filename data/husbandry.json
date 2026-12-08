@@ -246,7 +246,7 @@
    "mName": "tom",
    "lifeYrs": 10,
    "prodYrs": 5,
-   "broody": 0.004,
+   "broody": 0.012,
    "clutch": [
     10,
     15

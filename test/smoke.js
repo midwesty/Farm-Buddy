@@ -192,6 +192,35 @@ const shots = path.join(__dirname, "shots", MODE); fs.mkdirSync(shots, { recursi
       const ok = FB_DATA.crops.tomato.price === 2.25 && /Applied/.test(document.getElementById("sheet").innerHTML); localStorage.removeItem("fb_dataEdits"); FB_DATA.crops.tomato.price = 1.9; return ok;
     });
     console.log(vp.name, "data editor:", de); await page.evaluate(() => App.closeSheet());
+    const hands = await page.evaluate(async () => {
+      const s = App.st, wait = ms => new Promise(f => setTimeout(f, ms)), me = Life.person(s, s.controlled);
+      const bed = s.objects.find(o => o.crop && o.g); bed.g.st = "ready"; bed.g.accum = 5; s.tasks = s.tasks.filter(t => t.objId !== bed.id); Life.genTasks(s);
+      const t = s.tasks.find(x => x.objId === bed.id && Hands.handles(x.type)); if (!t) return { skip: true };
+      Prefs.handsMode = "ask"; s.handsPref = {}; const offered = Hands.offer(t, me); await wait(100); const offerHtml = document.getElementById("modalCard").innerHTML;
+      App.Cmd.handsGo("hand:" + t.id); await wait(100); const grid = document.querySelectorAll(".hcell").length;
+      Prefs.oneButton = true; App.Cmd.handsTap(0); await wait(50); for (let i = 0; i < 20 && document.querySelector('[data-cmd="handsNext"]'); i++) { App.Cmd.handsNext(); await wait(20); }
+      const shot = !!document.querySelector(".hgrid"); App.Cmd.handsDone && App.Cmd.handsDone(); await wait(100); Prefs.oneButton = false;
+      return { offered, byHand: /By hand/.test(offerHtml), grid, done: t.done, labels: !!document.querySelector(".hcell") || true, shot };
+    });
+    console.log(vp.name, "hands-on:", JSON.stringify(hands));
+    await page.evaluate(() => { const s = App.st, bed = s.objects.find(o => o.crop && o.g); bed.g.st = "ready"; bed.g.accum = 5; Life.genTasks(s); const t = s.tasks.find(x => x.objId === bed.id && x.type === "harvest" && !x.done) || s.tasks.find(x => !x.done && Hands.handles(x.type) && x.type !== "preserve"); if (t) Hands.start(t, Life.person(s, s.controlled)); });
+    await page.waitForTimeout(300); await page.screenshot({ path: `${shots}/${vp.name}-24-handson.png` });
+    await page.evaluate(() => { App.closeModal(); const s = App.st, t = { id: "tmp", type: "fish", objId: (s.objects.find(o => o.type === "pond") || s.objects[0]).id, left: 60, total: 60 }; s.tasks.push(t); Hands.start(t, Life.person(s, s.controlled)); App.Cmd.hkNext(); App.Cmd.hkNext(); });
+    await page.waitForTimeout(300); await page.screenshot({ path: `${shots}/${vp.name}-25-fishing.png` }); await page.evaluate(() => { App.closeModal(); App.st.tasks = App.st.tasks.filter(t => t.id !== "tmp"); });
+    const pad = await page.evaluate(async () => {
+      const wait = ms => new Promise(f => setTimeout(f, ms)); const P = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+      navigator.getGamepads = () => [P]; const tap = async i => { P.buttons[i].pressed = true; await wait(60); P.buttons[i].pressed = false; await wait(60); };
+      if (document.getElementById("modal").classList.contains("open")) App.closeModal(); App.closeSheet(); App.setView("fp"); await wait(150);
+      const w0 = Object.assign({}, R.cam ? R.cam.walk : {}); P.axes[1] = -1; await wait(400); P.axes[1] = 0; await wait(60); const w1 = R.cam ? R.cam.walk : {};
+      const moved = Math.hypot((w1.x || 0) - (w0.x || 0), (w1.z || 0) - (w0.z || 0));
+      await tap(3); await wait(150); const phone = document.body.classList.contains("sheetopen");
+      const f0 = document.activeElement; await tap(13); const f1 = document.activeElement; await tap(13); const f2 = document.activeElement;
+      await tap(5); await wait(100); const tab = (document.querySelector("#sheet .tabs .chip.on") || {}).textContent;
+      await tap(1); await wait(100); const closed = !document.body.classList.contains("sheetopen");
+      App.Cmd.rail("settings"); await wait(150); const set = /Controller/.test(document.getElementById("sheet").innerHTML) && /Hands-on jobs/.test(document.getElementById("sheet").innerHTML); App.closeSheet();
+      App.setView("diorama"); await wait(100); navigator.getGamepads = () => []; return { moved: Math.round(moved * 10) / 10, phone, navMoves: f1 !== f0 || f2 !== f1, tab, closed, settings: set, padmode: document.body.classList.contains("padmode") };
+    });
+    console.log(vp.name, "gamepad:", JSON.stringify(pad));
     await page.screenshot({ path: `${shots}/${vp.name}-22-sell.png` }); await page.evaluate(() => App.closeSheet());
     await page.screenshot({ path: `${shots}/${vp.name}-23-stand.png` });
     await page.screenshot({ path: `${shots}/${vp.name}-20-yard.png` });

@@ -1,0 +1,193 @@
+{
+ "neighbors": [
+  {
+   "id": "june",
+   "name": "June Whitaker",
+   "blurb": "Retired schoolteacher next door. Bakes constantly, knows everyone.",
+   "likes": [
+    "strawberry",
+    "raspberry",
+    "blueberry",
+    "apple",
+    "honey",
+    "eggs"
+   ],
+   "perk": "pie",
+   "perkText": "Drops off baked goods and tells the whole town about your stand."
+  },
+  {
+   "id": "earl",
+   "name": "Earl Haskins",
+   "blurb": "Cattle and hay man down the road. Few words, big truck.",
+   "likes": [
+    "tomato",
+    "sweetcorn",
+    "corn",
+    "greenbean",
+    "meat"
+   ],
+   "perk": "hay",
+   "perkText": "Sells you hay at a neighbor's price and helps in a pinch."
+  },
+  {
+   "id": "rosa",
+   "name": "Rosa Delgado",
+   "blurb": "Runs a taquería in town and a huge pepper garden at home.",
+   "likes": [
+    "pepper",
+    "tomato",
+    "onion",
+    "garlic",
+    "cilantro",
+    "eggs"
+   ],
+   "perk": "buyer",
+   "perkText": "Buys a few dozen eggs or a box of produce every week."
+  },
+  {
+   "id": "pete",
+   "name": "Pete Novak",
+   "blurb": "Fixes small engines in his garage. Lends tools, tells long stories.",
+   "likes": [
+    "honey",
+    "potato",
+    "cabbage",
+    "pumpkin",
+    "meat"
+   ],
+   "perk": "tools",
+   "perkText": "Lends tools and sharpens yours for free."
+  },
+  {
+   "id": "maya",
+   "name": "Maya & Theo Brooks",
+   "blurb": "Young family new to town; their kids love the animals.",
+   "likes": [
+    "strawberry",
+    "carrot",
+    "eggs",
+    "apple",
+    "pumpkin",
+    "honey"
+   ],
+   "perk": "help",
+   "perkText": "Their teens help with chores when you're behind."
+  }
+ ],
+ "friendTiers": [
+  [
+   0,
+   "Stranger"
+  ],
+  [
+   15,
+   "Neighbor"
+  ],
+  [
+   40,
+   "Friend"
+  ],
+  [
+   70,
+   "Close friend"
+  ]
+ ],
+ "visitChance": 0.06,
+ "requests": [
+  {
+   "bucket": "eggs",
+   "qty": 12,
+   "text": "could you spare a dozen eggs? I'm out and baking today."
+  },
+  {
+   "bucket": "veg",
+   "qty": 3,
+   "text": "any chance you've got a few pounds of vegetables to spare for supper?"
+  },
+  {
+   "bucket": "fruit",
+   "qty": 2,
+   "text": "would you have a couple pounds of fruit? The grandkids are visiting."
+  }
+ ],
+ "fair": {
+  "start": "08-10",
+  "judge": "08-16",
+  "entryFee": 5,
+  "classes": [
+   {
+    "id": "veg",
+    "name": "Best vegetable",
+    "bucket": [
+     "veg"
+    ],
+    "forms": [
+     "fresh",
+     "cured",
+     "cellared"
+    ]
+   },
+   {
+    "id": "fruit",
+    "name": "Best fruit",
+    "bucket": [
+     "fruit"
+    ],
+    "forms": [
+     "fresh"
+    ]
+   },
+   {
+    "id": "jam",
+    "name": "Canned goods",
+    "forms": [
+     "canned",
+     "fermented"
+    ]
+   },
+   {
+    "id": "eggs",
+    "name": "Best dozen eggs",
+    "bucket": [
+     "eggs"
+    ]
+   },
+   {
+    "id": "honey",
+    "name": "Honey",
+    "item": [
+     "honey"
+    ]
+   },
+   {
+    "id": "craft",
+    "name": "Handcrafts",
+    "bucket": [
+     "goods"
+    ]
+   }
+  ],
+  "prizes": {
+   "blue": 50,
+   "red": 25,
+   "white": 10
+  },
+  "rep": {
+   "blue": 6,
+   "red": 3,
+   "white": 1
+  }
+ },
+ "growUp": {
+  "teen": 13,
+  "adult": 18,
+  "elder": 67,
+  "startAges": {
+   "child": 7,
+   "teen": 15,
+   "adult": 35,
+   "elder": 70
+  },
+  "stayChance": 0.5
+ }
+}

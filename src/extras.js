@@ -64,6 +64,7 @@
   var P2 = { who: "" };
   if (window.Phone) Phone.extra.projects = { name: "Projects", render: projectsTab };
   Object.assign(Cmd, {
+    wxOpen: function () { Cmd.rail("attention"); },
     projectsTab: function () { if (!window.Phone) return; Phone.tab = "projects"; App.openSheet("phone"); },
     projStart: function (id) { var s = st(), r = PT.start(s, id, P2.who || null); toast(r.ok ? D.projects.find(function (x) { return x.id === id; }).name + ": started" + (r.cost ? " (" + money(r.cost) + " for materials)" : "") + "." : r.reason, r.ok ? "good" : "warn", "proj"); changed(); }
   });

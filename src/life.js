@@ -768,7 +768,7 @@ var Life = (function () {
     var out = [], open = {}, cl = S.climate(st);
     st.tasks.forEach(function (t) { if (!t.done && !t.by && t.day < st.time.day) open[t.type] = (open[t.type] || 0) + 1; });
     Object.keys(open).forEach(function (k) { out.push({ kind: "task", type: k, msg: open[k] + " " + D.taskNames[k].toLowerCase() + " job" + (open[k] > 1 ? "s" : "") + " overdue from earlier days" }); });
-    st.inbox.filter(function (i) { return !i.snooze || i.snooze <= st.time.day; }).forEach(function (i) { out.push({ kind: "inbox", id: i.id, msg: i.kind === "sick" ? i.msg : D.animals[i.animal].name + ": decide how to process" }); });
+    st.inbox.filter(function (i) { return !i.snooze || i.snooze <= st.time.day; }).forEach(function (i) { out.push({ kind: "inbox", id: i.id, msg: i.kind === "sick" || !D.animals[i.animal] ? i.msg : D.animals[i.animal].name + ": decide how to process" }); });
     st.household.members.forEach(function (m) { ["fed", "rested", "morale"].forEach(function (k) { if (m.needs && m.needs[k] < 25) out.push({ kind: "person", id: m.id, msg: m.name + " is low on " + (k === "fed" ? "food" : k === "rested" ? "rest" : "morale") }); }); });
     var soon = st.pantry.filter(function (p) { return p.home && p.spoil - st.time.day <= 1; });
     if (soon.length) out.push({ kind: "pantry", msg: soon.length + " food item" + (soon.length > 1 ? "s" : "") + " will spoil by tomorrow" });
@@ -855,6 +855,17 @@ var Life = (function () {
     list.forEach(function (t) { if (!t.done) completeTask(st, t, m, evs); });
     m.xp[D.taskSkill[type] || "gardening"] = (m.xp[D.taskSkill[type] || "gardening"] || 0) + mins * 0.6;
     return { ok: true, evs: evs, mins: mins, n: list.length };
+  };
+  // do one job yourself, start to finish (hands-on in first person): time passes while you work
+  L.doTask = function (st, m, t, speed) {
+    if (!t || t.done) return { ok: false, reason: "That job is already done" };
+    var mins = Math.max(1, Math.round(t.left * (speed || 1))), evs = []; t.by = m.id; t.assignTo = t.assignTo || null;
+    var was = m.manualTask; m.manualTask = null;
+    for (var i = 0; i < mins && !t.done; i++) { t.by = m.id; minute(st, evs); }
+    if (!t.done) completeTask(st, t, m, evs);
+    m.manualTask = was && was !== t.id ? was : null; m.farmUsed = (m.farmUsed || 0) + mins;
+    var sk = D.taskSkill[t.type] || "gardening"; m.xp[sk] = (m.xp[sk] || 0) + mins * 0.6;
+    return { ok: true, evs: evs, mins: mins };
   };
   L.nap = function (st, m) {
     if (m.needs.rested > 85) return { ok: false, reason: m.name + " isn't tired" };
