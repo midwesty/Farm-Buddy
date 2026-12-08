@@ -48,6 +48,10 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
 - **Freezers / powered items:** for now the whole lot has power; anything can go anywhere. Without a roof over it, a freezer warns, wears faster and can break. Carport / lean-to roof item. Power lines and a real grid → roadmap.
 - **Backups:** GitHub repo (Mat links GitHub at claude.ai → Settings → Connectors, starting with this project) so every build is pushed with history.
 
+## Build 7.2 — done (farm pets, more real data)
+- **Farm dog and barn cat** (Town tab → Farm pets): adopt from the shelter, name them, pick a color. The dog follows you around (in first person too) and counts as half a guardian dog against foxes, coyotes and the like; the cat keeps mice out of the feed (without one, mice now and then cost $15–40). Walk up and press Act to pet them. Food and a yearly vet visit cost money; everyone's mood gets a lift.
+- **Real data, second pass:** BLS October 2026 prices for eggs ($2.32/dozen), milk, tomatoes, potatoes, lettuce, strawberries and meat; laying hens 150–260 eggs a year and a quarter pound of feed a day; meat chickens about 10 lb of feed to market (extension sources noted in the data).
+
 ## Build 7.1 — done (town: neighbors, county fair, growing up)
 - **Phone → Town tab.** Five neighbors with names, stories and friendship (stranger → neighbor → friend → close friend). Bring them something (♥ marks what they love); help when they stop by asking a favor; friendships fade if you never visit.
 - **What friends do:** June bakes and talks up your stand (reputation); Earl sells hay 20% cheaper; Rosa buys two dozen eggs a week for her taquería; Pete sharpens your tools twice a year; the Brooks teens pitch in when you're behind (close friends).
@@ -223,7 +227,7 @@ Lot drawing (rectangle, draggable corners, add/remove corners, edge lengths, nor
 ## Data honesty — what needs a sourced pass
 Every number in Build 1 is marked `conf: est` or `low`. Before anyone trusts the tool for real money, replace with sourced ranges:
 1. **Crop yields and labour hours** per sq ft — labour estimates vary widely between sources; verify first.
-2. Grocery prices: eggs, milk, tomatoes, potatoes and lettuce done from BLS 2026 averages (Build 6.1); the rest of the crops, feed prices and regional variation still to do.
+2. Grocery prices: eggs, milk, meat, tomatoes, potatoes, lettuce and strawberries done from BLS Oct 2026 averages; layer and broiler feed and egg rates from extension sources (Build 7.2). Still to do: the rest of the crops (BLS stopped publishing many), feed prices, regional variation. Worth knowing: Maryland Extension puts the backyard cost of a dozen eggs around $3.37 without labor, above the store's $2.32, so eggs are a hobby or a sales item more than a savings item.
 3. State climate table (zone, frost dates, rain, power, solar) → move to ZIP level.
 4. Household budget defaults (BLS Consumer Expenditure Survey).
 5. Animal production, feed and labour figures (extension services).

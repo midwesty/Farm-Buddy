@@ -59,6 +59,7 @@
     "neighborly": {"text":"Good neighbors","val":5,"hrs":48},
     "stormWorry": {"text":"Worried about the weather","val":-4,"hrs":24},
     "rodeItOut": {"text":"Got ready and rode out the storm","val":6,"hrs":24},
+    "petTime": {"text":"Time with the farm pets","val":4,"hrs":24},
     "ribbon": {"text":"Won a ribbon at the county fair","val":10,"hrs":72},
     "birthday": {"text":"Birthday!","val":10,"hrs":24},
     "visitFriend": {"text":"A good visit with a neighbor","val":5,"hrs":24},

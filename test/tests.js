@@ -74,7 +74,7 @@ const b = Sim.addObject(t, { type: "bed48", x: -30, z: -40, rot: 0 }).obj; b.cro
 let L = Sim.ledger(t);
 // 32 sqft tomato, mid 1.5 lb/sqft = 48 lb at $2 = $96, well under demand
 near(L.crops[0].mid, 48, 1e-9, "tomato bed yield");
-near(L.byBucket.veg.value, 91.2, 1e-6, "tomato value (at $1.90/lb)");
+near(L.byBucket.veg.value, 99.84, 1e-6, "tomato value (at $2.08/lb)");
 near(L.setup, 180, 1e-6, "setup = bed cost");
 near(L.op.seeds, 0.15*32, 1e-9, "seed cost");
 // labor at $20/hr: 10 hr/wk -> 10400 per year (from the recap)
@@ -88,7 +88,7 @@ const big = Sim.newState({}); big.household.members[0].skill = "expert";
 const fp = Sim.addObject(big, { type: "fieldplot", x: -20, z: -20, rot: 0 }).obj; fp.crop = "potato";
 L = Sim.ledger(big);
 const need = L.demand.veg, qty = 1000*0.75; // 1000 sqft * 0.75
-near(L.byBucket.veg.value, need*0.9 + (qty-need)*0.9*0.25, 1e-6, "surplus valued at 25%");
+near(L.byBucket.veg.value, need*0.99 + (qty-need)*0.99*0.25, 1e-6, "surplus valued at 25%");
 // diet: vegetarians don't count meat
 const vg = Sim.newState({}); vg.household.members[0].diet = "vegetarian";
 ok(Sim.demand(vg).meat === 0, "vegetarian meat demand 0");
@@ -100,7 +100,7 @@ ok(Sim.ledger(tr).crops[0].mid > 0, "apple bears when established");
 const an = Sim.newState({}); an.household.members[0].skill = "expert";
 const coop = Sim.addObject(an, { type: "coop", x: -30, z: -40, rot: 0 }).obj; coop.animals.layer = 6;
 L = Sim.ledger(an);
-near(L.byBucket.eggs.qty, 6*240, 1e-6, "6 hens 1440 eggs");
+near(L.byBucket.eggs.qty, 6*205, 1e-6, "6 hens 1230 eggs (150–260 a year each)");
 near(L.op.feed, 6*0.25*365*0.30, 1e-6, "hen feed cost");
 // cannabis respects plant limit
 const cb = Sim.newState({}); const cbed = Sim.addObject(cb, { type: "bed412", x: -30, z: -40, rot: 0 }).obj; cbed.crop = "cannabis";

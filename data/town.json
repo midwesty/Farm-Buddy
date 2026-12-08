@@ -189,5 +189,85 @@
    "elder": 70
   },
   "stayChance": 0.5
+ },
+ "pets": {
+  "dog": {
+   "name": "Farm dog",
+   "adopt": 150,
+   "foodDay": 1.2,
+   "vetYear": 180,
+   "names": [
+    "Biscuit",
+    "Scout",
+    "Rosie",
+    "Duke",
+    "Maple",
+    "Ranger",
+    "Pepper",
+    "Juniper"
+   ],
+   "colors": [
+    [
+     "Golden",
+     15919760
+    ],
+    [
+     "Black and white",
+     3355443
+    ],
+    [
+     "Red heeler",
+     11819066
+    ],
+    [
+     "Chocolate",
+     6969386
+    ]
+   ],
+   "note": "Follows you around, barks at foxes and coyotes at night, and is always glad to see you."
+  },
+  "cat": {
+   "name": "Barn cat",
+   "adopt": 40,
+   "foodDay": 0.3,
+   "vetYear": 90,
+   "names": [
+    "Mittens",
+    "Pumpkin",
+    "Shadow",
+    "Tater",
+    "Olive",
+    "Clementine",
+    "Smokey",
+    "Pickles"
+   ],
+   "colors": [
+    [
+     "Orange tabby",
+     14256698
+    ],
+    [
+     "Gray",
+     9079434
+    ],
+    [
+     "Calico",
+     15524768
+    ],
+    [
+     "Black",
+     2829099
+    ]
+   ],
+   "note": "Keeps mice out of the feed and the root cellar, and naps in the sun."
+  }
+ },
+ "mice": {
+  "chance": 0.03,
+  "loss": [
+   15,
+   40
+  ],
+  "msg": "Mice got into the feed and the stored grain."
  }
 }

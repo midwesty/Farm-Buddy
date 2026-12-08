@@ -831,6 +831,35 @@ var R = (function () {
     });
     Rn._st = st;
   };
+  // ---------- farm pets: the dog follows you, the cat wanders ----------
+  var petGroup = null, pets = {};
+  Rn.syncPets = function (st) {
+    if (petGroup) scene.remove(petGroup); petGroup = new THREE.Group(); scene.add(petGroup); pets = {};
+    var P = (st && st.pets) || {}, PD = D.pets || {};
+    Object.keys(P).forEach(function (k) {
+      var d = PD[k]; if (!d) return; var col = (d.colors[P[k].color] || d.colors[0])[1];
+      AN["_" + k] = { kind: "quad", c: [col], s: k === "dog" ? 0.8 : 0.42, ears: k === "dog" };
+      var g = animal("_" + k, 0); if (!g) return; var h = st.objects.find(function (o) { return o.type === "house"; });
+      g.position.set(h ? h.x + 4 : 0, 0, h ? h.z + 10 : 0); g.userData.kind = k; g.userData.target = null; g.userData.wait = 0; petGroup.add(g); pets[k] = g;
+    });
+    Rn._petKey = Object.keys(P).join(",");
+  };
+  function movePets(st, dt, t) {
+    if (!st || !st.pets) return; var key = Object.keys(st.pets).join(","); if (key !== Rn._petKey) Rn.syncPets(st);
+    var me = st.mode === "career" && Life.person(st, st.controlled), mp = Rn.view === "fp" ? { x: cam.walk.x, z: cam.walk.z } : me && me.where !== "away" && me.pos ? me.pos : null;
+    Object.keys(pets).forEach(function (k, i) {
+      var g = pets[k], u = g.userData, tgt;
+      if (k === "dog" && mp) { var ang = (Rn.view === "fp" ? cam.walk.yaw : 0) + 0.9; tgt = { x: mp.x + Math.sin(ang) * 5, z: mp.z + Math.cos(ang) * 5 }; }
+      else { if (!u.target || u.wait > 0) { u.wait -= dt; if (u.wait <= 0 && !u.target) { var bb = Rn.lotBox(st); u.target = mp && Math.random() < 0.3 ? { x: mp.x + 3, z: mp.z + 3 } : { x: bb.x0 + 8 + Math.random() * (bb.x1 - bb.x0 - 16), z: bb.z0 + 8 + Math.random() * (bb.z1 - bb.z0 - 16) }; } }
+        tgt = u.target; }
+      if (!tgt) return; var dx = tgt.x - g.position.x, dz = tgt.z - g.position.z, d = Math.hypot(dx, dz);
+      if (d > 120) { g.position.x = tgt.x; g.position.z = tgt.z; return; }
+      if (d < 1.2) { if (k !== "dog") { u.target = null; u.wait = 3 + Math.random() * 8; } g.position.y = 0; return; }
+      var sp = Math.min(d, (k === "dog" ? Math.max(6, d * 1.5) : 3.5) * dt); g.position.x += dx / d * sp; g.position.z += dz / d * sp; g.rotation.y = Math.atan2(dx, dz);
+      g.position.y = Math.abs(Math.sin(t * (k === "dog" ? 12 : 9) + i)) * 0.15;
+    });
+  }
+  Rn.petNear = function (x, z, r) { var best = null, bd = r || 5; Object.keys(pets).forEach(function (k) { var p = pets[k], d = Math.hypot(p.position.x - x, p.position.z - z); if (d < bd) { bd = d; best = k; } }); return best; };
   function S_dims(o) { return Sim.dims(o); }
   var fpGroup;
   Rn.showFootprints = function (st, on) {
@@ -1155,6 +1184,7 @@ var R = (function () {
     animateBusy(dt, t); animateVan(dt, st);
     anim.plants.forEach(function (p, i) { p.rotation.z = Math.sin(t * 1.3 + i) * 0.035; });
     if (st) movePeople(st, dt, t, false);
+    if (st) movePets(st, dt, t);
     placeCams();
     renderer.render(scene, activeCam());
   };

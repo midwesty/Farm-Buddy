@@ -75,6 +75,7 @@
     var best = null, bd = 14;
     s.objects.forEach(function (o) { var p = Life.taskPoint(s, o), d = Math.hypot(p.x - m.pos.x, p.z - m.pos.z); if (d < bd) { var t = s.tasks.find(function (x) { return x.objId === o.id && !x.done && x.type !== "startseeds" && Life.taskAllowed(s, m, x); }); if (t) { best = { task: t, dist: d }; bd = d; } } });
     var h = Life.homeActionNear(s, m.pos.x, m.pos.z, 5);
+    if (App.nearExtra) { var hx = App.nearExtra(s, m); if (hx && (!h || hx.dist < h.dist)) h = hx; }
     if (h && (!best || h.dist < best.dist + 2)) return { home: h };
     return best;
   };
@@ -93,6 +94,7 @@
     else if (kind === "relax") { r = Life.relax(s, m); App.Toast.show(r.msg, { type: "good", key: "relax" }); }
     else if (kind === "radio") { Cmd.radioOpen(); return; }
     else if (kind === "project") { Cmd.projectsTab(); return; }
+    else if (App.homeKinds && App.homeKinds[kind]) { App.homeKinds[kind](s, m); return; }
     else if (window.Pastimes && D.acts[kind]) { r = Pastimes.doFun(s, m, kind); App.Toast.show(r.ok ? r.msg : r.reason, { type: r.ok ? "good" : "info", key: "fun" }); if (!r.ok) return; }
     else if (kind === "seeds") { r = Life.doIndoor(s, m, "startseeds"); if (!r.ok) { App.Toast.show(r.reason, { type: "info", key: "seedsno" }); return; } C.handle(r.evs); App.Toast.show(m.name + " started " + r.n + " trays of seeds (" + r.mins + " minutes)", { type: "good", key: "seedsdone" }); C.renderClock(); }
     App.changed({ sheet: App.sheet === "person" });

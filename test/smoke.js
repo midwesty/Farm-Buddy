@@ -221,6 +221,9 @@ const shots = path.join(__dirname, "shots", MODE); fs.mkdirSync(shots, { recursi
       App.setView("diorama"); await wait(100); navigator.getGamepads = () => []; return { moved: Math.round(moved * 10) / 10, phone, navMoves: f1 !== f0 || f2 !== f1, tab, closed, settings: set, padmode: document.body.classList.contains("padmode") };
     });
     console.log(vp.name, "gamepad:", JSON.stringify(pad));
+    const petsR = await page.evaluate(async () => { const s = App.st; Pets.adopt(s, "dog", "Biscuit", 0); Pets.adopt(s, "cat", "Pickles", 0); R.syncPets(s); const m = Life.person(s, s.controlled); R.focusOn(m.pos.x, m.pos.z, 30); for (let i = 0; i < 60; i++) { R.frame(0.05, s); await new Promise(f => requestAnimationFrame(f)); }
+      App.Cmd.townTab(); await new Promise(f => setTimeout(f, 150)); const html = document.getElementById("sheet").innerHTML; App.closeSheet(); return { town: /Neighbors/.test(html) && /County fair/.test(html) && /Biscuit/.test(html), near: !!R.petNear(m.pos.x, m.pos.z, 12) }; });
+    console.log(vp.name, "pets+town:", JSON.stringify(petsR)); await page.screenshot({ path: `${shots}/${vp.name}-26-pets.png` });
     await page.screenshot({ path: `${shots}/${vp.name}-22-sell.png` }); await page.evaluate(() => App.closeSheet());
     await page.screenshot({ path: `${shots}/${vp.name}-23-stand.png` });
     await page.screenshot({ path: `${shots}/${vp.name}-20-yard.png` });

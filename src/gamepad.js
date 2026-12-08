@@ -45,6 +45,7 @@
   function setActive(on) { if (on === active) return; active = on; document.body.classList.toggle("padmode", on); if (on) App.Toast.show("Controller ready. A to act, B to go back, Y for the phone. Full list in Settings.", { type: "info", key: "pad" }); }
   ["mousemove", "touchstart"].forEach(function (ev) { window.addEventListener(ev, function () { if (active && performance.now() - lastUse > 1500) setActive(false); }, { passive: true }); });
   window.addEventListener("gamepadconnected", function () { setActive(true); lastUse = performance.now(); });
+  window.addEventListener("gamepaddisconnected", function () { setActive(false); if (padJoy) { App.joy = null; padJoy = false; } });
   function poll(now) {
     var pads = navigator.getGamepads ? navigator.getGamepads() : [], p = null;
     for (var i = 0; i < pads.length; i++) if (pads[i] && pads[i].connected) { p = pads[i]; break; }

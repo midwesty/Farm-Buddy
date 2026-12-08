@@ -532,4 +532,15 @@ let hq = farm(); const s1 = L.homeScore(hq); const hrx = Sim.room(hq, "living");
   const it = g.inbox.find(i => i.kind === "grownup"); ok(!!it, "and decides whether to stay");
   L.resolveInbox(g, it.id, "stay"); ok(g.household.members.includes(kid) && kid.farmHours >= 15, "staying means more help on the farm");
 }
+
+// ---------- farm pets ----------
+{
+  const Pets = Town.Pets; let f = farm("2027-05-01"); const me = f.household.members[0];
+  const r = Pets.adopt(f, "dog", "Biscuit", 0); ok(r.ok && f.pets.dog.name === "Biscuit", "adopt a farm dog and name it"); ok(!Pets.adopt(f, "dog").ok, "one farm dog");
+  ok(Pets.pet(f, me, "dog").ok && me.moods.some(x => x.id === "petTime"), "petting the dog lifts the mood");
+  const coop = f.objects.find(o => o.type === "coop"), fox = D.predators.find(p => p.id === "fox");
+  const withDog = Threats.defense(f, coop, fox); delete f.pets.dog; const noDog = Threats.defense(f, coop, fox); ok(withDog <= noDog, "the dog helps keep foxes off (" + withDog.toFixed(2) + " vs " + noDog.toFixed(2) + ")");
+  let mice = 0; for (let i = 0; i < 400; i++) { const ev = L.tick(f, 1440); if (ev.some(e => e.key === "mice")) mice++; if (mice) break; } ok(mice > 0, "without a cat, mice get into the feed");
+  Pets.adopt(f, "cat", "Pickles", 0); let m2 = 0; for (let i = 0; i < 200; i++) { const ev = L.tick(f, 1440); if (ev.some(e => e.key === "mice")) m2++; } ok(m2 === 0, "the barn cat keeps the mice out");
+}
 console.log(`${pass} passed, ${fail} failed`); process.exitCode = fail ? 1 : 0;

@@ -1,7 +1,7 @@
 {
   "animals": {
-    "layer": {"name":"Laying hen","tier":1,"group":"poultry","cost":25,"feedLbDay":0.25,"feedPrice":0.3,"laborMin":1.5,"baseMin":10,"products":{"eggs":[200,280],"manureLb":45},"house":"coop","years":3,"minAge":5,"id":"layer","conf":"est"},
-    "broiler": {"name":"Meat chicken","tier":1,"group":"poultry","cost":4,"batchWeeks":8,"feedLbTotal":12,"feedPrice":0.32,"laborHrsTotal":0.15,"processHrs":0.5,"processFee":5,"products":{"meatLb":[3,4]},"house":"broilertractor","minAge":8,"process":true,"id":"broiler","conf":"est"},
+    "layer": {"name":"Laying hen","tier":1,"group":"poultry","cost":25,"feedLbDay":0.25,"feedPrice":0.3,"laborMin":1.5,"baseMin":10,"products":{"eggs":[150,260],"manureLb":45},"house":"coop","years":3,"minAge":5,"id":"layer","conf":"src","src":"Eggs: about 150 a year for pure breeds, up to 260 for commercial layers and sex-links (Univ. of Maryland Extension EB-409). Feed: about 0.25 lb a day (Alabama Extension ANR-2913)."},
+    "broiler": {"name":"Meat chicken","tier":1,"group":"poultry","cost":4,"batchWeeks":8,"feedLbTotal":10,"feedPrice":0.32,"laborHrsTotal":0.15,"processHrs":0.5,"processFee":5,"products":{"meatLb":[3,4]},"house":"broilertractor","minAge":8,"process":true,"id":"broiler","conf":"src","src":"Feed: about 2 lb starter to 3 weeks plus 7 lb finisher to 7 weeks (UGA Extension Leaflet 396, via Univ. of Maryland). Cornish Cross reaches 4–5 lb in about 6 weeks (UMD EB-409)."},
     "rooster": {"name":"Rooster","tier":1,"group":"poultry","cost":10,"feedLbDay":0.28,"feedPrice":0.3,"laborMin":0.5,"baseMin":0,"products":{},"house":"coop","note":"Protects the flock and makes eggs fertile. Some towns ban roosters.","minAge":8,"id":"rooster","conf":"est"},
     "quail": {"name":"Quail","tier":1,"group":"poultry","cost":4,"feedLbDay":0.06,"feedPrice":0.4,"laborMin":0.5,"baseMin":5,"products":{"quailEggs":[200,300]},"house":"hutch","minAge":5,"id":"quail","conf":"est"},
     "duck": {"name":"Duck","tier":1,"group":"poultry","cost":12,"feedLbDay":0.35,"feedPrice":0.3,"laborMin":2,"baseMin":10,"products":{"duckEggs":[150,250]},"house":"duckhouse","minAge":5,"id":"duck","conf":"est"},
@@ -27,14 +27,14 @@
     "barncat": {"name":"Barn cat","tier":1,"group":"cat","cost":0,"feedLbDay":0.12,"feedPrice":1.5,"laborMin":2,"baseMin":0,"products":{},"house":null,"note":"Keeps mice out of the feed.","minAge":3,"id":"barncat","conf":"est"}
   },
   "products": {
-    "eggs": {"name":"Eggs","unit":"each","price":0.19,"bucket":"eggs","conf":"src","src":"BLS average retail price, U.S. city average, 2026: grade A large about $2.27 a dozen (Sep 2026)"},
+    "eggs": {"name":"Eggs","unit":"each","price":0.193,"bucket":"eggs","conf":"src","src":"BLS average retail price, U.S. city average, Oct 2026: grade A large $2.32 a dozen"},
     "quailEggs": {"name":"Quail eggs","unit":"each","price":0.07,"bucket":"eggs","eggEq":0.2},
     "duckEggs": {"name":"Duck eggs","unit":"each","price":0.6,"bucket":"eggs","eggEq":1.4},
     "turkeyEggs": {"name":"Turkey eggs","unit":"each","price":1.0,"bucket":"eggs","eggEq":1.5},
     "gooseEggs": {"name":"Goose eggs","unit":"each","price":1.5,"bucket":"eggs","eggEq":3},
     "guineaEggs": {"name":"Guinea eggs","unit":"each","price":0.3,"bucket":"eggs","eggEq":0.7},
     "emuEggs": {"name":"Emu eggs","unit":"each","price":30,"bucket":"eggs","eggEq":10},
-    "meatLb": {"name":"Meat","unit":"lb","price":4.5,"bucket":"meat"},
+    "meatLb": {"name":"Meat","unit":"lb","price":4.9,"bucket":"meat"},
     "milkGal": {"name":"Milk","unit":"gal","price":4.1,"bucket":"dairy"},
     "honeyLb": {"name":"Honey","unit":"lb","price":10,"bucket":"sweet"},
     "waxLb": {"name":"Beeswax","unit":"lb","price":10,"bucket":"goods"},

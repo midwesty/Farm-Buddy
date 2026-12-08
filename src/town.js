@@ -117,3 +117,32 @@ var Town = (function () {
   return T;
 })();
 if (typeof module !== "undefined") module.exports = Town;
+// ================= FARM PETS =================
+// A farm dog that follows you and keeps predators back, and a barn cat that keeps mice out of the feed.
+var Pets = (function () {
+  var isNode = typeof module !== "undefined" && typeof window === "undefined";
+  var L = isNode ? require("./life.js") : window.Life, D = isNode ? global.FB_DATA : window.FB_DATA, _ = L._, PD = D.pets;
+  var P = {};
+  P.ensure = function (st) { st.pets = st.pets || {}; return st.pets; };
+  P.adopt = function (st, kind, name, color) {
+    var p = P.ensure(st), d = PD[kind]; if (!d) return { ok: false }; if (p[kind]) return { ok: false, reason: "You already have a " + d.name.toLowerCase() };
+    var nm = name || d.names[Math.floor(_.rng(st) * d.names.length)], col = color != null ? color : Math.floor(_.rng(st) * d.colors.length);
+    p[kind] = { name: nm, color: col, since: st.time.day, petted: -1 }; st.money -= d.adopt; _.addStat(st, "fees", d.adopt);
+    return { ok: true, name: nm };
+  };
+  P.pet = function (st, m, kind) { var p = P.ensure(st)[kind]; if (!p) return { ok: false }; if (p.petted === st.time.day) return { ok: true, msg: p.name + " is happy you came back." }; p.petted = st.time.day; _.mood(st, m, "petTime"); return { ok: true, msg: kind === "dog" ? p.name + " wags all over." : p.name + " purrs and headbutts your hand." }; };
+  L.on("daily", function (st, evs) {
+    var p = P.ensure(st), cost = 0;
+    Object.keys(p).forEach(function (k) { var d = PD[k]; cost += d.foodDay; if ((st.time.day - p[k].since) % 365 === 364) cost += d.vetYear; });
+    if (cost) { st.money -= cost; _.addStat(st, "feed", cost); }
+    if (Object.keys(p).length) st.household.members.forEach(function (m) { if (_.rng(st) < 0.3) _.mood(st, m, "petTime"); });
+    // mice: no cat, and now and then they get into the feed
+    var feedy = st.objects.some(function (o) { return o.animals && Object.keys(o.animals).some(function (k) { return o.animals[k] && D.animals[k] && D.animals[k].feedLbDay; }); });
+    if (!p.cat && feedy && _.rng(st) < D.mice.chance / 7) { var loss = D.mice.loss[0] + Math.floor(_.rng(st) * (D.mice.loss[1] - D.mice.loss[0])); st.money -= loss; _.addStat(st, "feed", loss); _.ev(evs, { t: "toast", type: "warn", msg: D.mice.msg + " Lost about $" + loss + ". A barn cat would help.", key: "mice" }); }
+  });
+  // the dog counts as half a guardian dog against the predators a guardian dog stops
+  var Th = isNode ? global.Threats : window.Threats;
+  if (Th && Th.defense) { var orig = Th.defense; Th.defense = function (st, o, pr) { var m = orig(st, o, pr), Df = D.defenses; if (st.pets && st.pets.dog && Df.lgd.vs.indexOf(pr.id) >= 0 && !st.objects.some(function (q) { return q.animals && q.animals.lgd > 0; })) m *= (1 + Df.lgd.mult) / 2; return m; }; }
+  return P;
+})();
+if (typeof module !== "undefined") module.exports.Pets = Pets;

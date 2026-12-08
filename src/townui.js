@@ -33,6 +33,26 @@
     if (t.away && t.away.length) h += '<p class="muted">Out in the world: ' + t.away.map(function (a) { return esc(a.name); }).join(", ") + ".</p>";
     return h;
   }
+  // pets: adopt in the Town tab; walk up and pet them in first person
+  var Pt = window.Pets;
+  function petsHtml(s) {
+    var p = Pt.ensure(s), h = "<h3>Farm pets</h3>";
+    ["dog", "cat"].forEach(function (k) {
+      var d = D.pets[k], mine = p[k];
+      h += '<div class="mcard"><b>' + esc(mine ? mine.name + " (" + d.colors[mine.color][0].toLowerCase() + " " + (k === "dog" ? "farm dog" : "barn cat") + ")" : d.name) + '</b><p class="muted" style="margin:2px 0">' + esc(d.note) + " Food about " + money(d.foodDay * 30) + " a month, a vet visit once a year.</p>" +
+        (mine ? '<div class="row"><button class="btn sm" data-cmd="petPet" data-arg="' + k + '">Give ' + esc(mine.name) + " some attention</button></div>" : '<div class="row"><label>Name<input type="text" id="petName_' + k + '" placeholder="' + esc(d.names[0]) + '" maxlength="20"></label><label>Color<select id="petCol_' + k + '">' + d.colors.map(function (c, i) { return '<option value="' + i + '">' + esc(c[0]) + "</option>"; }).join("") + '</select></label><button class="btn sm pri" data-cmd="petAdopt" data-arg="' + k + '">Adopt from the shelter (' + money(d.adopt) + ")</button></div>") + "</div>";
+    });
+    return h;
+  }
+  App.nearExtra = function (s, m) { if (!window.R || !R.petNear || !s.pets) return null; var x = R.view === "fp" ? R.cam.walk.x : m.pos.x, z = R.view === "fp" ? R.cam.walk.z : m.pos.z, k = R.petNear(x, z, 5); return k ? { kind: "pet_" + k, dist: 1 } : null; };
+  App.homeKinds = App.homeKinds || {};
+  ["dog", "cat"].forEach(function (k) { App.homeKinds["pet_" + k] = function (s, m) { var r = Pt.pet(s, m, k); if (r.ok) toast(r.msg, "good", "pet"); }; });
+  var origAL = Life.actionLabel; Life.actionLabel = function (s, kind) { if (/^pet_/.test(kind)) { var p = s.pets && s.pets[kind.slice(4)]; return "Pet " + (p ? p.name : "them"); } return origAL(s, kind); };
+  Object.assign(Cmd, {
+    petAdopt: function (k) { var s = st(), n = document.getElementById("petName_" + k), c = document.getElementById("petCol_" + k), r = Pt.adopt(s, k, n && n.value.trim() || null, c ? +c.value : null); toast(r.ok ? "Welcome home, " + r.name + "!" : r.reason, r.ok ? "good" : "info", "pet"); if (window.R && R.syncPets) R.syncPets(s); App.changed({}); },
+    petPet: function (k) { var s = st(), m = Life.person(s, s.controlled), r = Pt.pet(s, m, k); toast(r.msg, "good", "pet"); App.changed({}); }
+  });
+  var baseRender = render; render = function (s) { return baseRender(s) + petsHtml(s); };
   if (window.Phone) Phone.extra.town = { name: "Town", render: render };
   Object.assign(Cmd, {
     townTab: function () { Phone.tab = "town"; App.openSheet("phone"); },
