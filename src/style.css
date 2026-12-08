@@ -267,3 +267,15 @@ body.contrast #fpPrompt{background:#000}
 .floattxt{position:fixed;left:0;top:0;z-index:6;pointer-events:none;font-weight:900;font-size:20px;color:#fff;text-shadow:0 2px 0 #2e2620,0 0 6px rgba(46,38,32,.8);white-space:nowrap}
 #modal.station{background:transparent;align-items:flex-end;pointer-events:none}
 #modal.station #modalCard{pointer-events:auto;max-height:none;max-width:560px;box-shadow:0 6px 24px rgba(46,38,32,.35)}
+
+/* the phone in your hand (first person option) */
+body.phonehand #sheet{width:min(340px,42vw);right:5vw;top:calc(max(8px,env(safe-area-inset-top)) + 10px);bottom:calc(max(8px,env(safe-area-inset-bottom)) + 6px);border-radius:34px;border:9px solid #1d1b1a;box-shadow:0 10px 40px rgba(0,0,0,.45),inset 0 0 0 1px #3a3634}
+body.phonehand #sheet::before{content:"";position:absolute;top:5px;left:50%;width:76px;height:16px;background:#1d1b1a;border-radius:10px;transform:translateX(-50%);z-index:3}
+body.phonehand #sheet header{padding-top:24px;border-bottom:1px solid var(--line)}
+body.phonehand #sheet header h2{font-size:15px;text-align:center}
+body.phonehand #maxBtn{display:none}
+body.phonehand #sheet .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+body.phonehand #sheet .tabs .chip{flex-direction:column;display:flex;align-items:center;justify-content:center;gap:2px;border-radius:14px;min-height:58px;font-size:11px;padding:6px 2px}
+body.phonehand #sheet .tabs .chip::before{font-size:22px;line-height:1}
+body.phonehand .tabs [data-arg=crew]::before{content:"👥"}body.phonehand .tabs [data-arg=jobs]::before{content:"📋"}body.phonehand .tabs [data-arg=schedule]::before{content:"📅"}body.phonehand .tabs [data-arg=hire]::before{content:"🤝"}
+body.phonehand .tabs [data-arg=gear]::before{content:"🧰"}body.phonehand .tabs [data-arg=sell]::before{content:"🧺"}body.phonehand .tabs [data-arg=projects]::before{content:"🔨"}body.phonehand .tabs [data-arg=town]::before{content:"🏡"}

@@ -247,7 +247,9 @@ const shots = path.join(__dirname, "shots", MODE); fs.mkdirSync(shots, { recursi
       App.setView("fp"); Hands.start(r.task, m); await new Promise(f => setTimeout(f, 200)); for (let i = 0; i < 12; i++) App.Cmd.hkNext(); await new Promise(f => setTimeout(f, 500));
       return { station: document.getElementById("modal").classList.contains("station"), stage: (document.querySelector("#modalCard b") || {}).textContent };
     });
-    console.log(vp.name, "station:", JSON.stringify(stn)); await page.screenshot({ path: `${shots}/${vp.name}-28-station.png` }); await page.evaluate(() => { App.Cmd.hkQuick(); App.setView("diorama"); }); await page.screenshot({ path: `${shots}/${vp.name}-27-fpfeel.png` }); await page.evaluate(() => App.setView("diorama")); await page.screenshot({ path: `${shots}/${vp.name}-26-pets.png` });
+    console.log(vp.name, "station:", JSON.stringify(stn));
+    const ph = await page.evaluate(async () => { App.Cmd.hkQuick && App.Cmd.hkQuick(); App.setView("fp"); Prefs.phoneInHand = true; App.Cmd.phoneOpen(); await new Promise(f => setTimeout(f, 700)); const on = document.body.classList.contains("phonehand"); return { on }; });
+    console.log(vp.name, "phone in hand:", JSON.stringify(ph)); await page.screenshot({ path: `${shots}/${vp.name}-29-phonehand.png` }); await page.evaluate(() => { Prefs.phoneInHand = false; App.closeSheet(); }); await page.screenshot({ path: `${shots}/${vp.name}-28-station.png` }); await page.evaluate(() => { App.Cmd.hkQuick(); App.setView("diorama"); }); await page.screenshot({ path: `${shots}/${vp.name}-27-fpfeel.png` }); await page.evaluate(() => App.setView("diorama")); await page.screenshot({ path: `${shots}/${vp.name}-26-pets.png` });
     await page.screenshot({ path: `${shots}/${vp.name}-22-sell.png` }); await page.evaluate(() => App.closeSheet());
     await page.screenshot({ path: `${shots}/${vp.name}-23-stand.png` });
     await page.screenshot({ path: `${shots}/${vp.name}-20-yard.png` });

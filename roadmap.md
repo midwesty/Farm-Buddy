@@ -48,6 +48,16 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
 - **Freezers / powered items:** for now the whole lot has power; anything can go anywhere. Without a roof over it, a freezer warns, wears faster and can break. Carport / lean-to roof item. Power lines and a real grid → roadmap.
 - **Backups:** GitHub repo (Mat links GitHub at claude.ai → Settings → Connectors, starting with this project) so every build is pushed with history.
 
+## Build 7.5 — done (the phone in your hand)
+- **Option (Settings → Hands-on jobs → "Hold the phone up in your hand"):** in first person the farm phone comes up in your hand like a real phone: the panel becomes a phone screen with a notch and big app icons for Crew, Jobs, Schedule, Hire, Gear, Sell, Projects and Town, your hand raises a phone in 3D, and the world stays visible beside it. Off by default; menus work the same either way (keyboard, controller and screen reader included).
+
+## To check and decide when Mat tests (saved Dec 7)
+- Kitchen looks dark early in the day: add a kitchen light that turns on during batches?
+- Carrying: the house offers the first load something needs (feed, then the produce crate, then water). Add a chooser?
+- Phone held sideways: hands sit low behind the buttons; the tool bar sits under the family portraits. Cramped?
+- Do the simple-shape hands and tools hold up next to the rest of the art?
+- Eggs: backyard eggs cost about $3.37 a dozen to produce vs $2.32 at the store. Raise the farm-stand egg price so eggs feel rewarding?
+
 ## Build 7.4 — done (carrying, feedback, kitchen stations in 3D)
 - **Carry things in first person:** a hay bale from the hay shed or barn to the grazers, a feed sack from the house or a shed to the coop, a crate of produce from the house to the farm stand, an armload of firewood from the woodpile to the house (cozy night), a bucket of water from a rain barrel to a pen or bed. You only see "Pick up…" when something somewhere needs it. Heavy loads slow your walk; delivering does the job about 40% faster. Press with nothing in sight (or leave first person) to put it back.
 - **Feedback where you work:** "+3.2 lb tomato", "+6 eggs", "Watered ✓" float up from the spot, with a burst of leaves, splashes, dust or hay (just the text with Reduce motion).

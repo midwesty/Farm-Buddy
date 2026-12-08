@@ -4,7 +4,7 @@
 // To add a data file: put it in data/ and add its name to DATA. To add a code file: add it to CODE.
 (function () {
   var DATA = ["game", "crops", "animals", "items", "kitchen", "people", "places", "text", "fun", "canning", "husbandry", "crew", "market", "outdoors", "town"];
-  var CODE = ["sim", "house", "life", "animals", "threats", "farmwork", "paths", "crew", "business", "keeping", "outdoors", "pastimes", "weather", "town", "render", "services", "ui", "career", "kitchen", "phone", "sell", "extras", "locate", "dataedit", "handson", "handskitchen", "handsmore", "townui", "fpfeel", "carry", "gamepad"];
+  var CODE = ["sim", "house", "life", "animals", "threats", "farmwork", "paths", "crew", "business", "keeping", "outdoors", "pastimes", "weather", "town", "render", "services", "ui", "career", "kitchen", "phone", "sell", "extras", "locate", "dataedit", "handson", "handskitchen", "handsmore", "townui", "fpfeel", "carry", "phonehand", "gamepad"];
   var v = window.FB_BUILD || "dev";
   function fail(msg) {
     var el = document.getElementById("loading");
