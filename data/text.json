@@ -30,6 +30,12 @@
     "jump": {"synth":"blip","f":300,"f2":520,"d":0.12,"ch":"sfx","cap":"Hop"},
     "bird": {"synth":"none","ch":"amb","cap":"Birdsong"},
     "sizzle": {"synth":"rustle","d":0.4,"ch":"sfx","cap":"Pot bubbling"},
+    "step": {"synth":"step","f":700,"d":0.06,"peak":0.07,"ch":"sfx"},
+    "stepwood": {"synth":"thunk","f":110,"d":0.05,"ch":"sfx"},
+    "pour": {"synth":"pour","d":0.7,"ch":"sfx","cap":"Water pours"},
+    "chop": {"synth":"thunk","f":170,"d":0.12,"ch":"sfx","cap":"Chop"},
+    "pluck": {"synth":"blip","f":880,"f2":1250,"d":0.05,"ch":"sfx","cap":"Pluck"},
+    "swap": {"synth":"blip","f":420,"f2":560,"d":0.05,"ch":"ui"},
     "seal": {"synth":"buzz","f":220,"d":0.35,"ch":"sfx","cap":"Vacuum sealer whirs"}
   },
   "keyActions": [

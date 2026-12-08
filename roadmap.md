@@ -48,6 +48,12 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
 - **Freezers / powered items:** for now the whole lot has power; anything can go anywhere. Without a roof over it, a freezer warns, wears faster and can break. Carport / lean-to roof item. Power lines and a real grid → roadmap.
 - **Backups:** GitHub repo (Mat links GitHub at claude.ai → Settings → Connectors, starting with this project) so every build is pushed with history.
 
+## Build 7.3 — done (first-person feel, Schedule I style)
+- **Your hands and tools on screen:** an arm in your shirt color and skin tone holding the current tool: hands, harvest basket (fills up as the pantry does), watering can (tips and pours), hoe, trowel and seed packet, pail and feed scoop, fishing rod, splitting maul. Tools swing when you work, with a sound for each (pluck, pour, chop).
+- **Hotbar:** 8 slots. Keys 1–8, the mouse wheel, D-pad left/right, or tap. The right tool comes out on its own when you start a job (Settings can turn that off). V changes the view.
+- **Aim at what you work on:** a crosshair in the middle, a floating prompt ("F: Water: beans", or "A" on a controller), and a gold ring on the ground around the target. Do job works on what you're looking at first, then the nearest job.
+- **Feel:** footsteps (soft on grass, wooden indoors), a gentle head bob and hand sway (off with Reduce motion). The prompt is read out for screen readers.
+
 ## Build 7.2 — done (farm pets, more real data)
 - **Farm dog and barn cat** (Town tab → Farm pets): adopt from the shelter, name them, pick a color. The dog follows you around (in first person too) and counts as half a guardian dog against foxes, coyotes and the like; the cat keeps mice out of the feed (without one, mice now and then cost $15–40). Walk up and press Act to pet them. Food and a yearly vet visit cost money; everyone's mood gets a lift.
 - **Real data, second pass:** BLS October 2026 prices for eggs ($2.32/dozen), milk, tomatoes, potatoes, lettuce, strawberries and meat; laying hens 150–260 eggs a year and a quarter pound of feed a day; meat chickens about 10 lb of feed to market (extension sources noted in the data).

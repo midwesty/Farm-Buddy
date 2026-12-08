@@ -223,7 +223,16 @@ const shots = path.join(__dirname, "shots", MODE); fs.mkdirSync(shots, { recursi
     console.log(vp.name, "gamepad:", JSON.stringify(pad));
     const petsR = await page.evaluate(async () => { const s = App.st; Pets.adopt(s, "dog", "Biscuit", 0); Pets.adopt(s, "cat", "Pickles", 0); R.syncPets(s); const m = Life.person(s, s.controlled); R.focusOn(m.pos.x, m.pos.z, 30); for (let i = 0; i < 60; i++) { R.frame(0.05, s); await new Promise(f => requestAnimationFrame(f)); }
       App.Cmd.townTab(); await new Promise(f => setTimeout(f, 150)); const html = document.getElementById("sheet").innerHTML; App.closeSheet(); return { town: /Neighbors/.test(html) && /County fair/.test(html) && /Biscuit/.test(html), near: !!R.petNear(m.pos.x, m.pos.z, 12) }; });
-    console.log(vp.name, "pets+town:", JSON.stringify(petsR)); await page.screenshot({ path: `${shots}/${vp.name}-26-pets.png` });
+    console.log(vp.name, "pets+town:", JSON.stringify(petsR));
+    const fpf = await page.evaluate(async () => {
+      const s = App.st, wait = ms => new Promise(f => setTimeout(f, ms)), bed = s.objects.find(o => o.crop && o.g); bed.g.st = "ready"; bed.g.accum = 5; Life.genTasks(s);
+      if (document.getElementById("modal").classList.contains("open")) App.closeModal(); App.closeSheet(); App.setView("fp");
+      const p = Life.taskPoint(s, bed); R.cam.walk.x = p.x; R.cam.walk.z = p.z + 6; R.cam.walk.yaw = Math.PI; R.cam.walk.pitch = -0.55; await wait(600);
+      const prompt = document.getElementById("fpPrompt").textContent, hb = document.querySelectorAll("#hotbar .hb").length;
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "3", bubbles: true })); await wait(100); const view3 = R.view, tool = App.fp.tool;
+      return { prompt, hotbar: hb, digitPicksTool: view3 === "fp" && tool === 2, vm: !!App.fp.vm, ring: !!(App.fp.ring && App.fp.ring.visible) };
+    });
+    console.log(vp.name, "fp feel:", JSON.stringify(fpf)); await page.screenshot({ path: `${shots}/${vp.name}-27-fpfeel.png` }); await page.evaluate(() => App.setView("diorama")); await page.screenshot({ path: `${shots}/${vp.name}-26-pets.png` });
     await page.screenshot({ path: `${shots}/${vp.name}-22-sell.png` }); await page.evaluate(() => App.closeSheet());
     await page.screenshot({ path: `${shots}/${vp.name}-23-stand.png` });
     await page.screenshot({ path: `${shots}/${vp.name}-20-yard.png` });

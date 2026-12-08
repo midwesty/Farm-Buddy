@@ -37,6 +37,8 @@ var Audio2 = (function () {
       case "buzz": osc("sawtooth", s.f, s.f * 0.8, s.d, 0.12, dest, t); break;
       case "cluck": for (var i = 0; i < 3; i++) osc("square", s.f * (1 - i * 0.08), s.f * 0.7, 0.06, 0.06, dest, t + i * 0.09); break;
       case "rustle": noise(s.d, dest, t, 3000, 0.15); break;
+      case "step": noise(s.d, dest, t, s.f || 900, s.peak || 0.1); break;
+      case "pour": noise(s.d, dest, t, 1800, 0.08); noise(s.d * 0.8, dest, t + 0.1, 2600, 0.05); break;
     }
   };
   function startAmbient() {

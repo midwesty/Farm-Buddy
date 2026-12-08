@@ -78,6 +78,7 @@
       if (rx || ry) R.lookBy(rx * 14 * look, ry * 10 * look * inv);
       var sprintKey = Prefs.keys.sprint; if (b(BTN.RT) || b(BTN.LS)) { App.keys[sprintKey] = true; hadSprint = true; } else if (hadSprint) { App.keys[sprintKey] = false; hadSprint = false; }
       if (hit(BTN.A)) Cmd.fpAct(); if (hit(BTN.X)) key(Prefs.keys.jump === " " ? " " : Prefs.keys.jump);
+      if (App.fp && App.fp.setTool) { if (hit(BTN.LEFT)) App.fp.setTool(App.fp.tool - 1); if (hit(BTN.RIGHT)) App.fp.setTool(App.fp.tool + 1); }
     } else {
       if (lx || ly) R.panBy(-lx * 14, -ly * 14);
       if (rx) R.rotateBy(rx * 0.04); if (ry) R.zoomBy(1 - ry * 0.03);
@@ -104,15 +105,18 @@
     var add = "<h3>Hands-on jobs</h3>" +
       '<div class="row"><label>In first person<select data-pick="handsModeSel" aria-label="Hands-on jobs"><option value="ask"' + (hm === "ask" ? " selected" : "") + '>Ask each time (or remember per job)</option><option value="hand"' + (hm === "hand" ? " selected" : "") + '>Always by hand</option><option value="quick"' + (hm === "quick" ? " selected" : "") + ">Always quick</option></select></label></div>" +
       '<div class="row"><button class="chip ' + (Prefs.oneButton ? "on" : "") + '" data-cmd="oneButton" aria-pressed="' + !!Prefs.oneButton + '">One-button mode (one press does the next right thing)</button></div>' +
+      '<div class="row"><button class="chip ' + (Prefs.autoTool !== false ? "on" : "") + '" data-cmd="autoToolToggle" aria-pressed="' + (Prefs.autoTool !== false) + '">Take out the right tool automatically</button></div>' +
+      '<p class="muted">In first person, keys 1–8 (or the mouse wheel, or D-pad left/right) switch tools; V changes the view.</p>' +
       '<p class="muted">Hands-on jobs never have timers. By hand is a little faster, picks better produce and builds more skill; quick works like it always has.</p>' +
       "<h3>Weather events</h3>" + '<div class="row"><label>Storms, hail, heat waves, blizzards<select data-pick="wxMode" aria-label="Weather events">' + [["normal", "Normal"], ["wild", "Wild (twice as often)"], ["off", "Off"]].map(function (o) { var cur = (App.st && App.st.settings.wxEvents) || "normal"; return '<option value="' + o[0] + '"' + (cur === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label></div>" +
       "<h3>Controller</h3>" +
       '<div class="row"><label>Stick dead zone<select data-pick="padDead">' + [0.1, 0.15, 0.2, 0.3, 0.4].map(function (v) { return '<option value="' + v + '"' + (P.dead === v ? " selected" : "") + ">" + Math.round(v * 100) + "%</option>"; }).join("") + '</select></label><label>Look speed<select data-pick="padLook">' + [0.5, 0.75, 1, 1.5, 2].map(function (v) { return '<option value="' + v + '"' + (P.look === v ? " selected" : "") + ">" + v + "×</option>"; }).join("") + "</select></label></div>" +
       '<div class="row"><button class="chip ' + (P.invert ? "on" : "") + '" data-cmd="padInvert" aria-pressed="' + !!P.invert + '">Invert look up/down</button></div>' +
       '<table class="small"><tr><th>Button</th><th>First person</th><th>Overhead</th><th>Menus</th></tr>' +
-      [["Left stick", "Walk", "Pan the map", "Move between buttons"], ["Right stick", "Look around", "Rotate and zoom", "Scroll"], ["A / ✕", "Do the job, use things", "Pick what's under the circle", "Press"], ["B / ○", "Close a panel", "Close a panel", "Back"], ["X / □", "Jump", "Build menu", "—"], ["Y / △", "Phone", "Phone", "—"], ["LB / RB", "Slower / faster time", "Slower / faster time", "Switch tabs"], ["RT (or click left stick)", "Sprint", "Zoom in (LT zooms out)", "—"], ["Start", "Pause", "Pause", "Pause"], ["View / Select", "Change view", "Change view", "Change view"], ["Click right stick", "Needs attention", "Needs attention", "—"]].map(function (row) { return "<tr>" + row.map(function (c, i) { return (i ? "<td>" : "<th scope=\"row\">") + c + (i ? "</td>" : "</th>"); }).join("") + "</tr>"; }).join("") + "</table>";
+      [["Left stick", "Walk", "Pan the map", "Move between buttons"], ["Right stick", "Look around", "Rotate and zoom", "Scroll"], ["A / ✕", "Do the job, use things", "Pick what's under the circle", "Press"], ["B / ○", "Close a panel", "Close a panel", "Back"], ["X / □", "Jump", "Build menu", "—"], ["D-pad left / right", "Switch tools", "—", "Move between buttons"], ["Y / △", "Phone", "Phone", "—"], ["LB / RB", "Slower / faster time", "Slower / faster time", "Switch tabs"], ["RT (or click left stick)", "Sprint", "Zoom in (LT zooms out)", "—"], ["Start", "Pause", "Pause", "Pause"], ["View / Select", "Change view", "Change view", "Change view"], ["Click right stick", "Needs attention", "Needs attention", "—"]].map(function (row) { return "<tr>" + row.map(function (c, i) { return (i ? "<td>" : "<th scope=\"row\">") + c + (i ? "</td>" : "</th>"); }).join("") + "</tr>"; }).join("") + "</table>";
     r.html = h.indexOf("<h3>Keys</h3>") >= 0 ? h.replace("<h3>Keys</h3>", add + "<h3>Keys</h3>") : h + add; return r;
   };
+  Cmd.autoToolToggle = function () { Prefs.autoTool = Prefs.autoTool === false; Prefs.save(); App.renderSheet(); };
   Cmd.padInvert = function () { Prefs.pad.invert = !Prefs.pad.invert; Prefs.save(); App.renderSheet(); };
   document.addEventListener("change", function (e) {
     var el = e.target; if (!el.dataset) return;

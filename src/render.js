@@ -976,7 +976,7 @@ var R = (function () {
     cam.ortho.position.set(cam.plan.tx, 200, cam.plan.tz); cam.ortho.up.set(0, 0, -1); cam.ortho.lookAt(cam.plan.tx, 0, cam.plan.tz);
     var wk = cam.walk; cam.fp.aspect = a; cam.fp.updateProjectionMatrix();
     if (cam.fp.fov !== Rn.fov) { cam.fp.fov = Rn.fov; cam.fp.updateProjectionMatrix(); }
-    var ey = 5.5 + Rn.jumpY;
+    var ey = 5.5 + Rn.jumpY + (Rn.bobY || 0);
     cam.fp.position.set(wk.x, ey, wk.z);
     cam.fp.lookAt(wk.x + Math.sin(wk.yaw) * Math.cos(wk.pitch), ey + Math.sin(wk.pitch), wk.z + Math.cos(wk.yaw) * Math.cos(wk.pitch));
   }
@@ -1014,6 +1014,7 @@ var R = (function () {
     var nx = wk.x + mx, nz = wk.z + mz;
     var bb = Rn.lotBox(st); wk.x = Math.max(bb.x0 - 30, Math.min(bb.x1 + 30, nx)); wk.z = Math.max(bb.z0 - 30, Math.min(bb.z1 + 30, nz));
   };
+  Rn.fpAttach = function (o) { if (!cam.fp.parent) scene.add(cam.fp); cam.fp.add(o); };
   Rn.compassAngle = function (st) { // clockwise screen angle of the north arrow
     var N = (st.lot.north || 0) * Math.PI / 180, nx = Math.sin(N), nz = -Math.cos(N), fx, fz;
     if (Rn.view === "blueprint") { fx = 0; fz = -1; }

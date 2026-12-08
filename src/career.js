@@ -447,8 +447,8 @@
       var s = st(); if (!isCareer()) { App.Toast.show("Jobs start when you play a career", { type: "info" }); return; }
       var m = s.household.members.find(function (x) { return x.id === s.controlled; }); if (!m) return;
       var na = C.nearAction(s, m); if (na && na.home) { doHome(na.home.kind, m); return; }
-      var best = null, bd = 14;
-      s.objects.forEach(function (o) { var p = Life.taskPoint(s, o), d = Math.hypot(p.x - m.pos.x, p.z - m.pos.z); if (d < bd) { var t = s.tasks.find(function (x) { return x.objId === o.id && !x.done && Life.taskAllowed(s, m, x); }); if (t) { best = t; bd = d; } } });
+      var best = App.fpTargetTask && !App.fpTargetTask.done ? App.fpTargetTask : null, bd = 14; // what you're looking at comes first
+      if (!best) s.objects.forEach(function (o) { var p = Life.taskPoint(s, o), d = Math.hypot(p.x - m.pos.x, p.z - m.pos.z); if (d < bd) { var t = s.tasks.find(function (x) { return x.objId === o.id && !x.done && Life.taskAllowed(s, m, x); }); if (t) { best = t; bd = d; } } });
       if (!best) { App.Toast.show("No job within reach. Walk up to a bed or coop that needs something.", { type: "info", key: "act" }); return; }
       if (window.Hands && Hands.offer(best, m)) return; // by hand, or ask
       C.quickJob(best, m);
