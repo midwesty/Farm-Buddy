@@ -61,7 +61,7 @@
   }
   function setTool(i, quiet) {
     F.tool = (i + TOOLS.length) % TOOLS.length; var t = TOOLS[F.tool];
-    if (F.parts.tools) Object.keys(F.parts.tools).forEach(function (k) { F.parts.tools[k].visible = k === t.id; });
+    if (F.parts.tools) Object.keys(F.parts.tools).forEach(function (k) { F.parts.tools[k].visible = k === t.id && !(App.carry && App.carry.kind); });
     var hb = document.getElementById("hotbar"); if (hb) Array.prototype.forEach.call(hb.children, function (b, k) { b.classList.toggle("on", k === F.tool); b.setAttribute("aria-pressed", k === F.tool); });
     if (!quiet) { Audio2.play("swap"); F.swing = -0.4; }
   }
@@ -78,8 +78,11 @@
   function findTarget() {
     var s = App.st, m = Life.person(s, s.controlled); if (!m || s.mode !== "career") return null;
     var w = R.cam.walk, id = R.pickObject(innerWidth / 2, innerHeight / 2), o = id && Sim.getObj(s, id);
+    var ct = App.carryTarget && o ? App.carryTarget(s, m, o) : null;
+    if (App.carry && App.carry.kind) return ct || { look: true, text: "Carrying a load · press again to put it back" };
     if (o) { var p = Life.taskPoint(s, o), d = Math.hypot(p.x - w.x, p.z - w.z), f = Sim.footprint(o), dd = Math.hypot(Math.max(f.x0 - w.x, 0, w.x - f.x1), Math.max(f.z0 - w.z, 0, w.z - f.z1));
       if (Math.min(d, dd) < 16) { var t = s.tasks.find(function (x) { return x.objId === o.id && !x.done && Life.taskAllowed(s, m, x) && (!x.assignTo || x.assignTo === m.id) && x.type !== "market" && x.type !== "deliver"; }); if (t) return { task: t, obj: o, text: D.taskNames[t.type] + (o.crop && D.crops[o.crop] ? ": " + D.crops[o.crop].name.toLowerCase() : "") }; } }
+    if (ct) return ct;
     var near = App.Career && App.Career.nearAction(s, Object.assign({}, m, { pos: { x: w.x, z: w.z } }));
     if (near && near.home) return { home: near.home, text: Life.actionLabel(s, near.home.kind), obj: near.home.obj };
     if (o && D.items[o.type]) return { look: true, obj: o, text: D.items[o.type].name };
@@ -97,6 +100,7 @@
   var origAct = Cmd.fpAct;
   Cmd.fpAct = function () {
     var tg = F.target, t = tg && tg.task;
+    if (R.view === "fp" && App.carry) { if (tg && tg.carry) { F.swing = 0.6; App.carryAct(tg); F.target = null; lastScan = 0; return; } if (App.carry.kind) { Cmd.carryDrop(); return; } }
     if (t && prefsOn("autoTool", true)) { var k = F.toolFor(t.type); if (k !== F.tool) setTool(k); }
     F.swing = 1; var tool = TOOLS[F.tool]; if (t && tool.snd) Audio2.play(tool.snd);
     if (tool.id === "can" && t && t.type === "water") F.pour = 1.2;

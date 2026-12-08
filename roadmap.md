@@ -48,6 +48,11 @@ A plan made in the tool can go into Career **as built** (start with it) or **as 
 - **Freezers / powered items:** for now the whole lot has power; anything can go anywhere. Without a roof over it, a freezer warns, wears faster and can break. Carport / lean-to roof item. Power lines and a real grid → roadmap.
 - **Backups:** GitHub repo (Mat links GitHub at claude.ai → Settings → Connectors, starting with this project) so every build is pushed with history.
 
+## Build 7.4 — done (carrying, feedback, kitchen stations in 3D)
+- **Carry things in first person:** a hay bale from the hay shed or barn to the grazers, a feed sack from the house or a shed to the coop, a crate of produce from the house to the farm stand, an armload of firewood from the woodpile to the house (cozy night), a bucket of water from a rain barrel to a pen or bed. You only see "Pick up…" when something somewhere needs it. Heavy loads slow your walk; delivering does the job about 40% faster. Press with nothing in sight (or leave first person) to put it back.
+- **Feedback where you work:** "+3.2 lb tomato", "+6 eggs", "Watered ✓" float up from the spot, with a burst of leaves, splashes, dust or hay (just the text with Reduce motion).
+- **Kitchen stations in 3D:** doing a batch by hand in first person walks you to the real sink, counter and stove for each station; produce sits on the counter and disappears as you prep, jars fill to the line and get their lids, the canner or pot steams on the stove. The step panel docks at the bottom so you can see your kitchen.
+
 ## Build 7.3 — done (first-person feel, Schedule I style)
 - **Your hands and tools on screen:** an arm in your shirt color and skin tone holding the current tool: hands, harvest basket (fills up as the pantry does), watering can (tips and pours), hoe, trowel and seed packet, pail and feed scoop, fishing rod, splitting maul. Tools swing when you work, with a sound for each (pluck, pour, chop).
 - **Hotbar:** 8 slots. Keys 1–8, the mouse wheel, D-pad left/right, or tap. The right tool comes out on its own when you start a job (Settings can turn that off). V changes the view.

@@ -264,3 +264,6 @@ body.sheetopen #fphud,body.modalopen #fphud,body.titleopen #fphud{display:none!i
 #hotbar .hb:focus-visible{outline:3px solid var(--ink)}
 @media (max-width:1400px){#hotbar{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 112px)}#hotbar .hb{width:38px;height:38px;font-size:18px}}
 body.contrast #fpPrompt{background:#000}
+.floattxt{position:fixed;left:0;top:0;z-index:6;pointer-events:none;font-weight:900;font-size:20px;color:#fff;text-shadow:0 2px 0 #2e2620,0 0 6px rgba(46,38,32,.8);white-space:nowrap}
+#modal.station{background:transparent;align-items:flex-end;pointer-events:none}
+#modal.station #modalCard{pointer-events:auto;max-height:none;max-width:560px;box-shadow:0 6px 24px rgba(46,38,32,.35)}

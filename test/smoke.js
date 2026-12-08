@@ -232,7 +232,22 @@ const shots = path.join(__dirname, "shots", MODE); fs.mkdirSync(shots, { recursi
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "3", bubbles: true })); await wait(100); const view3 = R.view, tool = App.fp.tool;
       return { prompt, hotbar: hb, digitPicksTool: view3 === "fp" && tool === 2, vm: !!App.fp.vm, ring: !!(App.fp.ring && App.fp.ring.visible) };
     });
-    console.log(vp.name, "fp feel:", JSON.stringify(fpf)); await page.screenshot({ path: `${shots}/${vp.name}-27-fpfeel.png` }); await page.evaluate(() => App.setView("diorama")); await page.screenshot({ path: `${shots}/${vp.name}-26-pets.png` });
+    console.log(vp.name, "fp feel:", JSON.stringify(fpf));
+    const carryR = await page.evaluate(async () => {
+      const s = App.st, m = Life.person(s, s.controlled), house = s.objects.find(o => o.type === "house"), coop = s.objects.find(o => o.animals && o.type === "coop");
+      if (!coop) return { skip: true }; s.tasks.filter(t => t.objId === coop.id && t.type === "feed").forEach(t => t.done = true); const t = Life.addTask(s, "feed", coop, 10, { unique: true });
+      App.setView("fp"); const pick = App.carryTarget(s, m, house); App.carryAct(pick); const carrying = App.carry.kind; await new Promise(f => setTimeout(f, 100));
+      const drop = App.carryTarget(s, m, coop); App.carryAct(drop); await new Promise(f => setTimeout(f, 300));
+      return { pick: pick && pick.text, carrying, drop: drop && drop.text, done: t.done, floats: document.querySelectorAll(".floattxt").length };
+    });
+    console.log(vp.name, "carry:", JSON.stringify(carryR));
+    const stn = await page.evaluate(async () => {
+      const s = App.st, m = Life.person(s, s.controlled); s.kit = Object.assign(s.kit || {}, { wbcanner: 1, cantools: 1 }); s.supplies = Object.assign(s.supplies || {}, { jarqt: 12, jarpt: 12, lids: 30 });
+      const tom = Life.addPantry(s, { item: "tomato", name: "Tomato", bucket: "veg", qty: 15, price: 2, keep: 7, home: true, crop: "tomato" }); const r = Life.startBatch(s, tom.id, 8, "can"); if (!r.ok) return { skip: r.reason };
+      App.setView("fp"); Hands.start(r.task, m); await new Promise(f => setTimeout(f, 200)); for (let i = 0; i < 12; i++) App.Cmd.hkNext(); await new Promise(f => setTimeout(f, 500));
+      return { station: document.getElementById("modal").classList.contains("station"), stage: (document.querySelector("#modalCard b") || {}).textContent };
+    });
+    console.log(vp.name, "station:", JSON.stringify(stn)); await page.screenshot({ path: `${shots}/${vp.name}-28-station.png` }); await page.evaluate(() => { App.Cmd.hkQuick(); App.setView("diorama"); }); await page.screenshot({ path: `${shots}/${vp.name}-27-fpfeel.png` }); await page.evaluate(() => App.setView("diorama")); await page.screenshot({ path: `${shots}/${vp.name}-26-pets.png` });
     await page.screenshot({ path: `${shots}/${vp.name}-22-sell.png` }); await page.evaluate(() => App.closeSheet());
     await page.screenshot({ path: `${shots}/${vp.name}-23-stand.png` });
     await page.screenshot({ path: `${shots}/${vp.name}-20-yard.png` });

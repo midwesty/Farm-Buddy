@@ -76,7 +76,7 @@
     var h = $("#modalCard h2"); if (h) { h.id = "modalTitle"; $("#modalCard").setAttribute("aria-labelledby", "modalTitle"); }
     var f = $("#modalCard input,#modalCard select,#modalCard button"); if (f) setTimeout(function () { f.focus(); }, 50);
   }
-  function closeModal() { $("#modal").classList.remove("open"); document.body.classList.remove("modalopen"); if (modalReturn && modalReturn.focus && document.contains(modalReturn)) modalReturn.focus(); modalReturn = null; if (App.afterModal) { var f = App.afterModal; App.afterModal = null; f(); } }
+  function closeModal() { $("#modal").classList.remove("open", "station"); document.body.classList.remove("modalopen"); if (modalReturn && modalReturn.focus && document.contains(modalReturn)) modalReturn.focus(); modalReturn = null; if (App.afterModal) { var f = App.afterModal; App.afterModal = null; f(); } }
   App.modal = modal; App.closeModal = closeModal;
 
   // ---------- state change ----------
@@ -1012,6 +1012,7 @@
       if (App.joy) { f -= App.joy.y; s += App.joy.x; var mag = Math.hypot(App.joy.x, App.joy.y); speed = mag > 0.85 ? 15 : 8; }
       var l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; }
       if (sprint) speed = 21;
+      if (App.carrySlow) speed *= App.carrySlow; // carrying something heavy
       if (f || s) R.walk(f, s, dt, App.st, speed);
       if (!App.joy) { if (k[K.turnL]) R.turnBy(1.8 * dt); if (k[K.turnR]) R.turnBy(-1.8 * dt); }
     }

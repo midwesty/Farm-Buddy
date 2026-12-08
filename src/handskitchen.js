@@ -109,7 +109,7 @@
   var baseStart = H.start;
   H.start = function (t, m) {
     var g = H.make(App.st, t); if (!g.multi) return baseStart(t, m);
-    cur = { t: t.id, m: m.id, g: g, msg: "" }; render();
+    cur = { t: t.id, m: m.id, g: g, msg: "", cropId: t.plan && t.plan.crop }; render();
   };
   function render() {
     var g = cur.g, s = H.stage(g), one = !!Prefs.oneButton, n = g.stages.length, h = "<h2>" + esc(g.title) + "</h2>";
@@ -132,11 +132,54 @@
     var fin = H.stageDone(s);
     h += '<p role="status" aria-live="polite" class="note">' + esc(cur.msg || "") + "</p>";
     h += '<div class="row">' + (fin ? '<button class="btn pri" data-cmd="hkStage">' + (g.si + 1 >= n ? "Finish the batch" : "Next station") + "</button>" : '<button class="btn" data-cmd="hkStage">Skip ahead</button>') + '<button class="btn" data-cmd="hkQuick">Let me do it quick instead</button></div>';
-    App.modal(h);
+    App.modal(h); station(g);
     var f = document.querySelector(fin ? '[data-cmd="hkStage"]' : one ? '[data-cmd="hkNext"]' : '.hcell:not([disabled]),[data-cmd="hkAct"]:not([disabled])'); if (f) setTimeout(function () { f.focus(); }, 30);
   }
+  // ---------- station mode: in first person the batch happens at your real sink, counter and stove ----------
+  var props = null, saved = null, steamT = 0;
+  function appliance(st, kinds) { return st.objects.find(function (o) { return o.in && kinds.indexOf(o.type) >= 0; }); }
+  function station(g) {
+    var fp = window.R && R.view === "fp" && g.type === "preserve", modal = document.getElementById("modal");
+    modal.classList.toggle("station", !!fp); if (!fp) return;
+    var s = App.st, sg = H.stage(g), kind = sg.kind === "dial" || sg.kind === "count" ? "stove" : /Wash/.test(sg.title) ? "sink" : "counter";
+    var o = kind === "stove" ? appliance(s, ["range"]) : kind === "sink" ? appliance(s, ["sink2", "sink1", "utilsink"]) : appliance(s, ["counter", "island"]) || appliance(s, ["range"]);
+    if (!o) return; var w = R.cam.walk; if (!saved) saved = { x: w.x, z: w.z, yaw: w.yaw, pitch: w.pitch };
+    var r = -(o.rot || 0) * Math.PI / 180, fx = Math.sin(r), fz = Math.cos(r), d = Sim.dims(o);
+    cur.aim = { x: o.x + fx * (d.d / 2 + 4.2), z: o.z + fz * (d.d / 2 + 4.2), yaw: Math.atan2(-fx, -fz), pitch: -0.28 };
+    // props on the counter: produce waiting, jars filling, a pot on the stove
+    var counter = appliance(s, ["counter", "island"]) || o, range = appliance(s, ["range"]);
+    if (!props) { props = new THREE.Group(); R.scene.add(props); }
+    while (props.children.length) props.remove(props.children[0]);
+    var P = R.P, G2 = R.G, crop = D.crops[cur.cropId] || {}, col = parseInt(String(crop.color || "#d94a36").replace("#", ""), 16);
+    var cr = -(counter.rot || 0) * Math.PI / 180, cx = Math.sin(cr), cz = Math.cos(cr), side = { x: Math.cos(cr), z: -Math.sin(cr) };
+    var pg = new THREE.Group(); pg.position.set(counter.x + cx * 0.2, 3.05, counter.z + cz * 0.2); props.add(pg);
+    var prep = g.stages.find(function (x) { return x.prep; }), left = prep ? prep.cells.filter(function (c) { return !c.done; }).length : 0;
+    for (var i = 0; i < left; i++) P(pg, G2.sph(0.17, 6), col, side.x * (-0.9 + (i % 4) * 0.25), 0.17 + Math.floor(i / 4) * 0.2, side.z * (-0.9 + (i % 4) * 0.25), { ol: false });
+    var fill = g.stages.find(function (x) { return x.kind === "fill"; });
+    if (fill) fill.cells.forEach(function (c, k) {
+      var jx = side.x * (0.3 + k * 0.32), jz = side.z * (0.3 + k * 0.32), lvl = c.done ? 1 : (3 - c.need) / 3;
+      var glass = new THREE.Mesh(G2.cyl(0.13, 0.13, 0.5, 10), new THREE.MeshBasicMaterial({ color: 0xdff0f0, transparent: true, opacity: 0.35, depthWrite: false })); glass.position.set(jx, 0.25, jz); pg.add(glass);
+      if (lvl > 0) P(pg, G2.cyl(0.12, 0.12, 0.46 * lvl, 10), c.over ? 0xd94a36 : col, jx, 0.02 + 0.23 * lvl, jz, { ol: false });
+      if (g.stages.find(function (x) { return /Rims/.test(x.title); }) && H.stageDone(g.stages.find(function (x) { return /Rims/.test(x.title); }))) P(pg, G2.cyl(0.14, 0.14, 0.05, 10), 0xc9a36b, jx, 0.52, jz, { ol: false });
+    });
+    if (range) { var rr = -(range.rot || 0) * Math.PI / 180, pot = new THREE.Group(); pot.position.set(range.x + Math.sin(rr) * 0.1, 3.0, range.z + Math.cos(rr) * 0.1); props.add(pot);
+      var big = !!g.stages.find(function (x) { return x.kind === "dial"; }); P(pot, G2.cyl(big ? 0.6 : 0.45, big ? 0.55 : 0.42, big ? 1.0 : 0.6, 14), big && g.stages.find(function (x) { return x.pc; }) ? 0x9aa0a4 : 0x3a3a3a, 0, big ? 0.5 : 0.3, 0);
+      if (g.stages.find(function (x) { return x.pc; })) { P(pot, G2.cyl(0.12, 0.12, 0.05, 12), 0xf7f7f2, 0.25, 1.05, 0.2, { rx: -0.6 }); }
+      pot.userData.steam = sg.kind === "dial" || sg.kind === "count"; props.userData.pot = pot; }
+  }
+  App._hkCur = function () { return cur; };
+  var camT = 0;
+  (function camLoop(now) {
+    requestAnimationFrame(camLoop); var cdt = Math.min(0.25, ((now || 0) - camT) / 1000) || 0.016; camT = now || 0;
+    if (!cur || !cur.aim || !document.getElementById("modal").classList.contains("station")) return;
+    var w = R.cam.walk, a = cur.aim, k = 1 - Math.exp(-cdt * 5); w.x += (a.x - w.x) * k; w.z += (a.z - w.z) * k; var dy = a.yaw - w.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI; w.yaw += dy * k; w.pitch += (a.pitch - w.pitch) * k;
+    var pot = props && props.userData.pot; steamT -= 1 / 60;
+    if (pot && pot.userData.steam && steamT <= 0 && !Prefs.reduceMotion) { steamT = 0.25; var pf = new THREE.Mesh(R.G.sph(0.18, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7, depthWrite: false })); pf.position.set(pot.position.x + (Math.random() - 0.5) * 0.3, pot.position.y + 1.1, pot.position.z); pf.userData.t = 0; R.scene.add(pf); (function rise() { pf.userData.t += 1 / 60; pf.position.y += 0.03; pf.scale.multiplyScalar(1.01); pf.material.opacity = Math.max(0, 0.7 - pf.userData.t * 0.6); if (pf.userData.t < 1.2) requestAnimationFrame(rise); else R.scene.remove(pf); })(); }
+  })();
+  new MutationObserver(function () { var md = document.getElementById("modal"); if (!md.classList.contains("open") && (props || saved)) stationEnd(); }).observe(document.getElementById("modal"), { attributes: true, attributeFilter: ["class"] });
+  function stationEnd() { document.getElementById("modal").classList.remove("station"); if (props) { R.scene.remove(props); props = null; } if (saved && window.R) { var w = R.cam.walk; w.x = saved.x; w.z = saved.z; w.yaw = saved.yaw; w.pitch = saved.pitch; } saved = null; }
   function finish() {
-    var s = App.st, t = s.tasks.find(function (x) { return x.id === cur.t; }), m = Life.person(s, cur.m), g = cur.g; cur = null; App.closeModal(); if (!t || !m) return;
+    var s = App.st, t = s.tasks.find(function (x) { return x.id === cur.t; }), m = Life.person(s, cur.m), g = cur.g; cur = null; stationEnd(); App.closeModal(); if (!t || !m) return;
     var r = H.finish(s, m, t, g); if (!r.ok) { App.Toast.show(r.reason, { type: "info", key: "hk" }); return; }
     if (App.Career) App.Career.handle(r.evs);
     if (r.msg) { App.Toast.show(r.msg, { type: "good", key: "hk" }); App.changed({}); return; }
@@ -146,7 +189,7 @@
     hkAct: function (a) { if (!cur) return; var r = H.act(cur.g, a); cur.msg = r.msg; if (window.Audio2) Audio2.play(r.ok === false ? "error" : "ui_tap"); render(); },
     hkNext: function () { if (!cur) return; var h = H.hint(cur.g); if (h == null || H.stageDone(H.stage(cur.g))) { Cmd.hkStage(); return; } Cmd.hkAct(h); },
     hkStage: function () { if (!cur) return; var g = cur.g, s = H.stage(g); if (!H.stageDone(s)) { g.si++; } else g.si++; cur.msg = ""; if (g.si >= g.stages.length) finish(); else render(); },
-    hkQuick: function () { var s = App.st, t = cur && s.tasks.find(function (x) { return x.id === cur.t; }), m = cur && Life.person(s, cur.m); cur = null; App.closeModal(); if (t && m) App.Career.quickJob(t, m); }
+    hkQuick: function () { var s = App.st, t = cur && s.tasks.find(function (x) { return x.id === cur.t; }), m = cur && Life.person(s, cur.m); cur = null; stationEnd(); App.closeModal(); if (t && m) App.Career.quickJob(t, m); }
   });
   // the Kitchen panel: batches waiting, done by hand
   var origK = App.SHEETS.kitchen;

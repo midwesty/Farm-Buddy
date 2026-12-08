@@ -351,7 +351,7 @@ var Life = (function () {
       if (lb > 0.01) {
         var q = Math.max(40, 95 - (g.dryTotal || 0) * 2 - (g.weedTotal || 0));
         addPantry(st, { item: c.id, name: c.name, bucket: c.cat === "grain" ? "grain" : c.cat === "special" ? "special" : c.cat, qty: lb, price: c.price, keep: c.cures ? Math.min(c.keep, 21) : c.keep, quality: q, home: true, crop: c.id }, evs);
-        addStat(st, "harvestLb", lb);
+        addStat(st, "harvestLb", lb); t.gotLb = lb;
         if (!st.firstPick) st.firstPick = {};
         var yr = L.date(st).getFullYear();
         if (st.firstPick[c.id] !== yr) { st.firstPick[c.id] = yr; st.household.members.forEach(function (p) { mood(st, p, "firstPick"); }); }
@@ -380,6 +380,7 @@ var Life = (function () {
         var pr = D.products[k]; got += n;
         addPantry(st, { item: k, name: pr.name, bucket: "eggs", qty: n * (pr.eggEq || 1), price: D.bucketPrice.eggs, keep: D.keepProducts.eggs, home: true });
       });
+      t.gotN = got;
       addStat(st, "eggs", got);
       if (got) ev(evs, { t: "toast", type: "good", msg: m.name + " collected " + got + " egg" + (got > 1 ? "s" : ""), key: "eggs" });
     }
